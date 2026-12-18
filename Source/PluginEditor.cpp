@@ -822,19 +822,19 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff1f5a7d)); g.drawRoundedRectangle(disp, 10.0f, 1.4f);
     g.setColour(juce::Colour(0xff0e2c42)); g.fillRoundedRectangle(disp.withHeight(30.0f), 8.0f);
     g.setColour(juce::Colour(0xffdff4ff)); g.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
-    g.drawText("HOME  /  MAIN STYLE", disp.getX() + 16, disp.getY() + 5, 280, 20, juce::Justification::left);
+    g.drawText("HOME  /  MAIN STYLE", juce::roundToInt(disp.getX() + 16), juce::roundToInt(disp.getY() + 5), 280, 20, juce::Justification::left);
     g.setColour(juce::Colour(0xff67d5ff));
-    g.drawText(juce::String((int)processor.tempoBPM.load()) + " BPM  •  4/4", disp.getRight() - 190, disp.getY() + 5, 174, 20, juce::Justification::right);
+    g.drawText(juce::String((int)processor.tempoBPM.load()) + " BPM  •  4/4", juce::roundToInt(disp.getRight() - 190), juce::roundToInt(disp.getY() + 5), 174, 20, juce::Justification::right);
 
     g.setColour(juce::Colour(0xff6aa4c4)); g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-    g.drawText("ACTIVE STYLE", disp.getX() + 18, disp.getY() + 42, 160, 14, juce::Justification::left);
+    g.drawText("ACTIVE STYLE", juce::roundToInt(disp.getX() + 18), juce::roundToInt(disp.getY() + 42), 160, 14, juce::Justification::left);
     g.setColour(juce::Colours::white); g.setFont(juce::Font(juce::FontOptions(17.0f).withStyle("Bold")));
-    g.drawText(processor.loadedStyleName, disp.getX() + 18, disp.getY() + 58, disp.getWidth() - 210, 26, juce::Justification::left, true);
+    g.drawText(processor.loadedStyleName, juce::roundToInt(disp.getX() + 18), juce::roundToInt(disp.getY() + 58), juce::roundToInt(disp.getWidth() - 210), 26, juce::Justification::left, true);
 
     g.setColour(juce::Colour(0xff34d399)); g.setFont(juce::Font(juce::FontOptions(26.0f).withStyle("Bold")));
-    g.drawText(processor.currentChord.name, disp.getX() + 18, disp.getY() + 96, 220, 36, juce::Justification::left);
+    g.drawText(processor.currentChord.name, juce::roundToInt(disp.getX() + 18), juce::roundToInt(disp.getY() + 96), 220, 36, juce::Justification::left);
     g.setColour(juce::Colour(0xffcbd5e1)); g.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
-    g.drawText("SECTION: " + getSectionName(processor.currentSection), disp.getX() + 220, disp.getY() + 106, 260, 22, juce::Justification::left);
+    g.drawText("SECTION: " + getSectionName(processor.currentSection), juce::roundToInt(disp.getX() + 220), juce::roundToInt(disp.getY() + 106), 260, 22, juce::Justification::left);
 }
 
 void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {

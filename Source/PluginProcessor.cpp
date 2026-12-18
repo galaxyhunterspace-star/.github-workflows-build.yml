@@ -209,3 +209,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
 
     isScanningPlugins.store(false);
 }
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter() {
+    return new TyrosArrangerProcessor();
+}
