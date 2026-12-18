@@ -183,6 +183,9 @@ private:
     Pa1000LookAndFeel paLookAndFeel;
 
     juce::TextButton startStopBtn{"START / STOP"};
+    juce::TextButton arrangerMixerBtn{"ARRANGER MIXER"};
+    juce::TextButton soloSoundsBtn{"SOLO SOUNDS"};
+    int nextFillIndex = 0;
     juce::TextButton keyboardToggleBtn{"SHOW KEYBOARD"};
     bool keyboardVisible = false;
     juce::ComboBox startModeSelector;

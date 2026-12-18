@@ -633,7 +633,7 @@ void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, i
         voices[0].env = 1.0f;
     } else {
         for (auto& v : voices) {
-            if (v.active && v.note == note && v.trackIndex == trackIndex) {
+            if (v.active && v.note == note && v.channel == channel && v.trackIndex == trackIndex) {
                 v.active = false;
                 v.env = 0.0f;
             }
@@ -777,15 +777,23 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                         static_cast<int>(offsetBeats / juce::jmax(1e-9, beatsPerSample)));
 
                     // Send NoteOff before re-triggering same note on 1-bar or multi-bar repeats
+                    // Retrigger cleanly and give internal voices the same note lifecycle as hosted instruments.
                     auto noteOffMsg = juce::MidiMessage::noteOff(ev.midiChannel, note);
                     tracks[trk].pendingMidi.addEvent(noteOffMsg, sampleOffset);
-
                     const auto velByte = static_cast<juce::uint8>(juce::jlimit(1, 127, ev.velocity));
                     auto noteOnMsg = juce::MidiMessage::noteOn(ev.midiChannel, note, velByte);
                     tracks[trk].pendingMidi.addEvent(noteOnMsg, sampleOffset);
-
-                    if (tracks[trk].pluginInstance == nullptr)
+                    if (tracks[trk].pluginInstance == nullptr) {
+                        triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, false);
                         triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, true);
+                    }
+                    const double offBeat = normEv + juce::jmax(0.05, ev.durationBeats);
+                    const double offNorm = std::fmod(offBeat, loopBeats);
+                    if (offNorm >= sliceStart && offNorm < sliceEnd) {
+                        const int offOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
+                            static_cast<int>((sliceOffsetBeats + offNorm - sliceStart) / juce::jmax(1e-9, beatsPerSample)));
+                        tracks[trk].pendingMidi.addEvent(juce::MidiMessage::noteOff(ev.midiChannel, note), offOffset);
+                    }
                 }
             }
         };
@@ -902,7 +910,21 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     trackBuf.setSize(totalCh, numSamples, true, true, false);
                 inst->processBlock(trackBuf, slotMidi);
             } else {
+                // The built-in fallback synth must also receive live keyboard MIDI, not only style events.
+                for (const auto metadata : tracks[i].pendingMidi) {
+                    const auto msg = metadata.getMessage();
+                    if (msg.isNoteOn()) triggerInternalVoice(i, msg.getChannel(), msg.getNoteNumber(), msg.getFloatVelocity(), true);
+                    else if (msg.isNoteOff()) triggerInternalVoice(i, msg.getChannel(), msg.getNoteNumber(), 0.0f, false);
+                }
                 tracks[i].pendingMidi.clear();
+                for (int z = 0; z < 3; ++z) {
+                    if (i != zoneTrack[z]) continue;
+                    for (const auto metadata : zoneMidi[z]) {
+                        const auto msg = metadata.getMessage();
+                        if (msg.isNoteOn()) triggerInternalVoice(i, msg.getChannel(), msg.getNoteNumber(), msg.getFloatVelocity(), true);
+                        else if (msg.isNoteOff()) triggerInternalVoice(i, msg.getChannel(), msg.getNoteNumber(), 0.0f, false);
+                    }
+                }
                 for (auto& v : voices) {
                     if (!v.active || v.trackIndex != i) continue;
                     const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0);

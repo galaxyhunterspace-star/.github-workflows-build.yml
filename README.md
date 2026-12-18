@@ -81,3 +81,19 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 - Podzielono mikser przy wyświetlaczu na dwa banki z przełącznikiem: **SOLO (T1–T8)** oraz **STYLE (RHY1–PHR2)**.
 - Dodano niezależne włączniki warstw solowych **L1 ON / L2 ON / L3 ON** oraz szybki wybór VSTi dla każdej warstwy (możliwość gry 1, 2 lub wszystkimi 3 warstwami naraz; lewa ręka pozostaje oddzielnie dla akordów/aranżacji).
 - Usunięto sztywne ograniczenie proporcji okna, aby umożliwić skalowanie wszerz i zwiększanie liczby widocznych klawiszy (białych i czarnych).
+
+## Audyt i poprawki (2026-12-18)
+- Ujednolicono transformację współrzędnych GUI dla malowania, obsługi kliknięć i rozmieszczania kontrolek. Wcześniej po pokazaniu klawiatury malowanie i hit-testing nadal używały wysokości 700 px, mimo że layout przechodził na 930 px; powodowało to przesunięcia i błędne trafianie w kontrolki.
+- Klawiatura ekranowa ma teraz 42 białe klawisze (C2–B7). Zwiększanie szerokości okna poszerza klawisze zamiast dodawać zakres wykraczający poza obsługiwany zakres MIDI i powielać najwyższe nuty.
+- Wbudowany instrument awaryjny obsługuje teraz nuty MIDI z trzech stref solowych, tak jak instrumenty hostowane VST; wcześniej strefy były przekazywane wyłącznie do hostowanych wtyczek.
+- Wbudowany instrument awaryjny otrzymuje także zdarzenia MIDI aranżera, a zwalnianie nut uwzględnia kanał MIDI, aby nie wyciszać przypadkowo tej samej wysokości z innego kanału.
+- Dodano czyste wyzwalanie głosu wewnętrznego przy ponownym ataku nuty aranżera.
+- Weryfikacja kompilacji nie mogła zostać zakończona w tym środowisku: CMake nie pobrał JUCE 8.0.4 z GitHub z powodu braku dostępu DNS/sieci. Kod wymaga końcowego builda na maszynie z JUCE pobieranym przez FetchContent.
+
+
+## Poprawki interfejsu i klawiatury (2026-12-18, kolejna rewizja)
+- Zastąpiono kruche, ręcznie rysowane przełączniki VIEW/BANK dwoma rzeczywistymi przyciskami GUI: **ARRANGER MIXER** (kanały akompaniamentu) i **SOLO SOUNDS** (trzy warstwy solowe). Przełączanie ustawia widok bezpośrednio i nie zależy od trafiania w ręcznie wyliczane prostokąty.
+- Naprawiono wybór sekcji na ekranie: VAR 1–4 wybiera Main A–D, a Var 5–8 wybiera Fill A–D. Wcześniej kafelki Fill A–D błędnie kierowały do Main A–D.
+- Przycisk FILL przechodzi kolejno przez Fill A, B, C i D.
+- Klawiatura ekranowa podświetla teraz wyłącznie dokładne nuty aktualnie wciśnięte, a nie wszystkie wystąpienia trzech klas dźwięku akordu (co dawało wrażenie sześciu naciśniętych klawiszy przy akordzie trzydźwiękowym).
+- Stan nut jest aktualizowany zarówno dla wejścia MIDI, jak i wirtualnej klawiatury.
