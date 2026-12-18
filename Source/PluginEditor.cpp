@@ -635,12 +635,18 @@ setResizable(true, true);
 
         soloButtons[i].setButtonText("S");
         soloButtons[i].setToggleState(processor.tracks[i].solo.load(), juce::dontSendNotification);
-        soloButtons[i].onClick = [this, i]() { processor.tracks[i].solo.store(soloButtons[i].getToggleState()); };
+        soloButtons[i].onClick = [this, i]() {
+            const int trk = getBoundTrackForSlot(i);
+            processor.tracks[trk].solo.store(soloButtons[i].getToggleState());
+        };
         addAndMakeVisible(soloButtons[i]);
 
         muteButtons[i].setButtonText("M");
         muteButtons[i].setToggleState(processor.tracks[i].muted.load(), juce::dontSendNotification);
-        muteButtons[i].onClick = [this, i]() { processor.tracks[i].muted.store(muteButtons[i].getToggleState()); };
+        muteButtons[i].onClick = [this, i]() {
+            const int trk = getBoundTrackForSlot(i);
+            processor.tracks[trk].muted.store(muteButtons[i].getToggleState());
+        };
         addAndMakeVisible(muteButtons[i]);
 
         volSliders[i].setSliderStyle(juce::Slider::LinearVertical);
@@ -648,9 +654,10 @@ setResizable(true, true);
         volSliders[i].setRange(0.0, 1.0, 1.0 / 127.0);
         volSliders[i].setValue(processor.tracks[i].volume.load());
         volSliders[i].onValueChange = [this, i]() {
+            const int trk = getBoundTrackForSlot(i);
             const double val = volSliders[i].getValue();
-            processor.tracks[i].volume.store(static_cast<float>(val));
-            activeVolPopupTrack = i;
+            processor.tracks[trk].volume.store(static_cast<float>(val));
+            activeVolPopupTrack = trk;
             activeVolPopupValue = juce::jlimit(0, 127, juce::roundToInt(val * 127.0));
             const auto b = volSliders[i].getBounds().toFloat();
             activeVolPopupPos = {b.getCentreX(), b.getY() - 10.0f};
@@ -663,13 +670,14 @@ setResizable(true, true);
         const int shift = processor.tracks[i].octaveTranspose.load();
         octaveTransposeSelectors[i].setSelectedId(shift <= -12 ? 1 : (shift >= 12 ? 3 : 2), juce::dontSendNotification);
         octaveTransposeSelectors[i].onChange = [this, i]() {
+            const int trk = getBoundTrackForSlot(i);
             const int sel = octaveTransposeSelectors[i].getSelectedId();
-            processor.tracks[i].octaveTranspose.store(sel == 1 ? -12 : (sel == 3 ? 12 : 0));
+            processor.tracks[trk].octaveTranspose.store(sel == 1 ? -12 : (sel == 3 ? 12 : 0));
         };
         addAndMakeVisible(octaveTransposeSelectors[i]);
 
         pluginSelectButtons[i].setButtonText(processor.tracks[i].hostedPluginName);
-        pluginSelectButtons[i].onClick = [this, i]() { openPluginMenuForTrack(i); };
+        pluginSelectButtons[i].onClick = [this, i]() { openPluginMenuForTrack(getBoundTrackForSlot(i)); };
         addAndMakeVisible(pluginSelectButtons[i]);
 
         auto normalImg = createSynthIconDrawable(juce::Colour(0xff9fb0c3));
@@ -677,7 +685,7 @@ setResizable(true, true);
         auto downImg   = createSynthIconDrawable(juce::Colour(0xff34d399));
         pluginOpenButtons[i].setImages(normalImg.get(), overImg.get(), downImg.get());
         pluginOpenButtons[i].setTooltip("Open VST plugin window on this track");
-        pluginOpenButtons[i].onClick = [this, i]() { openPluginEditorForTrack(i); };
+        pluginOpenButtons[i].onClick = [this, i]() { openPluginEditorForTrack(getBoundTrackForSlot(i)); };
         addAndMakeVisible(pluginOpenButtons[i]);
     }
 
@@ -795,29 +803,38 @@ bool TyrosArrangerEditor::keyStateChanged(bool, juce::Component*) {
 }
 void TyrosArrangerEditor::refreshStyleTrackLabels() {}
 
+int TyrosArrangerEditor::getBoundTrackForSlot(int slotIndex) const {
+    const int clamped = juce::jlimit(0, 15, slotIndex);
+    if (mixerBankMode == 0)
+        return juce::jlimit(0, 15, clamped);
+    return juce::jlimit(0, 15, 8 + (clamped % 7));
+}
+
 void TyrosArrangerEditor::timerCallback() {
-    for (int i = 0; i < 16; ++i) {
-        const bool hasPlugin = processor.tracks[i].pluginInstance != nullptr;
+    const int activeCount = rightPanelArrangerView ? 0 : ((mixerBankMode == 0) ? 3 : 7);
+    for (int i = 0; i < activeCount; ++i) {
+        const int trk = getBoundTrackForSlot(i);
+        const bool hasPlugin = processor.tracks[trk].pluginInstance != nullptr;
         pluginOpenButtons[i].setEnabled(hasPlugin);
         pluginOpenButtons[i].setAlpha(hasPlugin ? 1.0f : 0.35f);
 
-        if (pluginSelectButtons[i].getButtonText() != processor.tracks[i].hostedPluginName)
-            pluginSelectButtons[i].setButtonText(processor.tracks[i].hostedPluginName);
-        if (muteButtons[i].getToggleState() != processor.tracks[i].muted.load())
-            muteButtons[i].setToggleState(processor.tracks[i].muted.load(), juce::dontSendNotification);
-        if (soloButtons[i].getToggleState() != processor.tracks[i].solo.load())
-            soloButtons[i].setToggleState(processor.tracks[i].solo.load(), juce::dontSendNotification);
-        if (std::abs(volSliders[i].getValue() - processor.tracks[i].volume.load()) > 0.001)
-            volSliders[i].setValue(processor.tracks[i].volume.load(), juce::dontSendNotification);
-        const int shift = processor.tracks[i].octaveTranspose.load();
+        if (pluginSelectButtons[i].getButtonText() != processor.tracks[trk].hostedPluginName)
+            pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
+        if (muteButtons[i].getToggleState() != processor.tracks[trk].muted.load())
+            muteButtons[i].setToggleState(processor.tracks[trk].muted.load(), juce::dontSendNotification);
+        if (soloButtons[i].getToggleState() != processor.tracks[trk].solo.load())
+            soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
+        if (!volSliders[i].isMouseButtonDown() && std::abs(volSliders[i].getValue() - processor.tracks[trk].volume.load()) > 0.001)
+            volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
+        const int shift = processor.tracks[trk].octaveTranspose.load();
         const int id = shift <= -12 ? 1 : (shift >= 12 ? 3 : 2);
         if (octaveTransposeSelectors[i].getSelectedId() != id)
             octaveTransposeSelectors[i].setSelectedId(id, juce::dontSendNotification);
 
-        const float amp = juce::jmax(0.0f, processor.tracks[i].outputLevel.load());
+        const float amp = juce::jmax(0.0f, processor.tracks[trk].outputLevel.load());
         const float db = amp > 0.000001f ? 20.0f * std::log10(amp) : -72.0f;
         const float level = juce::jlimit(0.0f, 1.0f, (db + 54.0f) / 54.0f);
-        meterPeakHold[static_cast<size_t>(i)] = juce::jmax(level, meterPeakHold[static_cast<size_t>(i)] - 0.012f);
+        meterPeakHold[static_cast<size_t>(trk)] = juce::jmax(level, meterPeakHold[static_cast<size_t>(trk)] - 0.012f);
     }
 
     if (activeVolPopupTrack >= 0 && (juce::Time::getMillisecondCounterHiRes() - lastVolDragMs) > 900.0) {

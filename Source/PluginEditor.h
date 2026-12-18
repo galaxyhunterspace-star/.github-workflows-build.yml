@@ -174,6 +174,7 @@ private:
     void openPluginMenuForTrack(int trackIndex);
     void openPluginEditorForTrack(int trackIndex);
     void refreshStyleTrackLabels();
+    int getBoundTrackForSlot(int slotIndex) const;
     int mapComputerKeyToNote(int keyCode) const;
     juce::String getSectionName(SectionType s) const;
 
