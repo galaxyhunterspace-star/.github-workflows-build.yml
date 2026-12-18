@@ -10,3 +10,6 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 ## Zmiany w v0.4.7
 - Poprawiony import stylów `.sty` / `.prs` (`StyleParser.h`): wyszukiwanie osadzonego nagłówka `MThd`, awaryjny fallback na surowe `NoteOn` oraz diagnostyka nagłówka pliku.
 - Podgląd aktualnie skanowanego modułu (`currentScanningPlugin` / `scanStatusLabel`) oraz odporność SEH na błędy podczas skanowania wtyczek.
+
+## Zmiany w v0.4.8
+- Naprawiono błąd MSVC `C2712` (`Cannot use __try in functions that require object unwinding`) w `safeFindVst2TypesSEH` poprzez wydzielenie wywołania poza ramę z `ScopedLock`.

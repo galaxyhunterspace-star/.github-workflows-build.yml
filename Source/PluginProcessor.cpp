@@ -26,18 +26,28 @@ private:
 #include <eh.h>
 
 namespace {
+void invokeFindVst2TypesRaw(juce::AudioPluginFormat* vst2Format,
+                            const juce::String* dllPath,
+                            juce::OwnedArray<juce::PluginDescription>* descriptions) {
+    vst2Format->findAllTypesForFile(*descriptions, *dllPath);
+}
+
 int safeFindVst2TypesSEH(juce::AudioPluginFormat* vst2Format,
                         const juce::String& dllPath,
                         juce::OwnedArray<juce::PluginDescription>& descriptions,
                         juce::CriticalSection& formatLock) {
+    formatLock.enter();
+    int sehCode = 0;
+    const juce::String* pathPtr = &dllPath;
+    auto* descPtr = &descriptions;
     __try {
-        const juce::ScopedLock lock(formatLock);
-        vst2Format->findAllTypesForFile(descriptions, dllPath);
-        return 0;
+        invokeFindVst2TypesRaw(vst2Format, pathPtr, descPtr);
     }
     __except (EXCEPTION_EXECUTE_HANDLER) {
-        return static_cast<int>(GetExceptionCode());
+        sehCode = static_cast<int>(GetExceptionCode());
     }
+    formatLock.exit();
+    return sehCode;
 }
 }
 #endif
