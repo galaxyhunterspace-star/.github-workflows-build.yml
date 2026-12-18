@@ -182,31 +182,17 @@ private:
     juce::TextButton keyboardToggleBtn{"SHOW KEYBOARD"};
     bool keyboardVisible = false;
     juce::ComboBox startModeSelector;
-    juce::Slider tempoSlider;
-    juce::Label tempoLabel{"tempoLabel", "TEMPO"};
+    juce::TextButton holdModeBtn{"HOLD"};
     SplitPointMarker splitPointMarker{[this](int chordSplit, int solo1, int solo2) {
         processor.splitPoint.store(chordSplit);
         processor.soloSplitPoint1.store(solo1);
         processor.soloSplitPoint2.store(solo2);
-    }};
-    juce::ToggleButton autoFillBtn{"AUTO FILL"};
-    juce::ToggleButton dawSyncBtn{"SYNC DAW"};
     juce::TextButton loadStyBtn{"SELECT STYLE"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"VST OPTIONS"};
     juce::Label scanStatusLabel{"scanStatusLabel", ""};
-    juce::ComboBox liveTrackSelector;
-    juce::Label liveTrackLabel{"liveTrackLabel", "LIVE MIDI TRACK"};
-    juce::ToggleButton recordArmBtn{"REC ARM"};
-    juce::TextButton exportMidiBtn{"EXPORT MIDI"};
     FiveOctaveKeyboard pianoKeyboard;
 
-    std::array<juce::Rectangle<float>, 6> panelBounds{{
-        {28,68,285,224}, {28,384,1544,288}, {327,68,946,224},
-        {1287,68,285,224}, {28,304,1544,68}, {24,546,1552,144}
-    }};
-    std::array<std::unique_ptr<PanelResizeGrip>, 6> panelResizeGrips;
-    std::array<std::unique_ptr<PanelMoveGrip>, 6> panelMoveGrips;
 
     std::array<juce::TextButton, 12> sectionButtons;
 
@@ -224,40 +210,22 @@ private:
     int activeVolPopupValue = 0;
     double lastVolDragMs = 0.0;
 
-    int activeScreenTab = 0; // 0=Style, 1=Fill, 2=Intro, 3=Ending, 4=Break, 5=Effects, 6=Settings
-    int activeModeTab = 1;   // 0=Song, 1=Style, 2=Mixer
     int selectedPartSlot = 0;
     int selectedVariationSlot = 0;
     int mixerBankMode = 0; // 0 = SOLO (T1..T8), 1 = STYLE (RHY1..PHR2)
+    bool rightPanelArrangerView = false; // false = 8-track mixer, true = arranger section view
+    juce::Rectangle<float> rightViewToggleRect{};
     juce::Rectangle<float> mixerBankSwitchRect{};
     std::array<juce::ToggleButton, 3> layerEnableButtons;
     std::array<juce::TextButton, 3> layerPluginButtons;
-    std::array<bool, 10> perfToggles{{ false, false, false, false, false, true, false, true, false, false }};
     std::array<juce::ComboBox, 3> soloZoneSelectors;
     std::array<juce::Rectangle<float>, 3> soloZoneBoxes{};
     std::array<juce::Rectangle<float>, 12> partTiles{};
-    std::array<juce::Rectangle<float>, 7> screenTabs{};
-    std::array<juce::Rectangle<float>, 6> mixerSliders{};
-    std::array<juce::Rectangle<float>, 3> modeRects{};
-    std::array<juce::Rectangle<float>, 4> leftMenuRects{};
     juce::Rectangle<float> tempoMinusRect{};
     juce::Rectangle<float> tempoPlusRect{};
     juce::Rectangle<float> breakBtnRect{};
-    juce::Rectangle<float> syncStartRect{};
-    juce::Rectangle<float> fadeRect{};
-    juce::Rectangle<float> resetRect{};
-    juce::Rectangle<float> tapTempoRect{};
-    juce::Rectangle<float> transportPrevRect{};
-    juce::Rectangle<float> transportNextRect{};
     juce::Rectangle<float> transportPlayRect{};
     juce::Rectangle<float> transportStopRect{};
-    juce::Rectangle<float> transportRecRect{};
-    std::array<juce::Rectangle<float>, 10> perfToggleRects{};
-    int draggingKnobGroup = -1; // 0=macro, 1=synth, 2=fx
-    int draggingKnobIdx = -1;
-    float dragKnobStartY = 0.0f;
-    float dragKnobStartVal = 0.0f;
-    int draggingMixerIdx = -1;
 
     std::set<int> pressedKeys;
     std::unique_ptr<juce::FileChooser> fileChooser;
