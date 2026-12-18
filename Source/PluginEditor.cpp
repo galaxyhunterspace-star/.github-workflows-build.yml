@@ -807,8 +807,9 @@ int TyrosArrangerEditor::getActiveStyleTrackCount() const {
     std::set<int> usedTracks;
     for (const auto& sec : processor.styleParser.sections) {
         for (const auto& ev : sec.events) {
-            if (ev.track >= 0 && ev.track < 16) {
-                const int mapped = (ev.track < 8) ? (8 + (ev.track % 8)) : ev.track;
+            const int trk = ev.trackIndex;
+            if (trk >= 0 && trk < 16) {
+                const int mapped = (trk < 8) ? (8 + (trk % 8)) : trk;
                 usedTracks.insert(mapped);
             }
         }
@@ -824,7 +825,8 @@ void TyrosArrangerEditor::refreshStyleTrackLabels() {
     std::array<bool, 8> seen{};
     for (const auto& sec : processor.styleParser.sections) {
         for (const auto& ev : sec.events) {
-            const int mapped = (ev.track < 8) ? (ev.track % 8) : (ev.track - 8);
+            const int trk = ev.trackIndex;
+            const int mapped = (trk < 8) ? (trk % 8) : (trk - 8);
             if (mapped >= 0 && mapped < 8)
                 seen[static_cast<size_t>(mapped)] = true;
         }
