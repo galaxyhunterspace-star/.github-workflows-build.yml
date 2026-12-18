@@ -197,6 +197,12 @@ private:
     std::array<juce::Slider, 16> volSliders;
     std::array<juce::ComboBox, 16> octaveTransposeSelectors;
     std::array<juce::TextButton, 16> pluginSelectButtons;
+    std::array<juce::DrawableButton, 16> pluginOpenButtons;
+
+    int activeVolPopupTrack = -1;
+    juce::Point<float> activeVolPopupPos;
+    int activeVolPopupValue = 0;
+    double lastVolDragMs = 0.0;
 
     std::set<int> pressedKeys;
     std::unique_ptr<juce::FileChooser> fileChooser;

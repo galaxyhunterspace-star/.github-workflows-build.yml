@@ -5,6 +5,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+option(ENABLE_VST2_HOSTING "Enable VST2 (.dll) hosting when VST2 SDK headers are available" ON)
+
 include(FetchContent)
 FetchContent_Declare(
     JUCE
@@ -13,6 +15,22 @@ FetchContent_Declare(
     GIT_SHALLOW TRUE
 )
 FetchContent_MakeAvailable(JUCE)
+
+set(VST2_SDK_CANDIDATE "${CMAKE_CURRENT_SOURCE_DIR}/SDKs/VST2_SDK")
+set(HAS_VST2_SDK OFF)
+if(ENABLE_VST2_HOSTING)
+    if(EXISTS "${VST2_SDK_CANDIDATE}/pluginterfaces/vst2.x/aeffect.h")
+        set(HAS_VST2_SDK ON)
+        juce_set_vst2_sdk_path("${VST2_SDK_CANDIDATE}")
+        message(STATUS "VST2 SDK found at: ${VST2_SDK_CANDIDATE}")
+    elseif(DEFINED VST2_SDK_PATH AND EXISTS "${VST2_SDK_PATH}/pluginterfaces/vst2.x/aeffect.h")
+        set(HAS_VST2_SDK ON)
+        juce_set_vst2_sdk_path("${VST2_SDK_PATH}")
+        message(STATUS "VST2 SDK found at: ${VST2_SDK_PATH}")
+    else()
+        message(WARNING "VST2 SDK not found in SDKs/VST2_SDK or VST2_SDK_PATH; building VST3-only fallback.")
+    endif()
+endif()
 
 juce_add_plugin(UniversalArrangerVST
     COMPANY_NAME "YourStudio"
@@ -38,12 +56,20 @@ target_sources(UniversalArrangerVST PRIVATE
     Source/PluginEditor.cpp
 )
 
-target_compile_definitions(UniversalArrangerVST PRIVATE
+set(PLUGIN_DEFS
     JUCE_WEB_BROWSER=0
     JUCE_USE_CURL=0
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_PLUGINHOST_VST3=1
 )
+
+if(HAS_VST2_SDK)
+    list(APPEND PLUGIN_DEFS JUCE_PLUGINHOST_VST=1 UNIVERSAL_ARRANGER_HAS_VST2=1)
+else()
+    list(APPEND PLUGIN_DEFS JUCE_PLUGINHOST_VST=0 UNIVERSAL_ARRANGER_HAS_VST2=0)
+endif()
+
+target_compile_definitions(UniversalArrangerVST PRIVATE ${PLUGIN_DEFS})
 
 target_link_libraries(UniversalArrangerVST
     PRIVATE

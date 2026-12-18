@@ -1,8 +1,10 @@
-# Universal Arranger VST3 (v0.2 — UI Designer + Chowana Klawiatura)
+# Universal Arranger VST3 + VST2 (v0.3)
 
-Wieloformatowy aranżer VST3 (Yamaha, Korg, Roland, GM/SMF) zbudowany w oparciu o **JUCE 8.0.4** i **CMake**.
+Wieloformatowy aranżer VST3/VST2 oparty o **JUCE 8.0.4** i **CMake**.
 
-## Zmiany w v0.2
-- Nowy, spójny interfejs **UNIVERSAL ARRANGER PRO STUDIO EDITION** z przyciskami typu *pill*, wskaźnikami LED i ekranem OLED.
-- Zachowana **chowana klawiatura 5-oktawowa (C2–C7)** z przeciąganym znacznikiem *Split Point* i automatycznym dopasowaniem wysokości miksera.
-- **Podświetlanie nut akordu** w strefie lewej ręki na klawiaturze ekranowej.
+## Zmiany w v0.3
+- **Obsługa VST2 (`.dll`):** warunkowe podpięcie `SDKs/VST2_SDK` w `CMakeLists.txt` (`UNIVERSAL_ARRANGER_HAS_VST2`), rejestracja `juce::VSTPluginFormat` w `PluginProcessor.cpp` oraz odblokowanie ścieżek VST2 w `VstPathsOptionsWindow`.
+- **Ikona otwierania wtyczki pod każdym torem:** dedykowany przycisk `DrawableButton` bezpośrednio pod selektorem instrumentu każdego z 16 kanałów.
+- **Mniejszy minimalny rozmiar panelu Intro 1 – End 2:** `panelBounds[4]` można teraz zmniejszyć do `320 × 48` (w skali bazowej 1600×700).
+- **Cyfrowy podgląd głośności 0–127:** podczas przesuwania suwaka głośności pojawia się licznik `0..127`.
+- **Skala 0–127 przy suwakach:** podziałka i wartości `0, 32, 64, 96, 127` przy każdym suwaku kanału.

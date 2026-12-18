@@ -1,5 +1,23 @@
 #include "PluginEditor.h"
 
+namespace {
+std::unique_ptr<juce::Drawable> createSynthIconDrawable(juce::Colour colour) {
+    juce::DrawablePath dp;
+    juce::Path p;
+    p.addRoundedRectangle(2.0f, 3.0f, 20.0f, 18.0f, 2.5f);
+    // Synth keys / UI window lines
+    p.addLineSegment(juce::Line<float>(5.0f, 8.0f, 19.0f, 8.0f), 1.6f);
+    p.addLineSegment(juce::Line<float>(8.0f, 13.0f, 8.0f, 20.0f), 1.3f);
+    p.addLineSegment(juce::Line<float>(12.0f, 13.0f, 12.0f, 20.0f), 1.3f);
+    p.addLineSegment(juce::Line<float>(16.0f, 13.0f, 16.0f, 20.0f), 1.3f);
+    dp.setPath(p);
+    dp.setFill(juce::FillType(juce::Colours::transparentBlack));
+    dp.setStrokeFill(juce::FillType(colour));
+    dp.setStrokeThickness(1.6f);
+    return std::make_unique<juce::DrawablePath>(dp);
+}
+}
+
 juce::Font Pa1000LookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight) {
     const float fontHeight = juce::jlimit(7.5f, 12.5f, static_cast<float>(buttonHeight) * 0.48f);
     return juce::Font(juce::FontOptions(fontHeight).withStyle("Bold"));
@@ -134,7 +152,11 @@ VstPathsOptionsWindow::ContentComponent::ContentComponent(
     vst2ListBox.setModel(&vst2Model);
     addAndMakeVisible(addVst3Btn); addAndMakeVisible(removeVst3Btn); addAndMakeVisible(vst3ListBox);
     addAndMakeVisible(addVst2Btn); addAndMakeVisible(removeVst2Btn); addAndMakeVisible(vst2ListBox);
+#if defined(UNIVERSAL_ARRANGER_HAS_VST2) && UNIVERSAL_ARRANGER_HAS_VST2
+    addVst2Btn.setEnabled(true); removeVst2Btn.setEnabled(true); vst2ListBox.setEnabled(true);
+#else
     addVst2Btn.setEnabled(false); removeVst2Btn.setEnabled(false); vst2ListBox.setEnabled(false);
+#endif
 
     rememberPluginsBtn.setToggleState(processor.isRememberingScannedPlugins(), juce::dontSendNotification);
     rememberPluginsBtn.onClick = [this]() { processor.setRememberScannedPlugins(rememberPluginsBtn.getToggleState()); };
@@ -157,7 +179,7 @@ void VstPathsOptionsWindow::ContentComponent::refreshLists() {
 }
 
 void VstPathsOptionsWindow::ContentComponent::addFolder(bool forVst3) {
-    const juce::String title = forVst3 ? "Wybierz folder z instrumentami VST3" : "Skanowanie VST2 DLL jest wyłączone.";
+    const juce::String title = forVst3 ? "Wybierz folder z instrumentami VST3" : "Wybierz folder z instrumentami VST2 (.dll)";
     folderChooser = std::make_unique<juce::FileChooser>(title, juce::File{});
     folderChooser->launchAsync(
         juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
@@ -176,7 +198,11 @@ void VstPathsOptionsWindow::ContentComponent::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff38bdf8));
     g.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
     g.drawText("SCIEZKI INSTRUMENTOW VST3 (.vst3)", 16, 12, 580, 20, juce::Justification::left);
-    g.drawText("VST2 DLL (pomijane — tylko VST3)", 16, 198, 580, 20, juce::Justification::left);
+#if defined(UNIVERSAL_ARRANGER_HAS_VST2) && UNIVERSAL_ARRANGER_HAS_VST2
+    g.drawText("SCIEZKI INSTRUMENTOW VST2 (.dll) — AKTYWNE", 16, 198, 580, 20, juce::Justification::left);
+#else
+    g.drawText("VST2 DLL (wymaga SDKs/VST2_SDK)", 16, 198, 580, 20, juce::Justification::left);
+#endif
     g.setColour(juce::Colour(0xff273241));
     g.drawRect(16, 36, 588, 120);
     g.drawRect(16, 222, 588, 120);
@@ -194,7 +220,7 @@ juce::Font Pa1000LookAndFeel::getComboBoxFont(juce::ComboBox& comboBox) {
 }
 
 VstPathsOptionsWindow::VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::function<void()> onScanRequested)
-    : DocumentWindow("Opcje skanowania instrumentow VST3", juce::Colour(0xff10151c), DocumentWindow::closeButton) {
+    : DocumentWindow("Opcje skanowania instrumentow VST3 / VST2", juce::Colour(0xff10151c), DocumentWindow::closeButton) {
     content = std::make_unique<ContentComponent>(proc, *this, std::move(onScanRequested));
     setContentNonOwned(content.get(), true);
     setResizable(false, false);
@@ -359,7 +385,25 @@ void FiveOctaveKeyboard::mouseExit(const juce::MouseEvent&) { updateHeldNote(-1)
 
 TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
     : AudioProcessorEditor(&p), processor(p),
-      pianoKeyboard([this](int note, bool isDown) { processor.handleVirtualKeyNote(note, isDown); })
+      pianoKeyboard([this](int note, bool isDown) { processor.handleVirtualKeyNote(note, isDown); }),
+      pluginOpenButtons{
+          juce::DrawableButton{"open0", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open1", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open2", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open3", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open4", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open5", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open6", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open7", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open8", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open9", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open10", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open11", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open12", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open13", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open14", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open15", juce::DrawableButton::ImageFitted}
+      }
 {
     for (int i = 0; i < 6; ++i) {
         panelMoveGrips[static_cast<size_t>(i)] = std::make_unique<PanelMoveGrip>([this, i](float dx, float dy) {
@@ -372,8 +416,9 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
         panelResizeGrips[static_cast<size_t>(i)] = std::make_unique<PanelResizeGrip>([this, i](float dx, float dy) {
             const float uiScale = juce::jmin(getWidth() / 1600.0f, getHeight() / 700.0f);
             auto& r = panelBounds[static_cast<size_t>(i)];
-            static constexpr float minWidths[] = {250.0f, 1200.0f, 300.0f, 250.0f, 1100.0f, 900.0f};
-            static constexpr float minHeights[] = {180.0f, 180.0f, 150.0f, 180.0f, 55.0f, 90.0f};
+            // panelBounds[4] = Intro 1 .. End 2 control bay: allow shrinking down to compact bar
+            static constexpr float minWidths[] = {250.0f, 1200.0f, 300.0f, 250.0f, 320.0f, 900.0f};
+            static constexpr float minHeights[] = {180.0f, 180.0f, 150.0f, 180.0f, 48.0f, 90.0f};
             const auto idx = static_cast<size_t>(i);
             r.setSize(juce::jlimit(minWidths[idx], 1600.0f - r.getX(), r.getWidth() + dx / juce::jmax(0.01f, uiScale)),
                       juce::jlimit(minHeights[idx], 700.0f - r.getY(), r.getHeight() + dy / juce::jmax(0.01f, uiScale)));
@@ -546,9 +591,18 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
 
         volSliders[i].setSliderStyle(juce::Slider::LinearVertical);
         volSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-        volSliders[i].setRange(0.0, 1.0, 0.01);
+        volSliders[i].setRange(0.0, 1.0, 1.0 / 127.0);
         volSliders[i].setValue(processor.tracks[i].volume.load());
-        volSliders[i].onValueChange = [this, i]() { processor.tracks[i].volume.store(static_cast<float>(volSliders[i].getValue())); };
+        volSliders[i].onValueChange = [this, i]() {
+            const double val = volSliders[i].getValue();
+            processor.tracks[i].volume.store(static_cast<float>(val));
+            activeVolPopupTrack = i;
+            activeVolPopupValue = juce::jlimit(0, 127, juce::roundToInt(val * 127.0));
+            const auto b = volSliders[i].getBounds().toFloat();
+            activeVolPopupPos = {b.getCentreX(), b.getY() - 10.0f};
+            lastVolDragMs = juce::Time::getMillisecondCounterHiRes();
+            repaint();
+        };
         addAndMakeVisible(volSliders[i]);
 
         octaveTransposeSelectors[i].addItem("- OCT", 1); octaveTransposeSelectors[i].addItem("0 OCT", 2); octaveTransposeSelectors[i].addItem("+ OCT", 3);
@@ -563,6 +617,14 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
         pluginSelectButtons[i].setButtonText(processor.tracks[i].hostedPluginName);
         pluginSelectButtons[i].onClick = [this, i]() { openPluginMenuForTrack(i); };
         addAndMakeVisible(pluginSelectButtons[i]);
+
+        auto normalImg = createSynthIconDrawable(juce::Colour(0xff9fb0c3));
+        auto overImg   = createSynthIconDrawable(juce::Colour(0xff38bdf8));
+        auto downImg   = createSynthIconDrawable(juce::Colour(0xff34d399));
+        pluginOpenButtons[i].setImages(normalImg.get(), overImg.get(), downImg.get());
+        pluginOpenButtons[i].setTooltip("Otworz okno wtyczki VST na tym torze");
+        pluginOpenButtons[i].onClick = [this, i]() { openPluginEditorForTrack(i); };
+        addAndMakeVisible(pluginOpenButtons[i]);
     }
 
     refreshStyleTrackLabels();
@@ -585,8 +647,8 @@ void TyrosArrangerEditor::triggerAsyncScan() {
         juce::MessageManager::callAsync([safeThis]() {
             if (safeThis == nullptr) return;
             safeThis->scanPluginsBtn.setEnabled(true); safeThis->scanPluginsBtn.setButtonText("SCAN VSTi");
-            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Skanowanie VST3",
-                "Znaleziono instrumentow VST3: " + juce::String(safeThis->processor.knownPlugins.getNumTypes()));
+            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Skanowanie VST3 / VST2",
+                "Znaleziono instrumentow: " + juce::String(safeThis->processor.knownPlugins.getNumTypes()));
         });
     });
 }
@@ -676,6 +738,10 @@ void TyrosArrangerEditor::refreshStyleTrackLabels() {}
 
 void TyrosArrangerEditor::timerCallback() {
     for (int i = 0; i < 16; ++i) {
+        const bool hasPlugin = processor.tracks[i].pluginInstance != nullptr;
+        pluginOpenButtons[i].setEnabled(hasPlugin);
+        pluginOpenButtons[i].setAlpha(hasPlugin ? 1.0f : 0.35f);
+
         if (pluginSelectButtons[i].getButtonText() != processor.tracks[i].hostedPluginName)
             pluginSelectButtons[i].setButtonText(processor.tracks[i].hostedPluginName);
         if (muteButtons[i].getToggleState() != processor.tracks[i].muted.load())
@@ -693,6 +759,10 @@ void TyrosArrangerEditor::timerCallback() {
         const float db = amp > 0.000001f ? 20.0f * std::log10(amp) : -72.0f;
         const float level = juce::jlimit(0.0f, 1.0f, (db + 54.0f) / 54.0f);
         meterPeakHold[static_cast<size_t>(i)] = juce::jmax(level, meterPeakHold[static_cast<size_t>(i)] - 0.012f);
+    }
+
+    if (activeVolPopupTrack >= 0 && (juce::Time::getMillisecondCounterHiRes() - lastVolDragMs) > 900.0) {
+        activeVolPopupTrack = -1;
     }
 
     std::array<bool, 12> activePC{};
@@ -729,7 +799,11 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xfff3f7fb)); g.setFont(juce::Font(juce::FontOptions(20.0f).withStyle("Bold")));
     g.drawText("UNIVERSAL ARRANGER", 42, 24, 300, 32, juce::Justification::left);
     g.setColour(juce::Colour(0xff4cc9f0)); g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+#if defined(UNIVERSAL_ARRANGER_HAS_VST2) && UNIVERSAL_ARRANGER_HAS_VST2
+    g.drawText("PRO STUDIO EDITION  •  VST3 + VST2", 285, 30, 260, 20, juce::Justification::left);
+#else
     g.drawText("PRO STUDIO EDITION  •  VST3", 285, 30, 220, 20, juce::Justification::left);
+#endif
 
     auto bay = [&g](juce::Rectangle<float> r, const juce::String& title) {
         g.setColour(juce::Colour(0xff10151c)); g.fillRoundedRectangle(r, 10.0f);
@@ -772,9 +846,36 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
     g.addTransform(juce::AffineTransform(scale, 0.0f, ox, 0.0f, scale, oy));
 
     const auto mr = panelBounds[1];
+    const float cw = (mr.getWidth() - 24.0f - 15.0f * 6.0f) / 16.0f;
+    const float stripTop = mr.getY() + 32.0f;
+    const float stripBottom = mr.getBottom() - 10.0f;
+    const float openBtnH = 18.0f;
+    const float pluginH = 22.0f;
+    const float faderY = stripTop + 64.0f;
+    const float faderH = juce::jmax(20.0f, stripBottom - pluginH - openBtnH - faderY - 12.0f);
+
+    // 0..127 scale ticks and labels beside every volume slider
+    g.setFont(juce::Font(juce::FontOptions(7.2f).withStyle("Bold")));
+    for (int i = 0; i < 16; ++i) {
+        const float tx = mr.getX() + 12.0f + i * (cw + 6.0f);
+        const float scaleX = tx + 2.0f;
+        const float top = faderY + 5.0f;
+        const float bottom = faderY + faderH - 5.0f;
+        static constexpr int tickVals[5] = {127, 96, 64, 32, 0};
+        for (int tv : tickVals) {
+            const float norm = static_cast<float>(tv) / 127.0f;
+            const float ty = bottom - norm * (bottom - top);
+            g.setColour(juce::Colour(0xff475569));
+            g.drawLine(scaleX + 10.0f, ty, scaleX + 14.0f, ty, 0.9f);
+            g.setColour(juce::Colour(0xff7d91a8));
+            g.drawText(juce::String(tv), static_cast<int>(scaleX - 1.0f), static_cast<int>(ty - 5.0f), 12, 10, juce::Justification::centredLeft);
+        }
+    }
+
+    // LED meters
     const float colStep = (mr.getWidth() - 24.0f) / 16.0f;
     const float meterTop = mr.getY() + 96.0f;
-    const float meterBottom = mr.getBottom() - 34.0f;
+    const float meterBottom = mr.getBottom() - 54.0f;
     const float h = juce::jmax(16.0f, meterBottom - meterTop);
 
     for (int i = 0; i < 16; ++i) {
@@ -791,6 +892,23 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
             g.setColour(s < lit ? col : juce::Colour(0xff1e2733));
             g.fillRect(x, sy, 4.5f, segH);
         }
+    }
+
+    // Live MIDI 0..127 digital popup when dragging volume slider
+    if (activeVolPopupTrack >= 0) {
+        const auto mrScreen = panelBounds[1];
+        const float vx = juce::jlimit(mrScreen.getX() + 26.0f, mrScreen.getRight() - 26.0f,
+                                      (activeVolPopupPos.x - ox) / juce::jmax(0.01f, scale));
+        const float vy = juce::jlimit(mrScreen.getY() + 28.0f, mrScreen.getBottom() - 26.0f,
+                                      (activeVolPopupPos.y - oy) / juce::jmax(0.01f, scale));
+        juce::Rectangle<float> badge(vx - 22.0f, vy - 22.0f, 44.0f, 22.0f);
+        g.setColour(juce::Colour(0xff06101a).withAlpha(0.96f));
+        g.fillRoundedRectangle(badge, 5.0f);
+        g.setColour(juce::Colour(0xff38bdf8));
+        g.drawRoundedRectangle(badge, 5.0f, 1.4f);
+        g.setColour(juce::Colour(0xffe0f2fe));
+        g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
+        g.drawText(juce::String(activeVolPopupValue), badge.toNearestInt(), juce::Justification::centred);
     }
 }
 
@@ -827,20 +945,21 @@ void TyrosArrangerEditor::resized() {
     startStopBtn.setBounds(toScreen(b3.getX() + 126, b3.getY() + 54, 140, 56));
     startModeSelector.setBounds(toScreen(b3.getX() + 126, b3.getY() + 122, 140, 34));
 
-    // Bay 4: Sections
+    // Bay 4: Sections (Intro 1 .. End 2)
     const auto b4 = panelBounds[4];
-    const float sw = (b4.getWidth() - 28.0f - 11.0f * 8.0f) / 12.0f;
+    const float sw = (b4.getWidth() - 28.0f - 11.0f * 6.0f) / 12.0f;
     for (int i = 0; i < 12; ++i)
-        sectionButtons[i].setBounds(toScreen(b4.getX() + 14.0f + i * (sw + 8.0f), b4.getY() + 30.0f, sw, 28.0f));
+        sectionButtons[i].setBounds(toScreen(b4.getX() + 14.0f + i * (sw + 6.0f), b4.getY() + 28.0f, sw, juce::jmax(20.0f, b4.getHeight() - 34.0f)));
 
     // Bay 1: 16-track mixer
     const auto mr = panelBounds[1];
     const float cw = (mr.getWidth() - 24.0f - 15.0f * 6.0f) / 16.0f;
     const float stripTop = mr.getY() + 32.0f;
     const float stripBottom = mr.getBottom() - 10.0f;
+    const float openBtnH = 18.0f;
     const float pluginH = 22.0f;
     const float faderY = stripTop + 64.0f;
-    const float faderH = juce::jmax(20.0f, stripBottom - pluginH - faderY - 8.0f);
+    const float faderH = juce::jmax(20.0f, stripBottom - pluginH - openBtnH - faderY - 12.0f);
     for (int i = 0; i < 16; ++i) {
         const float tx = mr.getX() + 12.0f + i * (cw + 6.0f);
         trackNameLabels[i].setBounds(toScreen(tx, stripTop, cw, 16.0f));
@@ -848,8 +967,9 @@ void TyrosArrangerEditor::resized() {
         soloButtons[i].setBounds(toScreen(tx + 4.0f, stripTop + 18.0f, hw, 18.0f));
         muteButtons[i].setBounds(toScreen(tx + 6.0f + hw, stripTop + 18.0f, hw, 18.0f));
         octaveTransposeSelectors[i].setBounds(toScreen(tx + 4.0f, stripTop + 39.0f, cw - 8.0f, 17.0f));
-        volSliders[i].setBounds(toScreen(tx + cw * 0.14f, faderY, cw * 0.52f, faderH));
-        pluginSelectButtons[i].setBounds(toScreen(tx + 4.0f, stripBottom - pluginH, cw - 8.0f, pluginH));
+        volSliders[i].setBounds(toScreen(tx + cw * 0.16f, faderY, cw * 0.50f, faderH));
+        pluginSelectButtons[i].setBounds(toScreen(tx + 4.0f, stripBottom - pluginH - openBtnH - 3.0f, cw - 8.0f, pluginH));
+        pluginOpenButtons[i].setBounds(toScreen(tx + cw * 0.5f - 13.0f, stripBottom - openBtnH, 26.0f, openBtnH));
     }
 
     // Bay 5: Keyboard
