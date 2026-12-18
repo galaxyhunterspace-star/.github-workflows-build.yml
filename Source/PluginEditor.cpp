@@ -1287,7 +1287,7 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
             selectedPartSlot = i;
             if (i >= 4) {
                 selectedVariationSlot = i - 4;
-                processor.requestSection(static_cast<SectionType>(SectionType::MainA + (selectedVariationSlot % 4)));
+                processor.requestSection(static_cast<SectionType>(static_cast<int>(SectionType::MainA) + (selectedVariationSlot % 4)));
             }
             repaint();
             return;
