@@ -112,7 +112,7 @@ public:
     void setPlaying(bool play);
     void handleVirtualKeyNote(int midiNote, bool isDown);
 
-    juce::String loadedStyleName = "Brak (uzyj importu .sty)";
+    juce::String loadedStyleName = "None (use .sty import)";
     juce::String loadedStylePath;
 
 private:

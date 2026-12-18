@@ -38,7 +38,7 @@ struct StyleEvent {
 };
 
 struct StyleSectionData {
-    int lengthBars = 4;
+    int lengthBars = 1;
     std::vector<StyleEvent> events;
 };
 
@@ -53,13 +53,13 @@ public:
 
     bool loadFromFile(const juce::File& file, StyleVendor preferred = StyleVendor::Auto) {
         if (!file.existsAsFile()) {
-            lastDiagnostic = "Plik nie istnieje.";
+            lastDiagnostic = "File does not exist.";
             return false;
         }
 
         juce::MemoryBlock raw;
         if (!file.loadFileAsData(raw) || raw.getSize() < 16) {
-            lastDiagnostic = "Plik jest pusty lub zbyt krotki.";
+            lastDiagnostic = "File is empty or too short.";
             return false;
         }
 
@@ -98,7 +98,7 @@ public:
             if (ext == ".sty" || ext == ".prs") {
                 detectedVendor = StyleVendor::Yamaha;
                 if (parseKetronPat(raw, preferred)) {
-                    lastDiagnostic = "Wczytano styl Yamaha (.sty) w trybie awaryjnym (surowe NoteOn).";
+                    lastDiagnostic = "Loaded Yamaha (.sty) style in fallback mode (raw NoteOn).";
                     return true;
                 }
             }
@@ -108,7 +108,7 @@ public:
                 const uint8_t b = bytes[i];
                 sig += (b >= 32 && b < 127) ? juce::String::charToString(static_cast<juce::juce_wchar>(b)) : ".";
             }
-            lastDiagnostic = "Niepoprawny naglowek MIDI/SMF (naglowek: '" + sig + "').";
+            lastDiagnostic = "Invalid MIDI/SMF header (header: '" + sig + "').";
             return false;
         }
 
@@ -138,7 +138,7 @@ private:
                 juce::MemoryInputStream sub(bytes + i, size - i, false);
                 juce::MidiFile midiFile;
                 if (midiFile.readFrom(sub) && populateFromMidiFile(midiFile)) {
-                    lastDiagnostic = "Wczytano styl Ketron (.pat) z osadzonym SMF.";
+                    lastDiagnostic = "Loaded Ketron (.pat) style with embedded SMF.";
                     return true;
                 }
             }
@@ -167,18 +167,18 @@ private:
         }
 
         if (added > 0) {
-            lastDiagnostic = "Wczytano binarny styl Ketron (.pat) - zdarzen: " + juce::String(added);
+            lastDiagnostic = "Loaded binary Ketron (.pat) style - events: " + juce::String(added);
             return true;
         }
 
-        lastDiagnostic = "Nie rozpoznano struktury pliku Ketron (.pat).";
+        lastDiagnostic = "Unrecognized Ketron (.pat) file structure.";
         return false;
     }
 
     bool populateFromMidiFile(juce::MidiFile& midiFile) {
         const short timeFormat = midiFile.getTimeFormat();
         if (timeFormat <= 0) {
-            lastDiagnostic = "Nieobslugiwany format czasu MIDI.";
+            lastDiagnostic = "Unsupported MIDI time format.";
             return false;
         }
 
@@ -227,11 +227,12 @@ private:
         }
 
         if (totalEvents == 0) {
-            lastDiagnostic = "Brak nut MIDI w pliku stylu.";
+            lastDiagnostic = "No MIDI notes in style file.";
             return false;
         }
 
         const int totalBars = juce::jmax(1, static_cast<int>(std::ceil((maxBeatSeen + 0.001) / beatsPerBar)));
+        const double totalBeats = static_cast<double>(totalBars * beatsPerBar);
         std::vector<StyleEvent> allEventsCopy;
         allEventsCopy.reserve(static_cast<size_t>(totalEvents));
 
@@ -241,11 +242,7 @@ private:
             for (const auto& ev : sec.events)
                 secMaxBeat = juce::jmax(secMaxBeat, ev.beatOffset);
             const int secBars = juce::jmax(1, static_cast<int>(std::ceil((secMaxBeat + 0.001) / beatsPerBar)));
-            // Align section loop to 4-bar / 8-bar style phrases when file is long enough
-            int alignedBars = secBars;
-            if (secBars > 4 && secBars <= 8) alignedBars = 8;
-            else if (secBars > 8 && secBars <= 16) alignedBars = 16;
-            sec.lengthBars = juce::jlimit(1, 64, alignedBars);
+            sec.lengthBars = juce::jlimit(1, 64, secBars);
             const double secBeats = static_cast<double>(sec.lengthBars * beatsPerBar);
             for (auto& ev : sec.events) {
                 ev.beatOffset = std::fmod(ev.beatOffset, secBeats);
@@ -254,25 +251,29 @@ private:
             }
         }
 
+        // Build full-style master loop so every section plays the complete style and repeats cleanly
+        StyleSectionData fullStyle;
+        fullStyle.lengthBars = juce::jlimit(1, 64, totalBars);
+        fullStyle.events.reserve(allEventsCopy.size());
+        for (const auto& ev : allEventsCopy) {
+            StyleEvent copy = ev;
+            copy.beatOffset = std::fmod(copy.beatOffset, totalBeats);
+            if (copy.beatOffset < 0.0) copy.beatOffset += totalBeats;
+            fullStyle.events.push_back(copy);
+        }
+
         auto& mainA = sections[static_cast<size_t>(SectionType::MainA)];
-        if (mainA.events.empty() && !allEventsCopy.empty()) {
-            const double mainBeats = static_cast<double>(4 * beatsPerBar);
-            mainA.lengthBars = 4;
-            for (auto ev : allEventsCopy) {
-                ev.beatOffset = std::fmod(ev.beatOffset, mainBeats);
-                mainA.events.push_back(ev);
+        if (mainA.events.empty() && !fullStyle.events.empty()) {
+            mainA = fullStyle;
+        }
+
+        for (size_t idx = 0; idx < sections.size(); ++idx) {
+            if (sections[idx].events.empty() && !fullStyle.events.empty()) {
+                sections[idx] = fullStyle;
             }
         }
 
-        // Also ensure MainB/MainC/MainD have fallback events if empty so switching never goes silent
-        for (size_t idx = static_cast<size_t>(SectionType::MainB);
-             idx <= static_cast<size_t>(SectionType::MainD); ++idx) {
-            if (sections[idx].events.empty() && !mainA.events.empty()) {
-                sections[idx] = mainA;
-            }
-        }
-
-        lastDiagnostic = "Wczytano zdarzen: " + juce::String(totalEvents) + " (taktow: " + juce::String(totalBars) + ")";
+        lastDiagnostic = "Loaded events: " + juce::String(totalEvents) + " (bars: " + juce::String(totalBars) + ")";
         return true;
     }
 };

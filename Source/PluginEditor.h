@@ -42,17 +42,17 @@ private:
         VstPathsOptionsWindow& ownerWindow;
         std::function<void()> scanCallback;
 
-        juce::TextButton addVst3Btn{"+ DODAJ FOLDER VST3"};
-        juce::TextButton removeVst3Btn{"USUN ZAZNACZONY VST3"};
+        juce::TextButton addVst3Btn{"+ ADD VST3 FOLDER"};
+        juce::TextButton removeVst3Btn{"REMOVE SELECTED VST3"};
         juce::ListBox vst3ListBox;
 
-        juce::TextButton addVst2Btn{"+ DODAJ FOLDER VST2 (.DLL)"};
-        juce::TextButton removeVst2Btn{"USUN ZAZNACZONY VST2"};
+        juce::TextButton addVst2Btn{"+ ADD VST2 FOLDER (.DLL)"};
+        juce::TextButton removeVst2Btn{"REMOVE SELECTED VST2"};
         juce::ListBox vst2ListBox;
 
-        juce::ToggleButton rememberPluginsBtn{"ZAPAMIĘTUJ ZESKANOWANE INSTRUMENTY"};
-        juce::TextButton scanNowBtn{"SKANUJ TERAZ"};
-        juce::TextButton closeBtn{"ZAMKNIJ"};
+        juce::ToggleButton rememberPluginsBtn{"REMEMBER SCANNED INSTRUMENTS"};
+        juce::TextButton scanNowBtn{"SCAN NOW"};
+        juce::TextButton closeBtn{"CLOSE"};
 
         class StringListModel : public juce::ListBoxModel {
         public:

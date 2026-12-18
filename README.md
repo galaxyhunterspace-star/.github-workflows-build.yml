@@ -26,3 +26,8 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 ## Zmiany w v0.4.11
 - Po zapisaniu konfiguracji folderów (`scan_folders.xml`) skanowanie VST3 nie dopisuje już domyślnych ścieżek ani `Common Files\VST3`, gdy lista VST3 jest pusta.
 - Rozszerzona filtracja efektów (w tym `filterKnownPluginsToInstrumentsOnly()`), aby efekty nie trafiały do listy instrumentów.
+
+## Zmiany w v0.4.12
+- Poprawione odgrywanie i zapętlanie stylów (`StyleParser.h`, `PluginProcessor.cpp`): zachowanie dokładnej liczby taktów (1-taktowy styl powtarza się takt po takcie, wielotaktowy zapętla się w całości).
+- Pełny fallback stylu dla sekcji, aby przełączanie sekcji nie powodowało ciszy.
+- Obsługa wszystkich trybów startu (`START: BUTTON`, `HOLD TO PLAY`, `PLAY UNTIL STOP`) oraz czysty `NoteOff` przed ponownym wyzwoleniem nuty przy powtórzeniu.

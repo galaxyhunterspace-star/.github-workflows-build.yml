@@ -112,7 +112,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
         return;
 
     lastPluginError.clear();
-    setCurrentScanningPlugin("Przygotowanie skanowania...");
+    setCurrentScanningPlugin("Preparing scan...");
     juce::KnownPluginList discoveredInstruments;
     int inspectedModules = 0;
     int acceptedInstruments = 0;
@@ -220,7 +220,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
                 }
             }
         } else {
-            lastPluginError = "Nie znaleziono formatu VST3 w JUCE.";
+            lastPluginError = "VST3 format not found in JUCE.";
         }
 
 #if defined(UNIVERSAL_ARRANGER_HAS_VST2) && UNIVERSAL_ARRANGER_HAS_VST2
@@ -268,7 +268,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
 #endif
                     if (sehCode != 0) {
                         ++failedVst2;
-                        lastPluginError = "Ostatni kod SEH VST2: 0x" + juce::String::toHexString(sehCode);
+                        lastPluginError = "Last VST2 SEH code: 0x" + juce::String::toHexString(sehCode);
                         continue;
                     }
                     for (const auto* description : descriptions) {
@@ -288,7 +288,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
         }
 #endif
     } catch (...) {
-        lastPluginError = "Skanowanie VST3/VST2 przerwane przez blad formatu lub pliku.";
+        lastPluginError = "VST3/VST2 scan aborted due to format or file error.";
     }
 
     {
@@ -299,7 +299,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
     }
     saveKnownPluginsToDisk();
 
-    const juce::String prevNote = lastPluginError.startsWith("Ostatni kod SEH") ? (" (" + lastPluginError + ")") : "";
+    const juce::String prevNote = lastPluginError.startsWith("Last VST2 SEH code") ? (" (" + lastPluginError + ")") : "";
     lastPluginError = "VST3: " + juce::String(acceptedInstruments) + "/" + juce::String(inspectedModules) + " (err:" + juce::String(failedModules) + ")"
         + " | VST2: " + juce::String(acceptedVst2) + "/" + juce::String(inspectedVst2) + " (err:" + juce::String(failedVst2) + ")"
         + " | fx:" + juce::String(rejectedEffects) + prevNote;
@@ -449,7 +449,7 @@ void TyrosArrangerProcessor::filterKnownPluginsToInstrumentsOnly() {
 bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::PluginDescription& desc,
                                                 std::function<void(bool, juce::String)> completion) {
     if (trackIndex < 0 || trackIndex >= 16) {
-        if (completion) completion(false, "Nieprawidlowy numer toru.");
+        if (completion) completion(false, "Invalid track number.");
         return false;
     }
     pluginLoading[static_cast<size_t>(trackIndex)].store(true);
@@ -545,16 +545,21 @@ void TyrosArrangerProcessor::requestSection(SectionType next) {
 }
 
 void TyrosArrangerProcessor::setPlaying(bool play) {
-    isPlaying.store(play);
-    if (!play) {
+    const bool wasPlaying = isPlaying.exchange(play);
+    if (play && !wasPlaying) {
+        currentBeat = 0.0;
+        clockTickCounter = 0;
+    } else if (!play) {
         currentBeat = 0.0;
         clockTickCounter = 0;
         for (auto& v : voices) {
             v.active = false;
             v.env = 0.0f;
         }
-        for (auto& t : tracks)
+        for (auto& t : tracks) {
             t.outputLevel.store(0.0f);
+            t.pendingMidi.clear();
+        }
     }
 }
 
@@ -657,20 +662,36 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 
     const int split = splitPoint.load();
     bool chordChanged = false;
+    bool anyNoteDown = false;
     {
         const juce::ScopedLock lock(stateLock);
         for (const auto metadata : midiMessages) {
             const auto msg = metadata.getMessage();
-            if (msg.isNoteOn() && msg.getNoteNumber() < split) {
-                heldLeftHandNotes.insert(msg.getNoteNumber());
-                chordChanged = true;
-            } else if (msg.isNoteOff() && msg.getNoteNumber() < split) {
-                heldLeftHandNotes.erase(msg.getNoteNumber());
-                chordChanged = true;
+            if (msg.isNoteOn() && msg.getVelocity() > 0) {
+                anyNoteDown = true;
+                if (msg.getNoteNumber() < split) {
+                    heldLeftHandNotes.insert(msg.getNoteNumber());
+                    chordChanged = true;
+                }
+            } else if (msg.isNoteOff() || (msg.isNoteOn() && msg.getVelocity() == 0)) {
+                if (msg.getNoteNumber() < split) {
+                    heldLeftHandNotes.erase(msg.getNoteNumber());
+                    chordChanged = true;
+                }
             }
         }
         if (chordChanged && !heldLeftHandNotes.empty())
             currentChord = chordDetector.detect(heldLeftHandNotes, static_cast<ChordRecognitionMode>(chordMode.load()));
+    }
+
+    const int startMode = arrangerStartMode.load();
+    if (startMode == 1) { // HOLD TO PLAY
+        const bool shouldPlay = !heldLeftHandNotes.empty() || anyNoteDown;
+        if (shouldPlay != isPlaying.load())
+            setPlaying(shouldPlay);
+    } else if (startMode == 2) { // PLAY UNTIL STOP
+        if (anyNoteDown && !isPlaying.load())
+            setPlaying(true);
     }
 
     bool anySolo = false;
@@ -685,39 +706,55 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     if (isPlaying.load()) {
         const int beatsPerBar = juce::jmax(1, styleParser.timeSigNum);
         const double prevBeat = currentBeat;
-        currentBeat += beatsPerSample * numSamples;
-        if (static_cast<int>(currentBeat / beatsPerBar) > static_cast<int>(prevBeat / beatsPerBar))
-            advanceSectionAtBarBoundary();
-        const auto& sec = styleParser.sections[static_cast<size_t>(currentSection)];
-        const double loopBeats = juce::jmax(static_cast<double>(beatsPerBar),
-                                            static_cast<double>(sec.lengthBars * beatsPerBar));
-        const double deltaBeats = juce::jmax(0.0, currentBeat - prevBeat);
-        const double bStart = std::fmod(prevBeat, loopBeats);
-        const double bEnd = bStart + deltaBeats;
-        const bool wraps = bEnd >= loopBeats;
-        const double wrapEnd = wraps ? (bEnd - loopBeats) : 0.0;
+        const double deltaBeats = juce::jmax(0.0, beatsPerSample * numSamples);
+        currentBeat += deltaBeats;
 
-        auto dispatchEvent = [&](const StyleEvent& ev, double offsetBeats) {
-            const int trk = juce::jlimit(0, 15, ev.trackIndex);
-            const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
-            const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
-                static_cast<int>(offsetBeats / juce::jmax(1e-9, beatsPerSample)));
-            auto msg = juce::MidiMessage::noteOn(ev.midiChannel, note, static_cast<juce::uint8>(ev.velocity));
-            tracks[trk].pendingMidi.addEvent(msg, sampleOffset);
-            if (tracks[trk].pluginInstance == nullptr)
-                triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, true);
+        const int prevBar = static_cast<int>(std::floor(prevBeat / beatsPerBar));
+        const int currBar = static_cast<int>(std::floor(currentBeat / beatsPerBar));
+        if (currBar > prevBar)
+            advanceSectionAtBarBoundary();
+
+        const auto& sec = styleParser.sections[static_cast<size_t>(currentSection)];
+        const int effectiveBars = juce::jmax(1, sec.lengthBars);
+        const double loopBeats = static_cast<double>(effectiveBars * beatsPerBar);
+
+        auto dispatchSlice = [&](double sliceStart, double sliceEnd, double sliceOffsetBeats) {
+            if (sliceEnd <= sliceStart) return;
+            for (const auto& ev : sec.events) {
+                const double evBeat = std::fmod(ev.beatOffset, loopBeats);
+                const double normEv = evBeat < 0.0 ? (evBeat + loopBeats) : evBeat;
+                if (normEv >= sliceStart && normEv < sliceEnd) {
+                    const int trk = juce::jlimit(0, 15, ev.trackIndex);
+                    const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
+                    const double offsetBeats = sliceOffsetBeats + (normEv - sliceStart);
+                    const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
+                        static_cast<int>(offsetBeats / juce::jmax(1e-9, beatsPerSample)));
+
+                    // Send NoteOff before re-triggering same note on 1-bar or multi-bar repeats
+                    auto noteOffMsg = juce::MidiMessage::noteOff(ev.midiChannel, note);
+                    tracks[trk].pendingMidi.addEvent(noteOffMsg, sampleOffset);
+
+                    auto noteOnMsg = juce::MidiMessage::noteOn(ev.midiChannel, note, static_cast<juce::uint8>(ev.velocity));
+                    tracks[trk].pendingMidi.addEvent(noteOnMsg, sampleOffset);
+
+                    if (tracks[trk].pluginInstance == nullptr)
+                        triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, true);
+                }
+            }
         };
 
-        for (const auto& ev : sec.events) {
-            if (!wraps) {
-                if (ev.beatOffset >= bStart && ev.beatOffset < bEnd)
-                    dispatchEvent(ev, ev.beatOffset - bStart);
-            } else {
-                if (ev.beatOffset >= bStart && ev.beatOffset < loopBeats)
-                    dispatchEvent(ev, ev.beatOffset - bStart);
-                else if (ev.beatOffset < wrapEnd)
-                    dispatchEvent(ev, (loopBeats - bStart) + ev.beatOffset);
-            }
+        double pos = prevBeat;
+        double remaining = deltaBeats;
+        double accOffset = 0.0;
+        while (remaining > 0.0) {
+            const double modPos = std::fmod(pos, loopBeats);
+            const double curInLoop = modPos < 0.0 ? (modPos + loopBeats) : modPos;
+            const double toWrap = loopBeats - curInLoop;
+            const double step = juce::jmin(remaining, toWrap);
+            dispatchSlice(curInLoop, curInLoop + step, accOffset);
+            pos += step;
+            remaining -= step;
+            accOffset += step;
         }
     }
 

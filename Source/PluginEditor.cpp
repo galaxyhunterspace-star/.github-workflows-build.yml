@@ -178,7 +178,7 @@ void VstPathsOptionsWindow::ContentComponent::refreshLists() {
 }
 
 void VstPathsOptionsWindow::ContentComponent::addFolder(bool forVst3) {
-    const juce::String title = forVst3 ? "Wybierz folder z instrumentami VST3" : "Wybierz folder z instrumentami VST2 (.dll)";
+    const juce::String title = forVst3 ? "Select VST3 instruments folder" : "Select VST2 instruments folder (.dll)";
     folderChooser = std::make_unique<juce::FileChooser>(title, juce::File{});
     folderChooser->launchAsync(
         juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
@@ -196,11 +196,11 @@ void VstPathsOptionsWindow::ContentComponent::paint(juce::Graphics& g) {
     g.fillAll(juce::Colour(0xff10151c));
     g.setColour(juce::Colour(0xff38bdf8));
     g.setFont(juce::Font(juce::FontOptions(13.0f).withStyle("Bold")));
-    g.drawText("SCIEZKI INSTRUMENTOW VST3 (.vst3)", 16, 12, 580, 20, juce::Justification::left);
+    g.drawText("VST3 INSTRUMENT PATHS (.vst3)", 16, 12, 580, 20, juce::Justification::left);
 #if defined(UNIVERSAL_ARRANGER_HAS_VST2) && UNIVERSAL_ARRANGER_HAS_VST2
-    g.drawText("SCIEZKI INSTRUMENTOW VST2 (.dll) — AKTYWNE", 16, 198, 580, 20, juce::Justification::left);
+    g.drawText("VST2 INSTRUMENT PATHS (.dll) — ACTIVE", 16, 198, 580, 20, juce::Justification::left);
 #else
-    g.drawText("VST2 DLL (wymaga SDKs/VST2_SDK)", 16, 198, 580, 20, juce::Justification::left);
+    g.drawText("VST2 DLL (requires SDKs/VST2_SDK)", 16, 198, 580, 20, juce::Justification::left);
 #endif
     g.setColour(juce::Colour(0xff273241));
     g.drawRect(16, 36, 588, 120);
@@ -219,7 +219,7 @@ juce::Font Pa1000LookAndFeel::getComboBoxFont(juce::ComboBox& comboBox) {
 }
 
 VstPathsOptionsWindow::VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::function<void()> onScanRequested)
-    : DocumentWindow("Opcje skanowania instrumentow VST3 / VST2", juce::Colour(0xff10151c), DocumentWindow::closeButton) {
+    : DocumentWindow("VST3 / VST2 Instrument Scan Options", juce::Colour(0xff10151c), DocumentWindow::closeButton) {
     content = std::make_unique<ContentComponent>(proc, *this, std::move(onScanRequested));
     setContentNonOwned(content.get(), true);
     setResizable(false, false);
@@ -496,7 +496,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
     addAndMakeVisible(dawSyncBtn);
 
     loadStyBtn.onClick = [this]() {
-        fileChooser = std::make_unique<juce::FileChooser>("Wybierz styl (.sty / .pat / .mid)", juce::File{}, "*.sty;*.pat;*.mid;*.kar;*.PAT;*.STY");
+        fileChooser = std::make_unique<juce::FileChooser>("Select style (.sty / .pat / .mid)", juce::File{}, "*.sty;*.pat;*.mid;*.kar;*.PAT;*.STY");
         fileChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
             [this](const juce::FileChooser& fc) {
                 auto file = fc.getResult();
@@ -506,9 +506,9 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
                         processor.loadedStylePath = file.getFullPathName();
                         refreshStyleTrackLabels();
                     } else {
-                        processor.loadedStyleName = "Blad odczytu stylu";
+                        processor.loadedStyleName = "Style load error";
                         juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Blad importu stylu",
-                            "Nie udalo sie wczytac stylu: " + file.getFileName() + "\nPowod: " + processor.styParser.lastDiagnostic);
+                            "Failed to load style: " + file.getFileName() + "\nReason: " + processor.styParser.lastDiagnostic);
                     }
                 }
             });
@@ -546,7 +546,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
     exportMidiBtn.setButtonText("MID");
     exportMidiBtn.onClick = [this]() {
         const int idx = juce::jlimit(0, 15, processor.liveInputTrack.load());
-        fileChooser = std::make_unique<juce::FileChooser>("Zapisz nagrane MIDI", juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("UniversalArranger-Track-" + juce::String(idx + 1) + ".mid"), "*.mid");
+        fileChooser = std::make_unique<juce::FileChooser>("Save recorded MIDI", juce::File::getSpecialLocation(juce::File::userDocumentsDirectory).getChildFile("UniversalArranger-Track-" + juce::String(idx + 1) + ".mid"), "*.mid");
         fileChooser->launchAsync(juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles,
             [this, idx](const juce::FileChooser& fc) {
                 auto file = fc.getResult();
@@ -554,7 +554,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
                     if (!file.hasFileExtension("mid")) file = file.withFileExtension("mid");
                     const bool ok = processor.exportRecordedMidi(idx, file);
                     juce::AlertWindow::showMessageBoxAsync(ok ? juce::MessageBoxIconType::InfoIcon : juce::MessageBoxIconType::WarningIcon,
-                        "Eksport MIDI", ok ? "Zapisano plik MIDI." : "Brak nagranych nut.");
+                        "MIDI Export", ok ? "MIDI file saved." : "No recorded notes.");
                 }
             });
     };
@@ -624,7 +624,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
         auto overImg   = createSynthIconDrawable(juce::Colour(0xff38bdf8));
         auto downImg   = createSynthIconDrawable(juce::Colour(0xff34d399));
         pluginOpenButtons[i].setImages(normalImg.get(), overImg.get(), downImg.get());
-        pluginOpenButtons[i].setTooltip("Otworz okno wtyczki VST na tym torze");
+        pluginOpenButtons[i].setTooltip("Open VST plugin window on this track");
         pluginOpenButtons[i].onClick = [this, i]() { openPluginEditorForTrack(i); };
         addAndMakeVisible(pluginOpenButtons[i]);
     }
@@ -674,8 +674,8 @@ void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
     if (trackIndex < 0 || trackIndex >= 16) return;
     juce::PopupMenu menu;
     const bool hasPlugin = processor.tracks[trackIndex].pluginInstance != nullptr;
-    menu.addItem(1, "Wbudowane brzmienie (INT)", true, !hasPlugin);
-    menu.addItem(3, "Otworz okno instrumentu", hasPlugin);
+    menu.addItem(1, "Built-in sound (INT)", true, !hasPlugin);
+    menu.addItem(3, "Open instrument window", hasPlugin);
     menu.addSeparator();
     std::vector<juce::PluginDescription> descs;
     for (const auto& desc : processor.knownPlugins.getTypes()) {
