@@ -175,6 +175,7 @@ private:
     void openPluginEditorForTrack(int trackIndex);
     void refreshStyleTrackLabels();
     int getBoundTrackForSlot(int slotIndex) const;
+    int getActiveStyleTrackCount() const;
     int mapComputerKeyToNote(int keyCode) const;
     juce::String getSectionName(SectionType s) const;
 
@@ -216,7 +217,8 @@ private:
 
     int selectedPartSlot = 0;
     int selectedVariationSlot = 0;
-    int mixerBankMode = 0; // 0 = SOLO (T1..T8), 1 = STYLE (RHY1..PHR2)
+    int mixerBankMode = 0; // 0 = SOLO (T1..T3), 1 = STYLE (dynamic count from loaded style)
+    std::array<juce::String, 8> styleTrackLabels{{"RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"}};
     bool rightPanelArrangerView = false; // false = 8-track mixer, true = arranger section view
     juce::Rectangle<float> rightViewToggleRect{};
     juce::Rectangle<float> mixerBankSwitchRect{};
