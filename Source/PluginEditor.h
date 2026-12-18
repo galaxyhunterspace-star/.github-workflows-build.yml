@@ -187,7 +187,8 @@ private:
         processor.splitPoint.store(chordSplit);
         processor.soloSplitPoint1.store(solo1);
         processor.soloSplitPoint2.store(solo2);
-    }};
+   }};
+ }};
     juce::TextButton loadStyBtn{"SELECT STYLE"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"VST OPTIONS"};

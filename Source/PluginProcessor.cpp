@@ -766,7 +766,8 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 const double evBeat = std::fmod(ev.beatOffset, loopBeats);
                 const double normEv = evBeat < 0.0 ? (evBeat + loopBeats) : evBeat;
                 if (normEv >= sliceStart && normEv < sliceEnd) {
-                    const int trk = juce::jlimit(0, 18, ev.trackIndex);
+                    const int styleSlot = ((ev.trackIndex % 8) + 8) % 8;
+                    const int trk = 3 + styleSlot; // 8 style tracks (3..10); tracks 0..2 are strictly Right Hand
                     const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
                     const double offsetBeats = sliceOffsetBeats + (normEv - sliceStart);
                     const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
@@ -806,9 +807,9 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const int solo2 = juce::jmax(solo1 + 1, soloSplitPoint2.load());
     juce::MidiBuffer zoneMidi[3];
     const int zoneTrack[3] = {
-        juce::jlimit(0, 7, soloZoneTrack[0].load()),
-        juce::jlimit(0, 7, soloZoneTrack[1].load()),
-        juce::jlimit(0, 7, soloZoneTrack[2].load())
+        juce::jlimit(0, 2, soloZoneTrack[0].load()),
+        juce::jlimit(0, 2, soloZoneTrack[1].load()),
+        juce::jlimit(0, 2, soloZoneTrack[2].load())
     };
     for (const auto metadata : midiMessages) {
         auto msg = metadata.getMessage();
