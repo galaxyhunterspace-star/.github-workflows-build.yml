@@ -1058,6 +1058,13 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         const int slotCount = (mixerBankMode == 0) ? 3 : getActiveStyleTrackCount();
         const float colW = (scr2.getWidth() - 24.0f) / static_cast<float>(juce::jmax(1, slotCount));
 
+        if (mixerBankMode == 1 && slotCount == 0) {
+            g.setColour(juce::Colour(0xff94a3b8));
+            g.setFont(juce::Font(juce::FontOptions(18.0f).withStyle("Bold")));
+            g.drawFittedText("LOAD A STYLE TO DISPLAY ITS ARRANGER TRACKS",
+                             scr2.toNearestInt().reduced(24), juce::Justification::centred, 2);
+        }
+
         for (int i = 0; i < slotCount; ++i) {
             const int trk = getBoundTrackForSlot(i);
             const float cx = scr2.getX() + 12.0f + i * colW;
@@ -1284,11 +1291,6 @@ void TyrosArrangerEditor::resized() {
     static const char* soloNames[8]  = { "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8" };
     const float mixX = 642.0f, mixY = 112.0f, mixW = 884.0f, mixH = 276.0f;
     const float colW = mixW / static_cast<float>(juce::jmax(1, activeCount));
-    if (mixerBankMode == 1 && activeCount == 0) {
-        g.setColour(juce::Colour(0xff94a3b8));
-        g.setFont(juce::Font(juce::FontOptions(18.0f).withStyle("Bold")));
-        g.drawFittedText("LOAD A STYLE TO DISPLAY ITS ARRANGER TRACKS", scr2.toNearestInt().reduced(24), juce::Justification::centred, 2);
-    }
     for (int i = 0; i < activeCount; ++i) {
         const int trk = getBoundTrackForSlot(i);
         const float tx = mixX + i * colW;
