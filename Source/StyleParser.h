@@ -232,25 +232,43 @@ private:
         }
 
         const int totalBars = juce::jmax(1, static_cast<int>(std::ceil((maxBeatSeen + 0.001) / beatsPerBar)));
+        std::vector<StyleEvent> allEventsCopy;
+        allEventsCopy.reserve(static_cast<size_t>(totalEvents));
+
         for (auto& sec : sections) {
             if (sec.events.empty()) continue;
             double secMaxBeat = 0.0;
             for (const auto& ev : sec.events)
                 secMaxBeat = juce::jmax(secMaxBeat, ev.beatOffset);
             const int secBars = juce::jmax(1, static_cast<int>(std::ceil((secMaxBeat + 0.001) / beatsPerBar)));
-            sec.lengthBars = juce::jlimit(1, 64, secBars);
+            // Align section loop to 4-bar / 8-bar style phrases when file is long enough
+            int alignedBars = secBars;
+            if (secBars > 4 && secBars <= 8) alignedBars = 8;
+            else if (secBars > 8 && secBars <= 16) alignedBars = 16;
+            sec.lengthBars = juce::jlimit(1, 64, alignedBars);
             const double secBeats = static_cast<double>(sec.lengthBars * beatsPerBar);
-            for (auto& ev : sec.events)
+            for (auto& ev : sec.events) {
                 ev.beatOffset = std::fmod(ev.beatOffset, secBeats);
+                if (ev.beatOffset < 0.0) ev.beatOffset += secBeats;
+                allEventsCopy.push_back(ev);
+            }
         }
 
         auto& mainA = sections[static_cast<size_t>(SectionType::MainA)];
-        if (mainA.events.empty()) {
-            for (const auto& sec : sections) {
-                if (!sec.events.empty()) {
-                    mainA = sec;
-                    break;
-                }
+        if (mainA.events.empty() && !allEventsCopy.empty()) {
+            const double mainBeats = static_cast<double>(4 * beatsPerBar);
+            mainA.lengthBars = 4;
+            for (auto ev : allEventsCopy) {
+                ev.beatOffset = std::fmod(ev.beatOffset, mainBeats);
+                mainA.events.push_back(ev);
+            }
+        }
+
+        // Also ensure MainB/MainC/MainD have fallback events if empty so switching never goes silent
+        for (size_t idx = static_cast<size_t>(SectionType::MainB);
+             idx <= static_cast<size_t>(SectionType::MainD); ++idx) {
+            if (sections[idx].events.empty() && !mainA.events.empty()) {
+                sections[idx] = mainA;
             }
         }
 

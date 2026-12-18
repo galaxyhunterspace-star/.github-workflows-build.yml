@@ -18,3 +18,7 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 - Ciągła pętla stylu z obsługą zawijania na granicy pętli (`wraps` / `wrapEnd`) oraz dynamiczną długością sekcji w `StyleParser.h`.
 - Skanowanie VST3 nie traktuje braku `moduleinfo.json` jako błędu krytycznego.
 - Diagnostyka kodów SEH dla VST2 podczas skanowania.
+
+## Zmiany w v0.4.10
+- Ciągła pętla stylu: wyrównanie długości sekcji do fraz (4/8/16 taktów), fallback dla `MainA`–`MainD` oraz kontrola granicy taktu wg `beatsPerBar`.
+- Zaostrzona filtracja efektów przed skanowaniem dla **VST3 i VST2** (pomijanie znanych FX po nazwie/ścieżce oraz metadanych `moduleinfo.json`), aby ograniczyć ryzyko wywalania DAW.

@@ -52,6 +52,25 @@ int safeFindVst2TypesSEH(juce::AudioPluginFormat* vst2Format,
 }
 #endif
 
+namespace {
+bool looksLikeEffectPluginName(const juce::String& nameOrPath) {
+    const auto lower = nameOrPath.toLowerCase();
+    static constexpr const char* fxTokens[] = {
+        "reverb", "delay", "echo", "chorus", "flanger", "phaser", "compressor",
+        "limiter", "eq", "equalizer", "filter", "saturator", "distortion", "drive",
+        "maximizer", "mastering", "meter", "analyzer", "tuner", "gate", "deesser",
+        "valhalla", "fabfilter pro-q", "fabfilter pro-c", "fabfilter pro-r", "fabfilter pro-l",
+        "izotope ozone", "izotope rx", "waves h-delay", "waves rcomp", "waves cla",
+        "convolution", "ir ", "room", "hall", "plate", "transient", "exciter", "vocal"
+    };
+    for (const char* tok : fxTokens) {
+        if (lower.contains(tok))
+            return true;
+    }
+    return false;
+}
+}
+
 void TyrosArrangerProcessor::setCurrentScanningPlugin(const juce::String& name) {
     const juce::ScopedLock lock(scanStatusLock);
     currentScanningPlugin = name;
@@ -149,13 +168,15 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
                         ancestor = ancestor.getParentDirectory();
                     }
 
-                    bool skipAsEffectFromMetadata = false;
+                    bool skipAsEffectFromMetadata = looksLikeEffectPluginName(candidate);
                     if (moduleInfo.existsAsFile()) {
                         const auto metadata = moduleInfo.loadFileAsString();
-                        if (metadata.isNotEmpty()
-                            && !metadata.containsIgnoreCase("Instrument")
-                            && metadata.containsIgnoreCase("Audio Module Class")) {
-                            skipAsEffectFromMetadata = true;
+                        if (metadata.isNotEmpty()) {
+                            const bool hasInstrument = metadata.containsIgnoreCase("Instrument");
+                            const bool hasFx = metadata.containsIgnoreCase("Fx")
+                                || metadata.containsIgnoreCase("Audio Module Class");
+                            if (!hasInstrument && hasFx)
+                                skipAsEffectFromMetadata = true;
                         }
                     }
                     if (skipAsEffectFromMetadata) {
@@ -217,7 +238,12 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
             const auto dllCandidates = vst2Format->searchPathsForPlugins(vst2Paths, true, false);
             for (const auto& candidate : dllCandidates) {
                 ++inspectedVst2;
-                setCurrentScanningPlugin("VST2: " + juce::File(candidate).getFileName());
+                const auto dllName = juce::File(candidate).getFileName();
+                setCurrentScanningPlugin("VST2: " + dllName);
+                if (looksLikeEffectPluginName(candidate)) {
+                    ++rejectedEffects;
+                    continue;
+                }
                 try {
                     juce::OwnedArray<juce::PluginDescription> descriptions;
                     int sehCode = 0;
@@ -648,12 +674,11 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const double blockSeconds = static_cast<double>(numSamples) / currentSampleRate;
 
     if (isPlaying.load()) {
+        const int beatsPerBar = juce::jmax(1, styleParser.timeSigNum);
         const double prevBeat = currentBeat;
         currentBeat += beatsPerSample * numSamples;
-        if (static_cast<int>(currentBeat / 4.0) > static_cast<int>(prevBeat / 4.0))
+        if (static_cast<int>(currentBeat / beatsPerBar) > static_cast<int>(prevBeat / beatsPerBar))
             advanceSectionAtBarBoundary();
-
-        const int beatsPerBar = juce::jmax(1, styleParser.timeSigNum);
         const auto& sec = styleParser.sections[static_cast<size_t>(currentSection)];
         const double loopBeats = juce::jmax(static_cast<double>(beatsPerBar),
                                             static_cast<double>(sec.lengthBars * beatsPerBar));
@@ -732,7 +757,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                         if (trackBuf.getNumChannels() > 1)
                             trackBuf.addSample(1, s, sample);
                         v.phase += inc;
-                        v.env *= 0.99992f;
+                        v.env *= 0.99997f;
                     }
                 }
             }
