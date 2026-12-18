@@ -132,6 +132,9 @@ class FiveOctaveKeyboard : public juce::Component {
 public:
     explicit FiveOctaveKeyboard(std::function<void(int, bool)> noteCallback);
     void setHighlightedPitchClasses(const std::array<bool, 12>& activePC, int splitNote);
+    void setKeySpan(int firstMidiNote, int whiteKeyCount);
+    int getFirstMidiNote() const { return firstNote; }
+    int getWhiteKeyCount() const { return numWhiteKeys; }
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
@@ -143,6 +146,8 @@ private:
     std::function<void(int, bool)> callback;
     int heldNote = -1;
     int splitMidiNote = 60;
+    int firstNote = 36;
+    int numWhiteKeys = 36;
     std::array<bool, 12> chordPitchClasses{};
 };
 
@@ -223,9 +228,10 @@ private:
     int activeModeTab = 1;   // 0=Song, 1=Style, 2=Mixer
     int selectedPartSlot = 0;
     int selectedVariationSlot = 0;
-    std::array<float, 6> macroKnobs{{ 0.80f, 0.50f, 0.50f, 0.55f, 0.50f, 0.45f }};
-    std::array<float, 5> synthKnobs{{ 0.85f, 0.35f, 0.15f, 0.45f, 0.55f }};
-    std::array<float, 5> fxKnobs{{ 0.30f, 0.20f, 0.25f, 0.40f, 0.0f }};
+    int mixerBankMode = 0; // 0 = SOLO (T1..T8), 1 = STYLE (RHY1..PHR2)
+    juce::Rectangle<float> mixerBankSwitchRect{};
+    std::array<juce::ToggleButton, 3> layerEnableButtons;
+    std::array<juce::TextButton, 3> layerPluginButtons;
     std::array<bool, 10> perfToggles{{ false, false, false, false, false, true, false, true, false, false }};
     std::array<juce::ComboBox, 3> soloZoneSelectors;
     std::array<juce::Rectangle<float>, 3> soloZoneBoxes{};

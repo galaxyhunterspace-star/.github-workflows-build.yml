@@ -75,3 +75,9 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 
 ## Zmiany w v0.4.24
 - Dodano jawne rzutowanie `static_cast<int>(SectionType::MainA)` przed dodawaniem `selectedVariationSlot % 4` w `Source/PluginEditor.cpp` (naprawa błędu MSVC `C2676`).
+
+## Zmiany w v0.4.25
+- Usunięto nieużywane pokrętła (`macroKnobs`, `synthKnobs`, `fxKnobs`) i zwolniono miejsce na ekranie.
+- Podzielono mikser przy wyświetlaczu na dwa banki z przełącznikiem: **SOLO (T1–T8)** oraz **STYLE (RHY1–PHR2)**.
+- Dodano niezależne włączniki warstw solowych **L1 ON / L2 ON / L3 ON** oraz szybki wybór VSTi dla każdej warstwy (możliwość gry 1, 2 lub wszystkimi 3 warstwami naraz; lewa ręka pozostaje oddzielnie dla akordów/aranżacji).
+- Usunięto sztywne ograniczenie proporcji okna, aby umożliwić skalowanie wszerz i zwiększanie liczby widocznych klawiszy (białych i czarnych).

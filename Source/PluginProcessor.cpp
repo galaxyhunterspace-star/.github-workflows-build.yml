@@ -589,16 +589,20 @@ void TyrosArrangerProcessor::handleVirtualKeyNote(int midiNote, bool isDown) {
         }
         return;
     }
-    int zoneIdx = 0;
-    if (midiNote < solo1) zoneIdx = 0;
-    else if (midiNote < solo2) zoneIdx = 1;
-    else zoneIdx = 2;
-    const int targetTrack = juce::jlimit(0, 7, soloZoneTrack[static_cast<size_t>(zoneIdx)].load());
-    const int ch = juce::jlimit(1, 16, targetTrack + 1);
-    if (isDown)
-        virtualMidiInput.addEvent(juce::MidiMessage::noteOn(ch, midiNote, 0.8f), 0);
-    else
-        virtualMidiInput.addEvent(juce::MidiMessage::noteOff(ch, midiNote), 0);
+    std::set<int> dispatchedTracks;
+    for (int z = 0; z < 3; ++z) {
+        if (!soloLayerEnabled[static_cast<size_t>(z)].load())
+            continue;
+        const int targetTrack = juce::jlimit(0, 7, soloZoneTrack[static_cast<size_t>(z)].load());
+        if (!dispatchedTracks.insert(targetTrack).second)
+            continue;
+        const int ch = juce::jlimit(1, 16, targetTrack + 1);
+        if (isDown)
+            virtualMidiInput.addEvent(juce::MidiMessage::noteOn(ch, midiNote, 0.8f), 0);
+        else
+            virtualMidiInput.addEvent(juce::MidiMessage::noteOff(ch, midiNote), 0);
+    }
+    juce::ignoreUnused(solo1, solo2);
 }
 
 void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, int note, float velocity, bool noteOn) {
@@ -812,24 +816,24 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         if (msg.isNoteOnOrOff()) {
             const int n = msg.getNoteNumber();
             if (n < split) {
-                // Left hand ONLY drives style chords/arrangement; never sent to solo tracks
+                // Left hand ONLY drives style chords/arrangement; never sent to solo layers
                 continue;
-            } else if (n < solo1) {
-                auto m = msg; m.setChannel(juce::jlimit(1, 16, zoneTrack[0] + 1));
-                zoneMidi[0].addEvent(m, pos);
-            } else if (n < solo2) {
-                auto m = msg; m.setChannel(juce::jlimit(1, 16, zoneTrack[1] + 1));
-                zoneMidi[1].addEvent(m, pos);
-            } else {
-                auto m = msg; m.setChannel(juce::jlimit(1, 16, zoneTrack[2] + 1));
-                zoneMidi[2].addEvent(m, pos);
+            }
+            for (int z = 0; z < 3; ++z) {
+                if (!soloLayerEnabled[static_cast<size_t>(z)].load())
+                    continue;
+                auto m = msg;
+                m.setChannel(juce::jlimit(1, 16, zoneTrack[z] + 1));
+                zoneMidi[z].addEvent(m, pos);
             }
         } else {
-            zoneMidi[0].addEvent(msg, pos);
-            zoneMidi[1].addEvent(msg, pos);
-            zoneMidi[2].addEvent(msg, pos);
+            for (int z = 0; z < 3; ++z) {
+                if (soloLayerEnabled[static_cast<size_t>(z)].load())
+                    zoneMidi[z].addEvent(msg, pos);
+            }
         }
     }
+    juce::ignoreUnused(solo1, solo2);
 
     // Record armed live MIDI (including 3 solo tracks: 16=Main, 17=Instrument 2, 18=Instrument 3)
     const int liveIdx = juce::jlimit(0, 18, liveInputTrack.load());
@@ -935,6 +939,9 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
     state.setAttribute("soloZoneTrack0", soloZoneTrack[0].load());
     state.setAttribute("soloZoneTrack1", soloZoneTrack[1].load());
     state.setAttribute("soloZoneTrack2", soloZoneTrack[2].load());
+    state.setAttribute("soloLayerEnabled0", soloLayerEnabled[0].load() ? 1 : 0);
+    state.setAttribute("soloLayerEnabled1", soloLayerEnabled[1].load() ? 1 : 0);
+    state.setAttribute("soloLayerEnabled2", soloLayerEnabled[2].load() ? 1 : 0);
     state.setAttribute("liveInputTrack", liveInputTrack.load());
     state.setAttribute("autoFillIn", autoFillIn.load() ? 1 : 0);
     state.setAttribute("dawSync", dawSync.load() ? 1 : 0);
@@ -963,6 +970,9 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     soloZoneTrack[0].store(juce::jlimit(0, 7, state->getIntAttribute("soloZoneTrack0", 0)));
     soloZoneTrack[1].store(juce::jlimit(0, 7, state->getIntAttribute("soloZoneTrack1", 1)));
     soloZoneTrack[2].store(juce::jlimit(0, 7, state->getIntAttribute("soloZoneTrack2", 2)));
+    soloLayerEnabled[0].store(state->getIntAttribute("soloLayerEnabled0", 1) != 0);
+    soloLayerEnabled[1].store(state->getIntAttribute("soloLayerEnabled1", 1) != 0);
+    soloLayerEnabled[2].store(state->getIntAttribute("soloLayerEnabled2", 1) != 0);
     liveInputTrack.store(state->getIntAttribute("liveInputTrack", 0));
     autoFillIn.store(state->getIntAttribute("autoFillIn", 1) != 0);
     dawSync.store(state->getIntAttribute("dawSync", 0) != 0);
