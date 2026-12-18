@@ -100,6 +100,7 @@ private:
         const auto* bytes = static_cast<const uint8_t*>(raw.getData());
         const size_t size = raw.getSize();
 
+        // Check for embedded SMF MThd chunk inside Ketron .pat container
         for (size_t i = 0; i + 14 < size; ++i) {
             if (bytes[i] == 'M' && bytes[i + 1] == 'T' && bytes[i + 2] == 'h' && bytes[i + 3] == 'd') {
                 juce::MemoryInputStream sub(bytes + i, size - i, false);
@@ -111,6 +112,7 @@ private:
             }
         }
 
+        // Fallback for native binary Ketron .pat blocks: extract MIDI-like note triplets/pairs safely
         int added = 0;
         for (size_t i = 0; i + 3 < size && added < 256; i += 4) {
             const uint8_t status = bytes[i];
