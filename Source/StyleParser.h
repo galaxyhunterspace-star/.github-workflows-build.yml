@@ -72,14 +72,46 @@ public:
             return parseKetronPat(raw, preferred);
         }
 
+        detectedVendor = (preferred != StyleVendor::Auto) ? preferred : detectVendor(ext, raw);
+
         juce::MemoryInputStream stream(raw.getData(), raw.getSize(), false);
         juce::MidiFile midiFile;
-        if (!midiFile.readFrom(stream)) {
-            lastDiagnostic = "Niepoprawny naglowek MIDI/SMF.";
+        bool parsedSmf = midiFile.readFrom(stream);
+
+        if (!parsedSmf) {
+            const auto* bytes = static_cast<const uint8_t*>(raw.getData());
+            const size_t size = raw.getSize();
+            for (size_t i = 0; i + 14 < size; ++i) {
+                if (bytes[i] == 'M' && bytes[i + 1] == 'T' && bytes[i + 2] == 'h' && bytes[i + 3] == 'd') {
+                    juce::MemoryInputStream sub(bytes + i, size - i, false);
+                    juce::MidiFile embedded;
+                    if (embedded.readFrom(sub)) {
+                        midiFile = embedded;
+                        parsedSmf = true;
+                        break;
+                    }
+                }
+            }
+        }
+
+        if (!parsedSmf) {
+            if (ext == ".sty" || ext == ".prs") {
+                detectedVendor = StyleVendor::Yamaha;
+                if (parseKetronPat(raw, preferred)) {
+                    lastDiagnostic = "Wczytano styl Yamaha (.sty) w trybie awaryjnym (surowe NoteOn).";
+                    return true;
+                }
+            }
+            const auto* bytes = static_cast<const uint8_t*>(raw.getData());
+            juce::String sig;
+            for (size_t i = 0; i < juce::jmin<size_t>(4, raw.getSize()); ++i) {
+                const uint8_t b = bytes[i];
+                sig += (b >= 32 && b < 127) ? juce::String::charToString(static_cast<juce::juce_wchar>(b)) : ".";
+            }
+            lastDiagnostic = "Niepoprawny naglowek MIDI/SMF (naglowek: '" + sig + "').";
             return false;
         }
 
-        detectedVendor = (preferred != StyleVendor::Auto) ? preferred : detectVendor(ext, raw);
         return populateFromMidiFile(midiFile);
     }
 

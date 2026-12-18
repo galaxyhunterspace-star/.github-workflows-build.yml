@@ -175,6 +175,7 @@ private:
     juce::TextButton loadStyBtn{"SELECT STYLE"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"VST OPTIONS"};
+    juce::Label scanStatusLabel{"scanStatusLabel", ""};
     juce::ComboBox liveTrackSelector;
     juce::Label liveTrackLabel{"liveTrackLabel", "LIVE MIDI TRACK"};
     juce::ToggleButton recordArmBtn{"REC ARM"};

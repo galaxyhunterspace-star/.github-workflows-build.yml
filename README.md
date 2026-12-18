@@ -1,9 +1,12 @@
-# Universal Arranger VST3 + VST2 (v0.3.1)
+# Universal Arranger (VST3 + Standalone)
 
-Paczka zaktualizowanych plików projektu (JUCE 8.0.4 + CMake):
-- `CMakeLists.txt` — warunkowe wykrywanie `SDKs/VST2_SDK` / `VST2_SDK_PATH`
-- `Source/PluginProcessor.h` — pełna deklaracja `TyrosArrangerProcessor` (z `vst2ScanFolders`, `pluginFormatManager` itd.)
-- `Source/PluginProcessor.cpp` — zaktualizowane skanowanie VST3 + VST2 (`.dll`) w `scanDefaultVst3Plugins()`
-- `Source/PluginEditor.h` i `Source/PluginEditor.cpp` — ikony otwierania wtyczki pod każdym torem, mniejszy minimalny rozmiar `Intro 1 – End 2`, licznik `0–127` przy przesuwaniu suwaka oraz skala `0–127` przy suwakach
+Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (oraz opcjonalnie VST2 po dodaniu nagłówków SDK do `SDKs/VST2_SDK`).
 
-Uwaga: pliki `ChordDetector.h`, `StyleParser.h` oraz `StyParser.h` nie były modyfikowane w tym kroku — jeśli budujesz z czystego katalogu, skopiuj je ze swojej poprzedniej paczki `v0.2.1` / `v0.3`.
+## Zawartość
+- `CMakeLists.txt` — konfiguracja CMake (pobiera JUCE 8.0.4 przez `FetchContent`).
+- `Source/` — kod źródłowy (`PluginProcessor`, `PluginEditor`, `StyleParser`, `StyParser`, `ChordDetector`).
+- `.github/workflows/build.yml` — automatyczny build na GitHub Actions (`windows-2022`, Release x64).
+
+## Zmiany w v0.4.7
+- Poprawiony import stylów `.sty` / `.prs` (`StyleParser.h`): wyszukiwanie osadzonego nagłówka `MThd`, awaryjny fallback na surowe `NoteOn` oraz diagnostyka nagłówka pliku.
+- Podgląd aktualnie skanowanego modułu (`currentScanningPlugin` / `scanStatusLabel`) oraz odporność SEH na błędy podczas skanowania wtyczek.

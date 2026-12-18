@@ -21,6 +21,37 @@ private:
 };
 }
 
+#if JUCE_WINDOWS
+#include <windows.h>
+#include <eh.h>
+
+namespace {
+int safeFindVst2TypesSEH(juce::AudioPluginFormat* vst2Format,
+                        const juce::String& dllPath,
+                        juce::OwnedArray<juce::PluginDescription>& descriptions,
+                        juce::CriticalSection& formatLock) {
+    __try {
+        const juce::ScopedLock lock(formatLock);
+        vst2Format->findAllTypesForFile(descriptions, dllPath);
+        return 0;
+    }
+    __except (EXCEPTION_EXECUTE_HANDLER) {
+        return static_cast<int>(GetExceptionCode());
+    }
+}
+}
+#endif
+
+void TyrosArrangerProcessor::setCurrentScanningPlugin(const juce::String& name) {
+    const juce::ScopedLock lock(scanStatusLock);
+    currentScanningPlugin = name;
+}
+
+juce::String TyrosArrangerProcessor::getCurrentScanningPlugin() const {
+    const juce::ScopedLock lock(scanStatusLock);
+    return currentScanningPlugin;
+}
+
 TyrosArrangerProcessor::TyrosArrangerProcessor()
     : AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true))
 {
@@ -50,6 +81,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
         return;
 
     lastPluginError.clear();
+    setCurrentScanningPlugin("Przygotowanie skanowania...");
     juce::KnownPluginList discoveredInstruments;
     int inspectedModules = 0;
     int acceptedInstruments = 0;
@@ -90,6 +122,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
             const auto candidates = vst3Format->searchPathsForPlugins(searchPaths, true, false);
             for (const auto& candidate : candidates) {
                 ++inspectedModules;
+                setCurrentScanningPlugin("VST3: " + juce::File(candidate).getFileName());
                 try {
                     juce::File moduleFile(candidate);
                     juce::File moduleInfo;
@@ -119,8 +152,14 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
 
                     juce::OwnedArray<juce::PluginDescription> descriptions;
                     {
+#if JUCE_WINDOWS
+                        const UINT prevErrorMode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+#endif
                         const juce::ScopedLock formatLock(pluginLoadLock);
                         vst3Format->findAllTypesForFile(descriptions, candidate);
+#if JUCE_WINDOWS
+                        SetErrorMode(prevErrorMode);
+#endif
                     }
 
                     for (const auto* description : descriptions) {
@@ -165,11 +204,23 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
             const auto dllCandidates = vst2Format->searchPathsForPlugins(vst2Paths, true, false);
             for (const auto& candidate : dllCandidates) {
                 ++inspectedVst2;
+                setCurrentScanningPlugin("VST2: " + juce::File(candidate).getFileName());
                 try {
                     juce::OwnedArray<juce::PluginDescription> descriptions;
+                    int sehCode = 0;
+#if JUCE_WINDOWS
+                    const UINT prevErrorMode = SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX | SEM_NOOPENFILEERRORBOX);
+                    sehCode = safeFindVst2TypesSEH(vst2Format, candidate, descriptions, pluginLoadLock);
+                    SetErrorMode(prevErrorMode);
+#else
                     {
                         const juce::ScopedLock formatLock(pluginLoadLock);
                         vst2Format->findAllTypesForFile(descriptions, candidate);
+                    }
+#endif
+                    if (sehCode != 0) {
+                        ++failedVst2;
+                        continue;
                     }
                     for (const auto* description : descriptions) {
                         if (description == nullptr)
@@ -207,6 +258,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
         + ", bledne=" + juce::String(failedVst2)
         + " | efekty pominiete=" + juce::String(rejectedEffects);
 
+    setCurrentScanningPlugin("");
     isScanningPlugins.store(false);
 }
 

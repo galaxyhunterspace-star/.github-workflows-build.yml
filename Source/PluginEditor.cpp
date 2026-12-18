@@ -519,6 +519,10 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
     addAndMakeVisible(scanPluginsBtn);
     vstOptionsBtn.onClick = [this]() { openVstOptionsDialog(); };
     addAndMakeVisible(vstOptionsBtn);
+    scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
+    scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xff38bdf8));
+    scanStatusLabel.setJustificationType(juce::Justification::centredLeft);
+    addAndMakeVisible(scanStatusLabel);
 
     liveTrackLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
     liveTrackLabel.setColour(juce::Label::textColourId, juce::Colour(0xff9fb0c3));
@@ -645,8 +649,7 @@ void TyrosArrangerEditor::triggerAsyncScan() {
         juce::MessageManager::callAsync([safeThis]() {
             if (safeThis == nullptr) return;
             safeThis->scanPluginsBtn.setEnabled(true); safeThis->scanPluginsBtn.setButtonText("SCAN VSTi");
-            juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::InfoIcon, "Skanowanie VST3 / VST2",
-                "Znaleziono instrumentow: " + juce::String(safeThis->processor.knownPlugins.getNumTypes()));
+            safeThis->scanPluginsBtn.setTooltip(safeThis->processor.lastPluginError);
         });
     });
 }
@@ -781,6 +784,16 @@ void TyrosArrangerEditor::timerCallback() {
     dawSyncBtn.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
     for (int i = 0; i < 12; ++i)
         sectionButtons[i].getProperties().set("activeSection", static_cast<int>(processor.currentSection) == i);
+    if (processor.isScanningPlugins.load()) {
+        const auto cur = processor.getCurrentScanningPlugin();
+        scanStatusLabel.setText(cur.isNotEmpty() ? ("SCAN: " + cur) : "SCANNING...", juce::dontSendNotification);
+        scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff59e0b));
+    } else if (processor.lastPluginError.isNotEmpty()) {
+        scanStatusLabel.setText(processor.lastPluginError, juce::dontSendNotification);
+        scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xff34d399));
+    } else {
+        scanStatusLabel.setText("", juce::dontSendNotification);
+    }
     startStopBtn.getProperties().set("activeSection", processor.isPlaying.load());
     repaint();
 }
@@ -925,6 +938,7 @@ void TyrosArrangerEditor::resized() {
     liveTrackSelector.setBounds(toScreen(b0.getX() + 16, b0.getY() + 104, 104, 32));
     recordArmBtn.setBounds(toScreen(b0.getX() + 130, b0.getY() + 104, 82, 32));
     exportMidiBtn.setBounds(toScreen(b0.getX() + 220, b0.getY() + 104, 48, 32));
+    scanStatusLabel.setBounds(toScreen(b0.getX() + 16, b0.getY() + 146, 252, 48));
 
     const auto b2 = panelBounds[2];
     loadStyBtn.setBounds(toScreen(b2.getRight() - 184, b2.getY() + 94, 154, 30));

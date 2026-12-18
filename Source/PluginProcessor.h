@@ -56,6 +56,10 @@ public:
     std::atomic<bool> isScanningPlugins{false};
     std::atomic<bool> rememberScannedPlugins{true};
     juce::String lastPluginError;
+    juce::String currentScanningPlugin;
+    juce::CriticalSection scanStatusLock;
+    void setCurrentScanningPlugin(const juce::String& name);
+    juce::String getCurrentScanningPlugin() const;
     juce::StringArray vst3ScanFolders;
     juce::StringArray vst2ScanFolders;
 
