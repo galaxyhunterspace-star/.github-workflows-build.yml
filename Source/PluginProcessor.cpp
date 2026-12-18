@@ -529,8 +529,29 @@ void TyrosArrangerProcessor::clearRecordedMidi(int trackIndex) {
     tracks[trackIndex].recordedMidiOriginSeconds = -1.0;
 }
 
+void TyrosArrangerProcessor::resetSectionSelectionToFirstAvailable() {
+    const juce::ScopedLock lock(stateLock);
+    for (int i = 0; i < 12; ++i) {
+        const auto candidate = static_cast<SectionType>(i);
+        if (styleParser.hasSection(candidate)) {
+            currentSection = candidate;
+            pendingSection = candidate;
+            sectionChangePending = false;
+            playingFillBeforeNext = false;
+            return;
+        }
+    }
+    currentSection = SectionType::MainA;
+    pendingSection = SectionType::MainA;
+    sectionChangePending = false;
+    playingFillBeforeNext = false;
+}
+
 void TyrosArrangerProcessor::requestSection(SectionType next) {
     const juce::ScopedLock lock(stateLock);
+    // Never queue a section that is not present in the currently loaded style.
+    if (!styleParser.hasSection(next)) return;
+
     if (!isPlaying.load()) {
         currentSection = next;
         pendingSection = next;
@@ -541,11 +562,27 @@ void TyrosArrangerProcessor::requestSection(SectionType next) {
     const bool isFill = (next == SectionType::FillA || next == SectionType::FillB
                          || next == SectionType::FillC || next == SectionType::FillD);
     if (autoFillIn.load() && !isFill && next != currentSection) {
-        playingFillBeforeNext = true;
-        postFillSection = next;
-        pendingSection = SectionType::FillA;
+        SectionType availableFill = SectionType::FillA;
+        bool foundFill = false;
+        for (int i = 0; i < 4; ++i) {
+            const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::FillA) + i);
+            if (styleParser.hasSection(candidate)) {
+                availableFill = candidate;
+                foundFill = true;
+                break;
+            }
+        }
+        if (foundFill) {
+            playingFillBeforeNext = true;
+            postFillSection = next;
+            pendingSection = availableFill;
+        } else {
+            playingFillBeforeNext = false;
+            pendingSection = next;
+        }
         sectionChangePending = true;
     } else {
+        playingFillBeforeNext = false;
         pendingSection = next;
         sectionChangePending = true;
     }
@@ -1015,6 +1052,7 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
         if (f.existsAsFile() && styleParser.loadFromFile(f)) {
             loadedStyleName = f.getFileName();
             loadedStylePath = f.getFullPathName();
+            resetSectionSelectionToFirstAvailable();
         }
     }
     for (auto* t : state->getChildIterator()) {

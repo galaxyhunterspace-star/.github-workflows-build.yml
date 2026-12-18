@@ -578,6 +578,8 @@ setResizable(true, true);
                     if (processor.styParser.loadFromFile(file)) {
                         processor.loadedStyleName = file.getFileName();
                         processor.loadedStylePath = file.getFullPathName();
+                        processor.resetSectionSelectionToFirstAvailable();
+                        nextFillIndex = 0;
                         refreshStyleTrackLabels();
                         resized();
                         repaint();
@@ -1022,22 +1024,39 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setFont(juce::Font(juce::FontOptions(11.0f)));
     g.drawText("Section: " + getSectionName(processor.currentSection), static_cast<int>(heroCard.getX() + 16.0f), static_cast<int>(heroCard.getY() + 32.0f), 260, 18, juce::Justification::left);
 
-    // 3x4 Part & Variation tiles
-    static const char* tileLabels[12] = {
-        "Part 1\nSwing", "Part 2\nFunk", "Part 3\nLatin", "Part 4\nBallad",
-        "Var 1\nMain A", "Var 2\nMain B", "Var 3\nMain C", "Var 4\nMain D",
-        "Var 5\nFill A", "Var 6\nFill B", "Var 7\nFill C", "Var 8\nFill D"
-    };
-    for (int i = 0; i < 12; ++i) {
+    // Show only sections actually present in the loaded style.
+    for (int i = 0; i < visibleSectionCount; ++i) {
+        const auto section = visibleSectionTypes[static_cast<size_t>(i)];
         const auto r = partTiles[static_cast<size_t>(i)];
-        const bool sel = (i == selectedPartSlot) || (i >= 4 && (i - 4) == selectedVariationSlot);
-        g.setColour(sel ? juce::Colour(0xff1d4ed8) : juce::Colour(0xff0f2238));
+        juce::String label;
+        switch (section) {
+            case SectionType::Intro1: label = "INTRO 1"; break;
+            case SectionType::Intro2: label = "INTRO 2"; break;
+            case SectionType::MainA:  label = "VAR 1\nMAIN A"; break;
+            case SectionType::MainB:  label = "VAR 2\nMAIN B"; break;
+            case SectionType::MainC:  label = "VAR 3\nMAIN C"; break;
+            case SectionType::MainD:  label = "VAR 4\nMAIN D"; break;
+            case SectionType::FillA:  label = "FILL 1"; break;
+            case SectionType::FillB:  label = "FILL 2"; break;
+            case SectionType::FillC:  label = "FILL 3"; break;
+            case SectionType::FillD:  label = "FILL 4"; break;
+            case SectionType::Outro1: label = "ENDING 1"; break;
+            case SectionType::Outro2: label = "ENDING 2"; break;
+        }
+        const bool selected = (processor.currentSection == section);
+        g.setColour(selected ? juce::Colour(0xff1d4ed8) : juce::Colour(0xff0f2238));
         g.fillRoundedRectangle(r, 4.0f);
-        g.setColour(sel ? juce::Colour(0xff60a5fa) : juce::Colour(0xff1e3a5f));
+        g.setColour(selected ? juce::Colour(0xff60a5fa) : juce::Colour(0xff1e3a5f));
         g.drawRoundedRectangle(r, 4.0f, 1.0f);
         g.setColour(juce::Colours::white);
         g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
-        g.drawFittedText(tileLabels[i], r.toNearestInt().reduced(2), juce::Justification::centred, 2);
+        g.drawFittedText(label, r.toNearestInt().reduced(2), juce::Justification::centred, 2);
+    }
+    if (visibleSectionCount == 0) {
+        g.setColour(juce::Colour(0xff94a3b8));
+        g.setFont(juce::Font(juce::FontOptions(12.0f)));
+        g.drawFittedText("No style sections detected", juce::Rectangle<int>(scr1.getX() + 12.0f, scr1.getY() + 112.0f,
+                         scr1.getWidth() - 24.0f, 70), juce::Justification::centred, 2);
     }
 
     // SCREEN 2 (Right of display: ONLY mixer OR arranger section view, switched by rightViewToggleRect)
@@ -1116,12 +1135,15 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText("START / STOP", 1054, 415, 96, 12, juce::Justification::centred);
     g.drawText("TEMPO", 1418, 415, 110, 12, juce::Justification::centred);
 
-    g.setColour(juce::Colour(0xff1d242e));
+    bool hasAnyFill = false;
+    for (int i = 0; i < 4; ++i)
+        hasAnyFill = hasAnyFill || processor.styParser.hasSection(static_cast<SectionType>(static_cast<int>(SectionType::FillA) + i));
+    g.setColour(hasAnyFill ? juce::Colour(0xff1d242e) : juce::Colour(0xff11161d));
     g.fillRoundedRectangle(breakBtnRect, 4.0f);
-    g.setColour(juce::Colour(0xff64748b));
+    g.setColour(hasAnyFill ? juce::Colour(0xff64748b) : juce::Colour(0xff303846));
     g.drawRoundedRectangle(breakBtnRect, 4.0f, 1.0f);
-    g.setColour(juce::Colours::white);
-    g.drawText("FILL", breakBtnRect.toNearestInt(), juce::Justification::centred);
+    g.setColour(hasAnyFill ? juce::Colours::white : juce::Colour(0xff64748b));
+    g.drawText(hasAnyFill ? "FILL" : "FILL —", breakBtnRect.toNearestInt(), juce::Justification::centred);
 
     auto drawMiniCtrl = [&](juce::Rectangle<float> r, const juce::String& t, bool active = false) {
         g.setColour(active ? juce::Colour(0xff0f3d66) : juce::Colour(0xff181e27));
@@ -1201,16 +1223,9 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
     const juce::Point<float> p((e.position.x - ox) / juce::jmax(0.01f, scale),
                                (e.position.y - oy) / juce::jmax(0.01f, scale));
 
-    for (int i = 0; i < 12; ++i) {
+    for (int i = 0; i < visibleSectionCount; ++i) {
         if (partTiles[static_cast<size_t>(i)].contains(p)) {
-            selectedPartSlot = i;
-            if (i >= 4 && i <= 7) {
-                selectedVariationSlot = i - 4;
-                processor.requestSection(static_cast<SectionType>(static_cast<int>(SectionType::MainA) + selectedVariationSlot));
-            } else if (i >= 8) {
-                selectedVariationSlot = i - 4;
-                processor.requestSection(static_cast<SectionType>(static_cast<int>(SectionType::FillA) + (i - 8)));
-            }
+            processor.requestSection(visibleSectionTypes[static_cast<size_t>(i)]);
             repaint();
             return;
         }
@@ -1219,7 +1234,52 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
     if (tempoPlusRect.contains(p))  { processor.tempoBPM.store(juce::jmin(240.0, processor.tempoBPM.load() + 1.0)); repaint(); return; }
     if (transportPlayRect.contains(p)) { processor.setPlaying(!processor.isPlaying.load()); repaint(); return; }
     if (transportStopRect.contains(p)) { processor.setPlaying(false); repaint(); return; }
-    if (breakBtnRect.contains(p)) { processor.requestSection(static_cast<SectionType>(static_cast<int>(SectionType::FillA) + (nextFillIndex % 4))); nextFillIndex = (nextFillIndex + 1) % 4; repaint(); return; }
+    if (breakBtnRect.contains(p)) {
+        std::array<SectionType, 4> fills{};
+        int fillCount = 0;
+        for (int i = 0; i < 4; ++i) {
+            const auto fill = static_cast<SectionType>(static_cast<int>(SectionType::FillA) + i);
+            if (processor.styParser.hasSection(fill)) fills[static_cast<size_t>(fillCount++)] = fill;
+        }
+        if (fillCount > 0) {
+            processor.requestSection(fills[static_cast<size_t>(nextFillIndex % fillCount)]);
+            nextFillIndex = (nextFillIndex + 1) % fillCount;
+        }
+        repaint();
+        return;
+    }
+}
+
+void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
+    for (auto& tile : partTiles) tile = {};
+    visibleSectionCount = 0;
+    for (int i = 0; i < 12; ++i) {
+        const auto section = static_cast<SectionType>(i);
+        if (processor.styParser.hasSection(section))
+            visibleSectionTypes[static_cast<size_t>(visibleSectionCount++)] = section;
+    }
+
+    if (visibleSectionCount == 0) return;
+    constexpr float x = 78.0f;
+    constexpr float y = 174.0f;
+    constexpr float totalWidth = 530.0f;
+    constexpr float gapX = 5.0f;
+    constexpr float gapY = 6.0f;
+    constexpr float tileWidth = (totalWidth - 3.0f * gapX) / 4.0f;
+    constexpr float maxTileHeight = 60.0f;
+    const int rows = (visibleSectionCount + 3) / 4;
+    const float tileHeight = juce::jmin(maxTileHeight, (204.0f - (rows - 1) * gapY) / rows);
+
+    for (int i = 0; i < visibleSectionCount; ++i) {
+        const int col = i % 4;
+        const int row = i / 4;
+        partTiles[static_cast<size_t>(i)] = {
+            x + col * (tileWidth + gapX),
+            y + row * (tileHeight + gapY),
+            tileWidth,
+            tileHeight
+        };
+    }
 }
 
 void TyrosArrangerEditor::resized() {
@@ -1241,12 +1301,8 @@ void TyrosArrangerEditor::resized() {
         pluginOpenButtons[i].setVisible(false);
     }
 
-    // Screen 1 (left of mixer, display only)
-    const float scr1X = 68.0f, scr1Y = 70.0f;
-    for (int i = 0; i < 12; ++i) {
-        const int col = i % 4, row = i / 4;
-        partTiles[static_cast<size_t>(i)] = { scr1X + 10.0f + col * 133.5f, scr1Y + 104.0f + row * 68.0f, 128.5f, 60.0f };
-    }
+    // Screen 1 section tiles are rebuilt from the currently loaded style.
+    rebuildVisibleSectionTiles();
 
     // Section & Transport buttons above keyboard (including visible startModeSelector & holdModeBtn)
     for (int i = 0; i < 12; ++i)

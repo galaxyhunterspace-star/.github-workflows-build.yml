@@ -51,6 +51,11 @@ public:
     int timeSigDen = 4;
     std::array<StyleSectionData, 12> sections;
 
+    bool hasSection(SectionType section) const {
+        const auto index = static_cast<size_t>(section);
+        return index < sections.size() && !sections[index].events.empty();
+    }
+
     bool loadFromFile(const juce::File& file, StyleVendor preferred = StyleVendor::Auto) {
         if (!file.existsAsFile()) {
             lastDiagnostic = "File does not exist.";
@@ -63,8 +68,10 @@ public:
             return false;
         }
 
-        for (auto& s : sections)
+        for (auto& s : sections) {
             s.events.clear();
+            s.lengthBars = 1;
+        }
 
         const auto ext = file.getFileExtension().toLowerCase();
         if (ext == ".pat") {
@@ -199,7 +206,6 @@ private:
         }
 
         const int beatsPerBar = juce::jmax(1, timeSigNum);
-        double maxBeatSeen = 0.0;
         int totalEvents = 0;
         for (int t = 0; t < midiFile.getNumTracks(); ++t) {
             const auto* seq = midiFile.getTrack(t);
@@ -210,9 +216,10 @@ private:
                 if (!msg.isNoteOn()) continue;
 
                 const double beat = msg.getTimeStamp() * (tempoBPM / 60.0);
-                maxBeatSeen = juce::jmax(maxBeatSeen, beat);
-                const int bar = static_cast<int>(beat / beatsPerBar);
-                const size_t secIdx = static_cast<size_t>((bar / 4) % 4) + static_cast<size_t>(SectionType::MainA);
+                // A plain SMF timeline does not define arranger variations.
+                // Until explicit section markers are decoded, keep it as one
+                // Main A loop rather than inventing VAR B/C/D from bar numbers.
+                const size_t secIdx = static_cast<size_t>(SectionType::MainA);
 
                 StyleEvent ev;
                 ev.beatOffset = beat;
@@ -231,11 +238,6 @@ private:
             return false;
         }
 
-        const int totalBars = juce::jmax(1, static_cast<int>(std::ceil((maxBeatSeen + 0.001) / beatsPerBar)));
-        const double totalBeats = static_cast<double>(totalBars * beatsPerBar);
-        std::vector<StyleEvent> allEventsCopy;
-        allEventsCopy.reserve(static_cast<size_t>(totalEvents));
-
         for (auto& sec : sections) {
             if (sec.events.empty()) continue;
             double secMaxBeat = 0.0;
@@ -247,33 +249,18 @@ private:
             for (auto& ev : sec.events) {
                 ev.beatOffset = std::fmod(ev.beatOffset, secBeats);
                 if (ev.beatOffset < 0.0) ev.beatOffset += secBeats;
-                allEventsCopy.push_back(ev);
             }
         }
 
-        // Build full-style master loop so every section plays the complete style and repeats cleanly
-        StyleSectionData fullStyle;
-        fullStyle.lengthBars = juce::jlimit(1, 64, totalBars);
-        fullStyle.events.reserve(allEventsCopy.size());
-        for (const auto& ev : allEventsCopy) {
-            StyleEvent copy = ev;
-            copy.beatOffset = std::fmod(copy.beatOffset, totalBeats);
-            if (copy.beatOffset < 0.0) copy.beatOffset += totalBeats;
-            fullStyle.events.push_back(copy);
-        }
+        // Keep only sections that were actually parsed. Do not clone the full
+        // arrangement into empty sections: the UI and section buttons use an
+        // empty event list to mean that this style does not contain that part.
 
-        auto& mainA = sections[static_cast<size_t>(SectionType::MainA)];
-        if (mainA.events.empty() && !fullStyle.events.empty()) {
-            mainA = fullStyle;
-        }
-
-        for (size_t idx = 0; idx < sections.size(); ++idx) {
-            if (sections[idx].events.empty() && !fullStyle.events.empty()) {
-                sections[idx] = fullStyle;
-            }
-        }
-
-        lastDiagnostic = "Loaded events: " + juce::String(totalEvents) + " (bars: " + juce::String(totalBars) + ")";
+        int detectedSections = 0;
+        for (const auto& section : sections)
+            if (!section.events.empty()) ++detectedSections;
+        lastDiagnostic = "Loaded events: " + juce::String(totalEvents)
+                       + " (detected sections: " + juce::String(detectedSections) + ")";
         return true;
     }
 };

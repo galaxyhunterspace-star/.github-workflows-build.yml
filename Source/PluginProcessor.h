@@ -115,6 +115,7 @@ public:
     StyParser& styParser = styleParser;
 
     void requestSection(SectionType next);
+    void resetSectionSelectionToFirstAvailable();
     void setPlaying(bool play);
     void handleVirtualKeyNote(int midiNote, bool isDown);
 

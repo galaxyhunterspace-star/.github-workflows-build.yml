@@ -234,6 +234,9 @@ private:
     std::array<juce::Rectangle<float>, 3> soloZoneBoxes{};
     std::array<juce::Label, 3> soloZoneRangeLabels;
     std::array<juce::Rectangle<float>, 12> partTiles{};
+    std::array<SectionType, 12> visibleSectionTypes{};
+    int visibleSectionCount = 0;
+    void rebuildVisibleSectionTiles();
     juce::Rectangle<float> tempoMinusRect{};
     juce::Rectangle<float> tempoPlusRect{};
     juce::Rectangle<float> breakBtnRect{};
