@@ -148,7 +148,7 @@ private:
     int heldNote = -1;
     int splitMidiNote = 60;
     int firstNote = 36;
-    int numWhiteKeys = 36;
+    int numWhiteKeys = 46;
     std::array<bool, 12> chordPitchClasses{};
     std::array<bool, 128> livePressedNotes{};
 };
