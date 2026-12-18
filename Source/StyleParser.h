@@ -185,7 +185,7 @@ private:
                 ev.midiChannel = juce::jlimit(1, 16, msg.getChannel());
                 ev.trackIndex = juce::jlimit(0, 15, ev.midiChannel - 1);
                 ev.noteNumber = msg.getNoteNumber();
-                ev.velocity = juce::jlimit(1, 127, msg.getVelocity());
+                ev.velocity = juce::jlimit<int>(1, 127, static_cast<int>(msg.getVelocity()));
                 sections[secIdx].events.push_back(ev);
                 ++totalEvents;
             }

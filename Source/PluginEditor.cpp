@@ -883,7 +883,7 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
         const float segH = (h - (segs - 1) * 1.8f) / segs;
         for (int s = 0; s < segs; ++s) {
             const float sy = meterTop + h - segH - s * (segH + 1.8f);
-            const auto col = s >= 15 ? ju::Colour(0xffef4444) : (s >= 12 ? juce::Colour(0xfff59e0b) : juce::Colour(0xff10b981));
+            const auto col = s >= 15 ? juce::Colour(0xffef4444) : (s >= 12 ? juce::Colour(0xfff59e0b) : juce::Colour(0xff10b981));
             g.setColour(s < lit ? col : juce::Colour(0xff1e2733));
             g.fillRect(x, sy, 4.5f, segH);
         }
