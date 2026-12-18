@@ -97,3 +97,13 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 - Przycisk FILL przechodzi kolejno przez Fill A, B, C i D.
 - Klawiatura ekranowa podświetla teraz wyłącznie dokładne nuty aktualnie wciśnięte, a nie wszystkie wystąpienia trzech klas dźwięku akordu (co dawało wrażenie sześciu naciśniętych klawiszy przy akordzie trzydźwiękowym).
 - Stan nut jest aktualizowany zarówno dla wejścia MIDI, jak i wirtualnej klawiatury.
+
+## ARR_FIXED_v3 update (2026-12-18)
+
+- The arranger mixer now derives its visible channel count from the loaded style's active MIDI channels (up to the eight arranger lanes supported by the current 19-slot audio engine). Empty style lanes are hidden; an empty style shows a load-style message.
+- Style playback is routed to the dedicated arranger mixer bank (processor tracks 8-15), so the mixer controls and meters address the same tracks that receive arranger MIDI. This prevents arranger channels from sharing the solo/live track bank.
+- The solo mixer follows the three configured solo-layer track assignments. Changing a layer's track selector immediately refreshes the mixer labels and channel bindings; all eight selectable live tracks are now accepted.
+- Added a UI SCALE selector (60%, 70%, 80%, 90%, 100%). The whole interface and child-control positions use the same scale transform, with the layout centered in the available editor area.
+- Startup sizing now uses a larger portion of the primary display and supports smaller editor dimensions without forcing the previous 1120 x 560 minimum.
+
+Build status: source-level structural checks completed. A full JUCE build could not be run in this environment because the cached CMake build has no generated top-level Makefile and JUCE source checkout is not present locally; network fetching is unavailable here.

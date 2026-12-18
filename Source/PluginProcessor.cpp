@@ -770,7 +770,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 const double evBeat = std::fmod(ev.beatOffset, loopBeats);
                 const double normEv = evBeat < 0.0 ? (evBeat + loopBeats) : evBeat;
                 if (normEv >= sliceStart && normEv < sliceEnd) {
-                    const int trk = juce::jlimit(0, 18, ev.trackIndex);
+                    const int trk = 8 + (juce::jlimit(0, 15, ev.trackIndex) % 8);
                     const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
                     const double offsetBeats = sliceOffsetBeats + (normEv - sliceStart);
                     const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),

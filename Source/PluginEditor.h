@@ -185,6 +185,8 @@ private:
     juce::TextButton startStopBtn{"START / STOP"};
     juce::TextButton arrangerMixerBtn{"ARRANGER MIXER"};
     juce::TextButton soloSoundsBtn{"SOLO SOUNDS"};
+    juce::ComboBox uiScaleSelector;
+    float uiScale = 1.0f;
     int nextFillIndex = 0;
     juce::TextButton keyboardToggleBtn{"SHOW KEYBOARD"};
     bool keyboardVisible = false;
@@ -220,9 +222,10 @@ private:
 
     int selectedPartSlot = 0;
     int selectedVariationSlot = 0;
-    int mixerBankMode = 0; // 0 = SOLO (T1..T3), 1 = STYLE (dynamic count from loaded style)
+    int mixerBankMode = 0; // 0 = three configured solo layers, 1 = active arranger lanes from loaded style
     std::array<juce::String, 8> styleTrackLabels{{"RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"}};
-    bool rightPanelArrangerView = false; // false = 8-track mixer, true = arranger section view
+    std::array<int, 8> styleTrackIndices{{8,9,10,11,12,13,14,15}};
+    bool rightPanelArrangerView = false; // retained for compatibility with the section-view layout
     juce::Rectangle<float> rightViewToggleRect{};
     juce::Rectangle<float> mixerBankSwitchRect{};
     std::array<juce::ToggleButton, 3> layerEnableButtons;
