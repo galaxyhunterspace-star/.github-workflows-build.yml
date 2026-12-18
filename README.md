@@ -53,3 +53,6 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 ## Zmiany w v0.4.17
 - Dodano 3 partie solowe (łącznie 19 kanałów miksera): **MAIN** (17), **INST 2** (18), **INST 3** (19).
 - Podział klawiatury na strefy: lewa ręka (akordy `< splitPoint`) oraz 3 strefy solo (`soloSplitPoint1`, `soloSplitPoint2`) umożliwiające jednoczesną grę na trzech instrumentach z akompaniamentem.
+
+## Zmiany w v0.4.19
+- Pasek zakresów nad klawiaturą (`SplitPointMarker`): kolorowe strefy **LEFT**, **MAIN**, **INST 2**, **INST 3** z nazwami nut (np. `C4`, `G4`, `C6`) oraz przeciąganymi uchwytami do regulacji szerokości każdego zakresu.

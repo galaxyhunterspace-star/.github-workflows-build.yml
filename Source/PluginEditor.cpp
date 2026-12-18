@@ -291,20 +291,33 @@ void PanelMoveGrip::paint(juce::Graphics& g) {
 void PanelMoveGrip::mouseDown(const juce::MouseEvent& e) { lastPosition = e.position; }
 void PanelMoveGrip::mouseDrag(const juce::MouseEvent& e) { auto d = e.position - lastPosition; lastPosition = e.position; if (callback) callback(d.x, d.y); }
 
-SplitPointMarker::SplitPointMarker(std::function<void(int)> changed) : onChanged(std::move(changed)) {
+SplitPointMarker::SplitPointMarker(std::function<void(int, int, int)> changed) : onChanged(std::move(changed)) {
     setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
 }
-void SplitPointMarker::setSplitPoint(int midiNote) { splitNote = juce::jlimit(36, 84, midiNote); repaint(); }
+void SplitPointMarker::setSplitPoints(int chordSplit, int solo1, int solo2) {
+    chordSplitNote = juce::jlimit(36, 96, chordSplit);
+    solo1Note = juce::jlimit(chordSplitNote + 1, 102, solo1);
+    solo2Note = juce::jlimit(solo1Note + 1, 108, solo2);
+    repaint();
+}
+juce::String SplitPointMarker::noteName(int midiNote) {
+    static constexpr const char* names[12] = {
+        "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"
+    };
+    const int n = juce::jlimit(0, 127, midiNote);
+    const int octave = (n / 12) - 1;
+    return juce::String(names[n % 12]) + juce::String(octave);
+}
 float SplitPointMarker::xForNote(int midiNote) const {
     static constexpr int whiteSemitones[7] = { 0, 2, 4, 5, 7, 9, 11 };
     const float whiteWidth = getWidth() / 36.0f;
-    const int relative = juce::jlimit(0, 60, midiNote - 36);
+    const int relative = juce::jlimit(0, 72, midiNote - 36);
     const int octave = relative / 12, semitone = relative % 12;
     for (int i = 0; i < 7; ++i) {
-        if (whiteSemitones[i] == semitone) return (octave * 7 + i) * whiteWidth;
-        if (i < 6 && whiteSemitones[i] < semitone && semitone < whiteSemitones[i + 1]) return (octave * 7 + i + 0.5f) * whiteWidth;
+        if (whiteSemitones[i] == semitone) return juce::jlimit(0.0f, static_cast<float>(getWidth()), (octave * 7 + i) * whiteWidth);
+        if (i < 6 && whiteSemitones[i] < semitone && semitone < whiteSemitones[i + 1]) return juce::jlimit(0.0f, static_cast<float>(getWidth()), (octave * 7 + i + 0.5f) * whiteWidth);
     }
-    return semitone == 11 ? (octave * 7 + 7) * whiteWidth : 0.0f;
+    return juce::jlimit(0.0f, static_cast<float>(getWidth()), semitone == 11 ? (octave * 7 + 7) * whiteWidth : 0.0f);
 }
 int SplitPointMarker::noteFromX(float x) const {
     static constexpr int whiteSemitones[7] = { 0, 2, 4, 5, 7, 9, 11 };
@@ -317,23 +330,78 @@ int SplitPointMarker::noteFromX(float x) const {
         if (degree != 2 && degree != 6) return 36 + octave * 12 + whiteSemitones[degree] + 1;
     }
     const int nearest = juce::jlimit(0, 35, static_cast<int>(std::round(position)));
-    return juce::jlimit(36, 84, 36 + (nearest / 7) * 12 + whiteSemitones[nearest % 7]);
+    return juce::jlimit(36, 108, 36 + (nearest / 7) * 12 + whiteSemitones[nearest % 7]);
 }
-void SplitPointMarker::updateFromX(float x) { const int next = noteFromX(x); if (next != splitNote) { splitNote = next; if (onChanged) onChanged(splitNote); repaint(); } }
 void SplitPointMarker::paint(juce::Graphics& g) {
-    const float x = xForNote(splitNote);
-    g.setColour(juce::Colour(0xff38bdf8).withAlpha(0.18f));
-    g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 4.0f);
-    g.setColour(juce::Colour(0xffdff4ff));
-    g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
-    g.drawText("SPLIT  " + juce::MidiMessage::getMidiNoteName(splitNote, true, true, 3),
-               getLocalBounds().withTrimmedLeft(juce::jmax(0, getWidth() - 112)), juce::Justification::centredRight);
-    juce::Path marker;
-    marker.addTriangle(x - 8.0f, 2.0f, x + 8.0f, 2.0f, x, static_cast<float>(getHeight() - 1));
-    g.setColour(juce::Colour(0xff38bdf8)); g.fillPath(marker);
+    const float w = static_cast<float>(getWidth());
+    const float h = static_cast<float>(getHeight());
+    const float x0 = juce::jlimit(0.0f, w, xForNote(chordSplitNote));
+    const float x1 = juce::jlimit(x0, w, xForNote(solo1Note));
+    const float x2 = juce::jlimit(x1, w, xForNote(solo2Note));
+
+    struct Zone {
+        float x0, x1;
+        juce::Colour fill;
+        juce::Colour border;
+        juce::String label;
+    };
+    const Zone zones[4] = {
+        { 0.0f, x0, juce::Colour(0xff38bdf8), juce::Colour(0xff7dd3fc), "LEFT (CHORD)  C2-" + noteName(chordSplitNote - 1) },
+        { x0,   x1, juce::Colour(0xfff59e0b), juce::Colour(0xfffcd34d), "MAIN  " + noteName(chordSplitNote) + "-" + noteName(solo1Note - 1) },
+        { x1,   x2, juce::Colour(0xff34d399), juce::Colour(0xff6ee7b7), "INST 2  " + noteName(solo1Note) + "-" + noteName(solo2Note - 1) },
+        { x2,   w,  juce::Colour(0xffa78bfa), juce::Colour(0xffc4b5fd), "INST 3  " + noteName(solo2Note) + "-C8" }
+    };
+
+    for (const auto& z : zones) {
+        if (z.x1 - z.x0 <= 2.0f) continue;
+        juce::Rectangle<float> r(z.x0 + 1.0f, 2.0f, juce::jmax(1.0f, z.x1 - z.x0 - 2.0f), h - 4.0f);
+        g.setColour(z.fill.withAlpha(0.24f));
+        g.fillRoundedRectangle(r, 4.0f);
+        g.setColour(z.border.withAlpha(0.85f));
+        g.drawRoundedRectangle(r, 4.0f, 1.2f);
+        if (r.getWidth() > 48.0f) {
+            g.setColour(juce::Colours::white.withAlpha(0.95f));
+            g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+            g.drawText(z.label, r.reduced(6.0f, 0.0f).toNearestInt(), juce::Justification::centredLeft, true);
+        }
+    }
+
+    auto drawHandle = [&](float x, juce::Colour c, int handleId) {
+        const bool isActive = (activeHandle == handleId) && isMouseButtonDown();
+        g.setColour(c);
+        g.drawLine(x, 1.0f, x, h - 1.0f, isActive ? 3.0f : 2.0f);
+
+        juce::Rectangle<float> grip(x - 10.0f, 2.0f, 20.0f, h - 4.0f);
+        g.setColour(isActive ? c : c.withAlpha(0.92f));
+        g.fillRoundedRectangle(grip, 3.0f);
+        g.setColour(juce::Colour(0xff081018));
+        g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
+        g.drawText("||", grip.toNearestInt(), juce::Justification::centred);
+    };
+
+    drawHandle(x0, juce::Colour(0xff38bdf8), 0);
+    drawHandle(x1, juce::Colour(0xfff59e0b), 1);
+    drawHandle(x2, juce::Colour(0xff34d399), 2);
 }
-void SplitPointMarker::mouseDown(const juce::MouseEvent& e) { updateFromX(e.position.x); }
-void SplitPointMarker::mouseDrag(const juce::MouseEvent& e) { updateFromX(e.position.x); }
+void SplitPointMarker::mouseDown(const juce::MouseEvent& e) {
+    const float x = e.position.x;
+    const float d0 = std::abs(x - xForNote(chordSplitNote));
+    const float d1 = std::abs(x - xForNote(solo1Note));
+    const float d2 = std::abs(x - xForNote(solo2Note));
+    activeHandle = (d0 <= d1 && d0 <= d2) ? 0 : (d1 <= d2 ? 1 : 2);
+    mouseDrag(e);
+}
+void SplitPointMarker::mouseDrag(const juce::MouseEvent& e) {
+    const int n = noteFromX(e.position.x);
+    if (activeHandle == 0) chordSplitNote = juce::jlimit(36, solo1Note - 1, n);
+    else if (activeHandle == 1) solo1Note = juce::jlimit(chordSplitNote + 1, solo2Note - 1, n);
+    else solo2Note = juce::jlimit(solo1Note + 1, 108, n);
+    if (onChanged) onChanged(chordSplitNote, solo1Note, solo2Note);
+    repaint();
+}
+void SplitPointMarker::mouseUp(const juce::MouseEvent&) {
+    repaint();
+}
 
 FiveOctaveKeyboard::FiveOctaveKeyboard(std::function<void(int, bool)> noteCallback) : callback(std::move(noteCallback)) {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
@@ -425,7 +493,10 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
           juce::DrawableButton{"open12", juce::DrawableButton::ImageFitted},
           juce::DrawableButton{"open13", juce::DrawableButton::ImageFitted},
           juce::DrawableButton{"open14", juce::DrawableButton::ImageFitted},
-          juce::DrawableButton{"open15", juce::DrawableButton::ImageFitted}
+          juce::DrawableButton{"open15", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open16", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open17", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open18", juce::DrawableButton::ImageFitted}
       }
 {
     for (int i = 0; i < 6; ++i) {
@@ -508,7 +579,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
     tempoLabel.setJustificationType(juce::Justification::centred);
     addAndMakeVisible(tempoLabel);
 
-    splitPointMarker.setSplitPoint(processor.splitPoint.load());
+    splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     addAndMakeVisible(splitPointMarker);
 
     autoFillBtn.setToggleState(processor.autoFillIn.load(), juce::dontSendNotification);
@@ -809,7 +880,7 @@ void TyrosArrangerEditor::timerCallback() {
         tempoSlider.setValue(processor.tempoBPM.load(), juce::dontSendNotification);
     if (startModeSelector.getSelectedId() != processor.arrangerStartMode.load() + 1)
         startModeSelector.setSelectedId(processor.arrangerStartMode.load() + 1, juce::dontSendNotification);
-    splitPointMarker.setSplitPoint(processor.splitPoint.load());
+    splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     autoFillBtn.setToggleState(processor.autoFillIn.load(), juce::dontSendNotification);
     dawSyncBtn.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
     for (int i = 0; i < 12; ++i)
@@ -1010,8 +1081,8 @@ void TyrosArrangerEditor::resized() {
     const int kw = juce::roundToInt((kf.getWidth() - 24.0f) * scale);
     const int kh = juce::roundToInt(juce::jmax(44.0f, kf.getHeight() - 58.0f) * scale);
     pianoKeyboard.setBounds(kx, ky, kw, kh);
-    splitPointMarker.setBounds(kx, ky - juce::roundToInt(22.0f * scale), kw, juce::roundToInt(20.0f * scale));
-    splitPointMarker.setSplitPoint(processor.splitPoint.load());
+    splitPointMarker.setBounds(kx, ky - juce::roundToInt(28.0f * scale), kw, juce::roundToInt(25.0f * scale));
+    splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
 
     for (int i = 0; i < 6; ++i) {
         const auto r = panelBounds[static_cast<size_t>(i)];

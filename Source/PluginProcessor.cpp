@@ -144,7 +144,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
             if (!hasConfigFile) {
                 searchPaths = vst3Format->getDefaultLocationsToSearch();
 #if JUCE_WINDOWS
-                juce::File commonVst3("C:\Program Files\Common Files\VST3");
+                juce::File commonVst3(R"(C:\Program Files\Common Files\VST3)");
                 if (commonVst3.isDirectory())
                     searchPaths.addIfNotAlreadyThere(commonVst3);
 #endif
