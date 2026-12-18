@@ -60,3 +60,8 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 ## Zmiany w v0.4.20
 - Nowy interfejs **GALAXY HUNTER** inspirowany załączonym zdjęciem: szczotkowane aluminium, niebieskie podświetlenie LED, podwójny ekran (Style/Part/Variation + mikser suwakowy z miernikami LED), sekcje kontrolerów (GLOBAL/MEDIA/SETTINGS/EXIT, MODE, PLAYER 1/2, PAD/SYNTH, CUTOFF/RESONANCE/FX, ARPEGGIO/SPLIT/LOWER/UPPER/DUAL/HOLD).
 - Transport i sekcje stylu bezpośrednio nad klawiaturą (INTRO 1–3, VARIATION 1–4, BREAK, ENDING 1–2, transport, START/STOP, SYNC START, FADE, RESET, TAP TEMPO, TEMPO -/+) oraz zachowany pasek zakresów `SplitPointMarker`.
+
+## Zmiany w v0.4.21
+- Lewa ręka (`< splitPoint`) odgrywa wyłącznie akordy/aranżacje stylu i nie jest kierowana do śladów solowych.
+- Trzy strefy solowe mają wyraźne przypisanie do śladów **T1–T8** (`soloZoneTrack[0..2]`), wraz z nazwą załadowanego instrumentu.
+- Interfejs automatycznie dopasowuje wysokość wirtualną po aktywacji klawiatury, dzięki czemu suwaki i przyciski T1–T8 pozostają w pełni widoczne.

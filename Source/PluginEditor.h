@@ -226,6 +226,8 @@ private:
     std::array<float, 5> synthKnobs{{ 0.85f, 0.35f, 0.15f, 0.45f, 0.55f }};
     std::array<float, 5> fxKnobs{{ 0.30f, 0.20f, 0.25f, 0.40f, 0.0f }};
     std::array<bool, 10> perfToggles{{ false, false, false, false, false, true, false, true, false, false }};
+    std::array<juce::ComboBox, 3> soloZoneSelectors;
+    std::array<juce::Rectangle<float>, 3> soloZoneBoxes{};
     std::array<juce::Rectangle<float>, 12> partTiles{};
     std::array<juce::Rectangle<float>, 7> screenTabs{};
     std::array<juce::Rectangle<float>, 6> mixerSliders{};

@@ -655,6 +655,21 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
     };
     addAndMakeVisible(exportMidiBtn);
 
+    static const char* tNames[8] = { "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8" };
+    for (int z = 0; z < 3; ++z) {
+        for (int t = 0; t < 8; ++t)
+            soloZoneSelectors[static_cast<size_t>(z)].addItem(tNames[t], t + 1);
+        const int cur = juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(z)].load());
+        soloZoneSelectors[static_cast<size_t>(z)].setSelectedId(cur + 1, juce::dontSendNotification);
+        soloZoneSelectors[static_cast<size_t>(z)].onChange = [this, z]() {
+            const int sel = soloZoneSelectors[static_cast<size_t>(z)].getSelectedId() - 1;
+            if (sel >= 0 && sel < 8) {
+                processor.soloZoneTrack[static_cast<size_t>(z)].store(sel);
+                repaint();
+            }
+        };
+        addAndMakeVisible(soloZoneSelectors[static_cast<size_t>(z)]);
+    }
     addAndMakeVisible(pianoKeyboard);
     pianoKeyboard.setVisible(true);
     splitPointMarker.setVisible(true);
@@ -900,8 +915,9 @@ void TyrosArrangerEditor::timerCallback() {
 }
 
 void TyrosArrangerEditor::paint(juce::Graphics& g) {
-    const float scale = juce::jmin(getWidth() / 1600.0f, getHeight() / 700.0f);
-    const float ox = (getWidth() - 1600.0f * scale) * 0.5f, oy = (getHeight() - 700.0f * scale) * 0.5f;
+    const float virtH = keyboardVisible ? 930.0f : 700.0f;
+    const float scale = juce::jmin(getWidth() / 1600.0f, getHeight() / virtH);
+    const float ox = (getWidth() - 1600.0f * scale) * 0.5f, oy = (getHeight() - virtH * scale) * 0.5f;
     g.addTransform(juce::AffineTransform(scale, 0.0f, ox, 0.0f, scale, oy));
 
     // Outer chassis & brushed aluminum side cheeks
@@ -1218,6 +1234,28 @@ March"
         g.drawText(w == 0 ? "PITCH" : "MOD", static_cast<int>(wx - 4), 486, 44, 14, juce::Justification::centred);
     }
 
+    // Solo Zones routing summary (LEFT = STYLE CHORDS ONLY; Zones 1-3 = T1..T8 only)
+    for (int z = 0; z < 3; ++z) {
+        const auto zb = soloZoneBoxes[static_cast<size_t>(z)];
+        const int trk = juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(z)].load());
+        const auto instName = processor.tracks[trk].hostedPluginName;
+        g.setColour(juce::Colour(0xff0d1520));
+        g.fillRoundedRectangle(zb, 5.0f);
+        g.setColour(z == 0 ? juce::Colour(0xfff59e0b) : (z == 1 ? juce::Colour(0xff34d399) : juce::Colour(0xffa78bfa)));
+        g.drawRoundedRectangle(zb, 5.0f, 1.2f);
+        g.setColour(juce::Colour(0xffe2e8f0));
+        g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+        g.drawText("ZONE " + juce::String(z + 1) + " -> T" + juce::String(trk + 1) + " (" + instName + ")",
+                   zb.toNearestInt().reduced(8, 2), juce::Justification::centredLeft, true);
+    }
+
+    // T1..T8 mixer strip backdrop
+    const float stripY = keyboardVisible ? 536.0f : 486.0f;
+    g.setColour(juce::Colour(0xff0e131a));
+    g.fillRoundedRectangle(54.0f, stripY, 1492.0f, 148.0f, 6.0f);
+    g.setColour(juce::Colour(0xff334155));
+    g.drawRoundedRectangle(54.0f, stripY, 1492.0f, 148.0f, 6.0f, 1.0f);
+
     // Chord readout pill above keyboard left corner
     g.setColour(juce::Colour(0xff34d399));
     g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
@@ -1298,8 +1336,9 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
 }
 
 void TyrosArrangerEditor::resized() {
-    const float scale = juce::jmin(getWidth() / 1600.0f, getHeight() / 700.0f);
-    const float ox = (getWidth() - 1600.0f * scale) * 0.5f, oy = (getHeight() - 700.0f * scale) * 0.5f;
+    const float virtH = keyboardVisible ? 930.0f : 700.0f;
+    const float scale = juce::jmin(getWidth() / 1600.0f, getHeight() / virtH);
+    const float ox = (getWidth() - 1600.0f * scale) * 0.5f, oy = (getHeight() - virtH * scale) * 0.5f;
     auto toScreen = [&](float px, float py, float pw, float ph) {
         return juce::Rectangle<int>(juce::roundToInt(ox + px * scale), juce::roundToInt(oy + py * scale),
                                     juce::jmax(1, juce::roundToInt(pw * scale)), juce::jmax(1, juce::roundToInt(ph * scale)));
@@ -1383,8 +1422,37 @@ void TyrosArrangerEditor::resized() {
     keyboardToggleBtn.setBounds(toScreen(1056.0f, 24.0f, 132.0f, 26.0f));
     scanStatusLabel.setBounds(toScreen(382.0f, 42.0f, 760.0f, 20.0f));
 
-    // Keyboard + SplitPointMarker bar
-    const auto kbRect = toScreen(148.0f, 504.0f, 1404.0f, 184.0f);
+    // 3 Solo Zone track selectors (T1..T8)
+    const float zoneY = 482.0f;
+    for (int z = 0; z < 3; ++z) {
+        const float zx = 64.0f + z * 498.0f;
+        soloZoneBoxes[static_cast<size_t>(z)] = { zx, zoneY, 484.0f, 44.0f };
+        soloZoneSelectors[static_cast<size_t>(z)].setBounds(toScreen(zx + 310.0f, zoneY + 8.0f, 164.0f, 28.0f));
+    }
+
+    // T1..T8 sliders & instrument selectors (always visible, never covered by keyboard)
+    const float stripY = keyboardVisible ? 536.0f : 486.0f;
+    const float stripW = 1476.0f / 8.0f;
+    for (int i = 0; i < 8; ++i) {
+        const float tx = 62.0f + i * stripW;
+        trackNameLabels[i].setVisible(true);
+        trackNameLabels[i].setBounds(toScreen(tx + 2.0f, stripY + 4.0f, stripW - 4.0f, 18.0f));
+        soloButtons[i].setVisible(true);
+        soloButtons[i].setBounds(toScreen(tx + 4.0f, stripY + 24.0f, (stripW - 12.0f) * 0.5f, 20.0f));
+        muteButtons[i].setVisible(true);
+        muteButtons[i].setBounds(toScreen(tx + 8.0f + (stripW - 12.0f) * 0.5f, stripY + 24.0f, (stripW - 12.0f) * 0.5f, 20.0f));
+        volSliders[i].setVisible(true);
+        volSliders[i].setBounds(toScreen(tx + 12.0f, stripY + 48.0f, stripW - 24.0f, 64.0f));
+        pluginSelectButtons[i].setVisible(true);
+        pluginSelectButtons[i].setBounds(toScreen(tx + 4.0f, stripY + 115.0f, stripW - 30.0f, 24.0f));
+        pluginOpenButtons[i].setVisible(true);
+        pluginOpenButtons[i].setBounds(toScreen(tx + stripW - 24.0f, stripY + 115.0f, 20.0f, 24.0f));
+    }
+
+    // Keyboard + SplitPointMarker bar (auto-pushed below T1..T8 sliders)
+    const auto kbRect = toScreen(148.0f, 728.0f, 1404.0f, 184.0f);
+    pianoKeyboard.setVisible(keyboardVisible);
+    splitPointMarker.setVisible(keyboardVisible);
     pianoKeyboard.setBounds(kbRect);
     splitPointMarker.setBounds(kbRect.getX(), kbRect.getY() - juce::roundToInt(26.0f * scale),
                                 kbRect.getWidth(), juce::roundToInt(24.0f * scale));

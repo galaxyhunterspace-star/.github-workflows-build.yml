@@ -90,6 +90,7 @@ public:
     std::atomic<int> splitPoint{60};
     std::atomic<int> soloSplitPoint1{72};
     std::atomic<int> soloSplitPoint2{84};
+    std::array<std::atomic<int>, 3> soloZoneTrack{{ std::atomic<int>{0}, std::atomic<int>{1}, std::atomic<int>{2} }};
     std::atomic<int> liveInputTrack{0};
     std::atomic<bool> autoFillIn{true};
     std::atomic<bool> dawSync{false};
