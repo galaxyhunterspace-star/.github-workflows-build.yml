@@ -100,6 +100,8 @@ public:
     std::atomic<float> masterVolume{0.9f};
     std::atomic<int> chordMode{0};
     std::atomic<int> preferredVendor{0};
+    std::array<std::atomic<bool>, 128> livePressedNotes{};
+    std::atomic<int> lastPressedMidiNote{-1};
 
     SectionType currentSection = SectionType::MainA;
     SectionType pendingSection = SectionType::MainA;

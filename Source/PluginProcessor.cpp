@@ -589,20 +589,24 @@ void TyrosArrangerProcessor::handleVirtualKeyNote(int midiNote, bool isDown) {
         }
         return;
     }
-    std::set<int> dispatchedTracks;
-    for (int z = 0; z < 3; ++z) {
-        if (!soloLayerEnabled[static_cast<size_t>(z)].load())
-            continue;
+    if (isDown) {
+        livePressedNotes[static_cast<size_t>(juce::jlimit(0, 127, midiNote))].store(true);
+        lastPressedMidiNote.store(midiNote);
+    } else {
+        livePressedNotes[static_cast<size_t>(juce::jlimit(0, 127, midiNote))].store(false);
+    }
+    int z = -1;
+    if (midiNote >= split && midiNote < solo1) z = 0;
+    else if (midiNote >= solo1 && midiNote < solo2) z = 1;
+    else if (midiNote >= solo2) z = 2;
+    if (z >= 0 && soloLayerEnabled[static_cast<size_t>(z)].load()) {
         const int targetTrack = juce::jlimit(0, 7, soloZoneTrack[static_cast<size_t>(z)].load());
-        if (!dispatchedTracks.insert(targetTrack).second)
-            continue;
         const int ch = juce::jlimit(1, 16, targetTrack + 1);
         if (isDown)
             virtualMidiInput.addEvent(juce::MidiMessage::noteOn(ch, midiNote, 0.8f), 0);
         else
             virtualMidiInput.addEvent(juce::MidiMessage::noteOff(ch, midiNote), 0);
     }
-    juce::ignoreUnused(solo1, solo2);
 }
 
 void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, int note, float velocity, bool noteOn) {
@@ -814,14 +818,20 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         auto msg = metadata.getMessage();
         const int pos = metadata.samplePosition;
         if (msg.isNoteOnOrOff()) {
-            const int n = msg.getNoteNumber();
+            const int n = juce::jlimit(0, 127, msg.getNoteNumber());
+            const bool isOn = msg.isNoteOn() && msg.getVelocity() > 0;
+            livePressedNotes[static_cast<size_t>(n)].store(isOn);
+            if (isOn)
+                lastPressedMidiNote.store(n);
             if (n < split) {
                 // Left hand ONLY drives style chords/arrangement; never sent to solo layers
                 continue;
             }
-            for (int z = 0; z < 3; ++z) {
-                if (!soloLayerEnabled[static_cast<size_t>(z)].load())
-                    continue;
+            int z = -1;
+            if (n >= split && n < solo1) z = 0;
+            else if (n >= solo1 && n < solo2) z = 1;
+            else z = 2;
+            if (soloLayerEnabled[static_cast<size_t>(z)].load()) {
                 auto m = msg;
                 m.setChannel(juce::jlimit(1, 16, zoneTrack[z] + 1));
                 zoneMidi[z].addEvent(m, pos);
@@ -833,7 +843,6 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             }
         }
     }
-    juce::ignoreUnused(solo1, solo2);
 
     // Record armed live MIDI (including 3 solo tracks: 16=Main, 17=Instrument 2, 18=Instrument 3)
     const int liveIdx = juce::jlimit(0, 18, liveInputTrack.load());

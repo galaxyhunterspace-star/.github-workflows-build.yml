@@ -132,6 +132,7 @@ class FiveOctaveKeyboard : public juce::Component {
 public:
     explicit FiveOctaveKeyboard(std::function<void(int, bool)> noteCallback);
     void setHighlightedPitchClasses(const std::array<bool, 12>& activePC, int splitNote);
+    void setLivePressedNotes(const std::array<bool, 128>& pressed);
     void setKeySpan(int firstMidiNote, int whiteKeyCount);
     int getFirstMidiNote() const { return firstNote; }
     int getWhiteKeyCount() const { return numWhiteKeys; }
@@ -149,6 +150,7 @@ private:
     int firstNote = 36;
     int numWhiteKeys = 36;
     std::array<bool, 12> chordPitchClasses{};
+    std::array<bool, 128> livePressedNotes{};
 };
 
 class TyrosArrangerEditor : public juce::AudioProcessorEditor,
@@ -221,6 +223,7 @@ private:
     std::array<juce::TextButton, 3> layerPluginButtons;
     std::array<juce::ComboBox, 3> soloZoneSelectors;
     std::array<juce::Rectangle<float>, 3> soloZoneBoxes{};
+    std::array<juce::Label, 3> soloZoneRangeLabels;
     std::array<juce::Rectangle<float>, 12> partTiles{};
     juce::Rectangle<float> tempoMinusRect{};
     juce::Rectangle<float> tempoPlusRect{};
