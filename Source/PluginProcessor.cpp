@@ -61,7 +61,9 @@ bool looksLikeEffectPluginName(const juce::String& nameOrPath) {
         "maximizer", "mastering", "meter", "analyzer", "tuner", "gate", "deesser",
         "valhalla", "fabfilter pro-q", "fabfilter pro-c", "fabfilter pro-r", "fabfilter pro-l",
         "izotope ozone", "izotope rx", "waves h-delay", "waves rcomp", "waves cla",
-        "convolution", "ir ", "room", "hall", "plate", "transient", "exciter", "vocal"
+        "convolution", "ir ", "room", "hall", "plate", "transient", "exciter", "vocal",
+        "fx", "effect", "effects", "amp", "cab", "cabinet", "sim", "bus", "glue",
+        "stereo", "widener", "exciter", "enhancer", "multiband", "dyn", "comp"
     };
     for (const char* tok : fxTokens) {
         if (lower.contains(tok))
@@ -123,6 +125,13 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
 
     try {
         // 1. Skanowanie VST3 (bezpieczne po moduleinfo.json)
+        const bool hasConfigFile = getScanConfigFile().existsAsFile();
+        juce::StringArray activeVst3Folders;
+        {
+            const juce::ScopedLock pathLock(pluginLoadLock);
+            activeVst3Folders = vst3ScanFolders;
+        }
+
         juce::FileSearchPath searchPaths;
         if (auto* vst3Format = [&]() -> juce::AudioPluginFormat* {
                 for (int i = 0; i < pluginFormatManager.getNumFormats(); ++i) {
@@ -132,23 +141,23 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
                 }
                 return nullptr;
             }()) {
-            searchPaths = vst3Format->getDefaultLocationsToSearch();
-
+            if (!hasConfigFile) {
+                searchPaths = vst3Format->getDefaultLocationsToSearch();
 #if JUCE_WINDOWS
-            juce::File commonVst3("C:\\Program Files\\Common Files\\VST3");
-            if (commonVst3.isDirectory())
-                searchPaths.addIfNotAlreadyThere(commonVst3);
+                juce::File commonVst3("C:\Program Files\Common Files\VST3");
+                if (commonVst3.isDirectory())
+                    searchPaths.addIfNotAlreadyThere(commonVst3);
 #endif
-            {
-                const juce::ScopedLock pathLock(pluginLoadLock);
-                for (const auto& path : vst3ScanFolders) {
-                    juce::File folder(path);
-                    if (folder.isDirectory())
-                        searchPaths.addIfNotAlreadyThere(folder);
-                }
+            }
+            for (const auto& path : activeVst3Folders) {
+                juce::File folder(path);
+                if (folder.isDirectory())
+                    searchPaths.addIfNotAlreadyThere(folder);
             }
 
-            const auto candidates = vst3Format->searchPathsForPlugins(searchPaths, true, false);
+            const auto candidates = (activeVst3Folders.isEmpty() && hasConfigFile)
+                ? juce::StringArray{}
+                : vst3Format->searchPathsForPlugins(searchPaths, true, false);
             for (const auto& candidate : candidates) {
                 ++inspectedModules;
                 setCurrentScanningPlugin("VST3: " + juce::File(candidate).getFileName());
@@ -430,7 +439,7 @@ bool TyrosArrangerProcessor::isInstrumentPlugin(const juce::PluginDescription& d
 void TyrosArrangerProcessor::filterKnownPluginsToInstrumentsOnly() {
     std::vector<juce::PluginDescription> toRemove;
     for (const auto& desc : knownPlugins.getTypes()) {
-        if (!desc.isInstrument)
+        if (!desc.isInstrument || looksLikeEffectPluginName(desc.name))
             toRemove.push_back(desc);
     }
     for (const auto& desc : toRemove)
