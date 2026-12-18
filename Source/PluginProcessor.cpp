@@ -339,12 +339,13 @@ bool TyrosArrangerProcessor::isInstrumentPlugin(const juce::PluginDescription& d
 }
 
 void TyrosArrangerProcessor::filterKnownPluginsToInstrumentsOnly() {
-    juce::KnownPluginList filtered;
+    std::vector<juce::PluginDescription> toRemove;
     for (const auto& desc : knownPlugins.getTypes()) {
-        if (desc.isInstrument)
-            filtered.addType(desc);
+        if (!desc.isInstrument)
+            toRemove.push_back(desc);
     }
-    knownPlugins = filtered;
+    for (const auto& desc : toRemove)
+        knownPlugins.removeType(desc);
 }
 
 bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::PluginDescription& desc,
@@ -354,7 +355,7 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
         return false;
     }
     pluginLoading[static_cast<size_t>(trackIndex)].store(true);
-    pluginLoadThread.addJob(new LambdaThreadPoolJob([this, trackIndex, desc, completion]() {
+    pluginLoadThread.addJob([this, trackIndex, desc, completion]() {
         juce::String errorMessage;
         std::unique_ptr<juce::AudioPluginInstance> instance;
         {
@@ -377,7 +378,7 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
                 completion(ok, errorMessage);
             });
         }
-    }));
+    });
     return true;
 }
 
