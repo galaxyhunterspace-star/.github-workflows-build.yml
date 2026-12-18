@@ -204,7 +204,7 @@ private:
     FiveOctaveKeyboard pianoKeyboard;
 
 
-    std::array<juce::TextButton, 12> sectionButtons;
+    std::array<juce::TextButton, kStyleSectionCount> sectionButtons;
 
     std::array<juce::Label, 19> trackNameLabels;
     std::array<juce::ToggleButton, 19> soloButtons;
@@ -233,8 +233,8 @@ private:
     std::array<juce::ComboBox, 3> soloZoneSelectors;
     std::array<juce::Rectangle<float>, 3> soloZoneBoxes{};
     std::array<juce::Label, 3> soloZoneRangeLabels;
-    std::array<juce::Rectangle<float>, 12> partTiles{};
-    std::array<SectionType, 12> visibleSectionTypes{};
+    std::array<juce::Rectangle<float>, kStyleSectionCount> partTiles{};
+    std::array<SectionType, kStyleSectionCount> visibleSectionTypes{};
     int visibleSectionCount = 0;
     void rebuildVisibleSectionTiles();
     juce::Rectangle<float> tempoMinusRect{};

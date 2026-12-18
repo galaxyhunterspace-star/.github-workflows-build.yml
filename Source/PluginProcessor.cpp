@@ -531,7 +531,7 @@ void TyrosArrangerProcessor::clearRecordedMidi(int trackIndex) {
 
 void TyrosArrangerProcessor::resetSectionSelectionToFirstAvailable() {
     const juce::ScopedLock lock(stateLock);
-    for (int i = 0; i < 12; ++i) {
+    for (int i = 0; i < kStyleSectionCount; ++i) {
         const auto candidate = static_cast<SectionType>(i);
         if (styleParser.hasSection(candidate)) {
             currentSection = candidate;
@@ -559,9 +559,9 @@ void TyrosArrangerProcessor::requestSection(SectionType next) {
         playingFillBeforeNext = false;
         return;
     }
-    const bool isFill = (next == SectionType::FillA || next == SectionType::FillB
-                         || next == SectionType::FillC || next == SectionType::FillD);
-    if (autoFillIn.load() && !isFill && next != currentSection) {
+    const bool isMainVariation = (next == SectionType::MainA || next == SectionType::MainB
+                                  || next == SectionType::MainC || next == SectionType::MainD);
+    if (autoFillIn.load() && isMainVariation && next != currentSection) {
         SectionType availableFill = SectionType::FillA;
         bool foundFill = false;
         for (int i = 0; i < 4; ++i) {
@@ -787,7 +787,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const double blockSeconds = static_cast<double>(numSamples) / currentSampleRate;
 
     if (isPlaying.load()) {
-        const int beatsPerBar = juce::jmax(1, styleParser.timeSigNum);
+        const double beatsPerBar = juce::jmax(1.0, static_cast<double>(styleParser.timeSigNum) * 4.0 / juce::jmax(1, styleParser.timeSigDen));
         const double prevBeat = currentBeat;
         const double deltaBeats = juce::jmax(0.0, beatsPerSample * numSamples);
         currentBeat += deltaBeats;

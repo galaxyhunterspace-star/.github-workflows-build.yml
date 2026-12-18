@@ -570,7 +570,7 @@ setResizable(true, true);
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     addAndMakeVisible(splitPointMarker);
     loadStyBtn.onClick = [this]() {
-        fileChooser = std::make_unique<juce::FileChooser>("Select style (.sty / .pat / .mid)", juce::File{}, "*.sty;*.pat;*.mid;*.kar;*.PAT;*.STY");
+        fileChooser = std::make_unique<juce::FileChooser>("Select style (.sty / .prs / .pat / .mid)", juce::File{}, "*.sty;*.prs;*.bcs;*.sst;*.pat;*.mid;*.kar;*.STY;*.PRS;*.BCS;*.SST;*.PAT");
         fileChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
             [this](const juce::FileChooser& fc) {
                 auto file = fc.getResult();
@@ -664,8 +664,8 @@ setResizable(true, true);
     pianoKeyboard.setVisible(true);
     splitPointMarker.setVisible(true);
 
-    static const char* secNames[12] = {"INTRO 1","INTRO 2","VAR 1","VAR 2","VAR 3","VAR 4","FILL 1","FILL 2","FILL 3","FILL 4","END 1","END 2"};
-    for (int i = 0; i < 12; ++i) {
+    static const char* secNames[kStyleSectionCount] = {"INTRO A","INTRO B","INTRO C","VAR 1","VAR 2","VAR 3","VAR 4","FILL AA","FILL BB","FILL CC","FILL DD","ENDING A","ENDING B","ENDING C","BREAK"};
+    for (int i = 0; i < kStyleSectionCount; ++i) {
         sectionButtons[i].setButtonText(secNames[i]);
         sectionButtons[i].onClick = [this, i]() { processor.requestSection(static_cast<SectionType>(i)); };
         addAndMakeVisible(sectionButtons[i]);
@@ -814,12 +814,13 @@ void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
 
 juce::String TyrosArrangerEditor::getSectionName(SectionType s) const {
     switch (s) {
-        case SectionType::Intro1: return "INTRO 1"; case SectionType::Intro2: return "INTRO 2";
+        case SectionType::Intro1: return "INTRO A"; case SectionType::Intro2: return "INTRO B"; case SectionType::Intro3: return "INTRO C";
         case SectionType::MainA:  return "MAIN A";  case SectionType::MainB:  return "MAIN B";
         case SectionType::MainC:  return "MAIN C";  case SectionType::MainD:  return "MAIN D";
-        case SectionType::FillA:  return "FILL 1";  case SectionType::FillB:  return "FILL 2";
-        case SectionType::FillC:  return "FILL 3";  case SectionType::FillD:  return "FILL 4";
-        case SectionType::Outro1: return "END 1";   case SectionType::Outro2: return "END 2";
+        case SectionType::FillA:  return "FILL AA"; case SectionType::FillB:  return "FILL BB";
+        case SectionType::FillC:  return "FILL CC"; case SectionType::FillD:  return "FILL DD";
+        case SectionType::Outro1: return "ENDING A"; case SectionType::Outro2: return "ENDING B";
+        case SectionType::Outro3: return "ENDING C"; case SectionType::Break: return "BREAK";
         default: return "-";
     }
 }
@@ -928,7 +929,7 @@ void TyrosArrangerEditor::timerCallback() {
         startModeSelector.setSelectedId(curStartMode + 1, juce::dontSendNotification);
     holdModeBtn.setToggleState(curStartMode == 2, juce::dontSendNotification);
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
-    for (int i = 0; i < 12; ++i)
+    for (int i = 0; i < kStyleSectionCount; ++i)
         sectionButtons[i].getProperties().set("activeSection", static_cast<int>(processor.currentSection) == i);
     if (processor.isScanningPlugins.load()) {
         const auto cur = processor.getCurrentScanningPlugin();
@@ -1030,18 +1031,21 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         const auto r = partTiles[static_cast<size_t>(i)];
         juce::String label;
         switch (section) {
-            case SectionType::Intro1: label = "INTRO 1"; break;
-            case SectionType::Intro2: label = "INTRO 2"; break;
+            case SectionType::Intro1: label = "INTRO A"; break;
+            case SectionType::Intro2: label = "INTRO B"; break;
+            case SectionType::Intro3: label = "INTRO C"; break;
             case SectionType::MainA:  label = "VAR 1\nMAIN A"; break;
             case SectionType::MainB:  label = "VAR 2\nMAIN B"; break;
             case SectionType::MainC:  label = "VAR 3\nMAIN C"; break;
             case SectionType::MainD:  label = "VAR 4\nMAIN D"; break;
-            case SectionType::FillA:  label = "FILL 1"; break;
-            case SectionType::FillB:  label = "FILL 2"; break;
-            case SectionType::FillC:  label = "FILL 3"; break;
-            case SectionType::FillD:  label = "FILL 4"; break;
-            case SectionType::Outro1: label = "ENDING 1"; break;
-            case SectionType::Outro2: label = "ENDING 2"; break;
+            case SectionType::FillA:  label = "FILL AA"; break;
+            case SectionType::FillB:  label = "FILL BB"; break;
+            case SectionType::FillC:  label = "FILL CC"; break;
+            case SectionType::FillD:  label = "FILL DD"; break;
+            case SectionType::Outro1: label = "ENDING A"; break;
+            case SectionType::Outro2: label = "ENDING B"; break;
+            case SectionType::Outro3: label = "ENDING C"; break;
+            case SectionType::Break: label = "BREAK"; break;
         }
         const bool selected = (processor.currentSection == section);
         g.setColour(selected ? juce::Colour(0xff1d4ed8) : juce::Colour(0xff0f2238));
@@ -1253,7 +1257,7 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
 void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
     for (auto& tile : partTiles) tile = {};
     visibleSectionCount = 0;
-    for (int i = 0; i < 12; ++i) {
+    for (int i = 0; i < kStyleSectionCount; ++i) {
         const auto section = static_cast<SectionType>(i);
         if (processor.styParser.hasSection(section))
             visibleSectionTypes[static_cast<size_t>(visibleSectionCount++)] = section;
@@ -1305,7 +1309,7 @@ void TyrosArrangerEditor::resized() {
     rebuildVisibleSectionTiles();
 
     // Section & Transport buttons above keyboard (including visible startModeSelector & holdModeBtn)
-    for (int i = 0; i < 12; ++i)
+    for (int i = 0; i < kStyleSectionCount; ++i)
         sectionButtons[i].setVisible(false);
 
     breakBtnRect      = { 548.0f, 430.0f, 56.0f, 34.0f };

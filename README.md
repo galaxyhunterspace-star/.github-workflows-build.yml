@@ -107,3 +107,11 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 - Startup sizing now uses a larger portion of the primary display and supports smaller editor dimensions without forcing the previous 1120 x 560 minimum.
 
 Build status: source-level structural checks completed. A full JUCE build could not be run in this environment because the cached CMake build has no generated top-level Makefile and JUCE source checkout is not present locally; network fetching is unavailable here.
+
+## ARR_FIXED_v6 – Yamaha style section detection
+- Replaced the previous `Main A`-only MIDI import with Yamaha SFF marker parsing. Section starts are read from MIDI Marker meta-events (meta type 0x06), including `Intro A-C`, `Main A-D`, `Fill In AA/DD`, `Ending A-C`, and `Break` / `Fill In BA`.
+- Note events are assigned to the section active at their absolute MIDI tick position, and their beat offsets are made relative to the section marker. Section loop lengths are estimated from the next recognized marker and the time signature.
+- Added the missing Intro C, Ending C, and Break section slots to the internal section model and dynamic screen tiles.
+- Track-name based section detection is retained as a fallback. Generic `.mid` / `.kar` files without style markers are still imported as a single Main A, but Yamaha `.sty` / `.prs` / `.bcs` / `.sst` files without recognized markers now fail with a clear diagnostic instead of being falsely reported as a valid one-section style.
+- Removed the unsafe raw NoteOn-byte fallback for Yamaha styles. It could interpret arbitrary binary data as notes and invent a false Main A section.
+- Corrected timing conversion: section positions now use the MIDI file's PPQ tick resolution directly, rather than multiplying converted seconds by one global tempo.
