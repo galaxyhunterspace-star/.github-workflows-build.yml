@@ -18,39 +18,79 @@ struct DetectedChord {
 
 class ChordDetector {
 public:
-    DetectedChord detect(const std::set<int>& notes, ChordRecognitionMode = ChordRecognitionMode::Fingered) const {
+    DetectedChord detect(const std::set<int>& notes, ChordRecognitionMode mode = ChordRecognitionMode::Fingered) const {
         DetectedChord out;
         if (notes.empty()) return out;
 
+        static constexpr const char* names[12] = {
+            "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"
+        };
+
         const int lowest = *notes.begin();
-        out.root = ((lowest % 12) + 12) % 12;
-        out.bass = out.root;
+        out.bass = ((lowest % 12) + 12) % 12;
         out.valid = true;
 
         std::array<bool, 12> pc{};
         for (int n : notes)
             pc[static_cast<size_t>(((n % 12) + 12) % 12)] = true;
 
-        static constexpr const char* names[12] = {
-            "C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"
-        };
-        const juce::String rootName = names[out.root];
-
-        if (notes.size() == 1) {
-            out.name = rootName;
+        if (mode == ChordRecognitionMode::OneFinger || notes.size() == 1) {
+            out.root = out.bass;
+            out.name = names[out.root];
             return out;
         }
 
-        const bool hasMin3 = pc[static_cast<size_t>((out.root + 3) % 12)];
-        const bool hasMaj3 = pc[static_cast<size_t>((out.root + 4) % 12)];
-        const bool hasDim5 = pc[static_cast<size_t>((out.root + 6) % 12)];
-        const bool hasMin7 = pc[static_cast<size_t>((out.root + 10) % 12)];
+        auto hasInterval = [&](int root, int interval) -> bool {
+            return pc[static_cast<size_t>((root + interval) % 12)];
+        };
 
-        if (hasMaj3 && hasMin7) out.name = rootName + "7";
-        else if (hasMin3 && hasMin7) out.name = rootName + "m7";
-        else if (hasMin3 && hasDim5) out.name = rootName + "dim";
-        else if (hasMin3) out.name = rootName + "m";
-        else out.name = rootName;
+        struct Candidate {
+            int root = 0;
+            int score = -100;
+            juce::String suffix;
+        };
+        Candidate best;
+
+        for (int r = 0; r < 12; ++r) {
+            if (!pc[static_cast<size_t>(r)]) continue;
+            int score = 0;
+            juce::String suffix;
+
+            const bool m3 = hasInterval(r, 3);
+            const bool M3 = hasInterval(r, 4);
+            const bool P4 = hasInterval(r, 5);
+            const bool d5 = hasInterval(r, 6);
+            const bool P5 = hasInterval(r, 7);
+            const bool A5 = hasInterval(r, 8);
+            const bool m7 = hasInterval(r, 10);
+            const bool M7 = hasInterval(r, 11);
+
+            if (M3 && P5 && M7)      { score = 100; suffix = "maj7"; }
+            else if (M3 && P5 && m7) { score = 95;  suffix = "7"; }
+            else if (m3 && P5 && m7) { score = 95;  suffix = "m7"; }
+            else if (m3 && d5 && m7) { score = 90;  suffix = "m7b5"; }
+            else if (m3 && P5)       { score = 80;  suffix = "m"; }
+            else if (M3 && P5)       { score = 80;  suffix = ""; }
+            else if (m3 && d5)       { score = 75;  suffix = "dim"; }
+            else if (M3 && A5)       { score = 75;  suffix = "aug"; }
+            else if (P4 && P5)       { score = 60;  suffix = "sus4"; }
+            else if (hasInterval(r, 2) && P5) { score = 60; suffix = "sus2"; }
+            else if (M3)             { score = 50;  suffix = ""; }
+            else if (m3)             { score = 50;  suffix = "m"; }
+            else                     { score = 10;  suffix = ""; }
+
+            if (r == out.bass) score += 15;
+            if (score > best.score) {
+                best.root = r;
+                best.score = score;
+                best.suffix = suffix;
+            }
+        }
+
+        out.root = best.root;
+        out.name = juce::String(names[out.root]) + best.suffix;
+        if (out.bass != out.root && best.score >= 50)
+            out.name += "/" + juce::String(names[out.bass]);
 
         return out;
     }

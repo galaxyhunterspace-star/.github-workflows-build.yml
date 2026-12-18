@@ -41,3 +41,15 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 ## Zmiany w v0.4.14
 - Automatyczne otwieranie okna instrumentu VST po załadowaniu na track.
 - Przycisk **PIN / PINNED** na pasku okna wtyczki (`HostedPluginEditorWindow`), włączający `setAlwaysOnTop(true)`, aby okno nie znikało po kliknięciu w inne miejsce.
+
+## Zmiany w v0.4.15
+- Rozbudowano `ChordDetector.h` o rozpoznawanie akordów: dur, moll, 7, maj7, m7, m7b5, dim, aug, sus2, sus4 oraz przewrotów (`/bas`).
+- Naprawiono aktualizację `currentChord` w czasie gry (w tym reset po puszczeniu wszystkich klawiszy oraz obsługę `FullKeyboard`).
+- Dodano transpozycję ścieżek akompaniamentu (poza perkusją na ch. 10) według wykrytego akordu.
+
+## Zmiany w v0.4.16
+- Rozpoznawanie akordów (`heldLeftHandNotes`) odbywa się wyłącznie na lewej ręce, czyli dla nut poniżej `splitPoint` (usunięto wyjątek `FullKeyboard` czytający prawą rękę).
+
+## Zmiany w v0.4.17
+- Dodano 3 partie solowe (łącznie 19 kanałów miksera): **MAIN** (17), **INST 2** (18), **INST 3** (19).
+- Podział klawiatury na strefy: lewa ręka (akordy `< splitPoint`) oraz 3 strefy solo (`soloSplitPoint1`, `soloSplitPoint2`) umożliwiające jednoczesną grę na trzech instrumentach z akompaniamentem.

@@ -84,10 +84,12 @@ public:
     bool exportRecordedMidi(int trackIndex, const juce::File& destination);
     void clearRecordedMidi(int trackIndex);
 
-    std::array<HostedTrackSlot, 16> tracks;
+    std::array<HostedTrackSlot, 19> tracks;
     std::atomic<bool> isPlaying{false};
     std::atomic<double> tempoBPM{120.0};
     std::atomic<int> splitPoint{60};
+    std::atomic<int> soloSplitPoint1{72};
+    std::atomic<int> soloSplitPoint2{84};
     std::atomic<int> liveInputTrack{0};
     std::atomic<bool> autoFillIn{true};
     std::atomic<bool> dawSync{false};
@@ -129,7 +131,7 @@ private:
     juce::CriticalSection pluginInstanceLock;
     juce::CriticalSection pluginLoadLock;
     juce::ThreadPool pluginLoadThread{ 1 };
-    std::array<std::atomic<bool>, 16> pluginLoading{};
+    std::array<std::atomic<bool>, 19> pluginLoading{};
 
     struct SynthVoice {
         bool active = false;
@@ -145,6 +147,7 @@ private:
     static juce::File getScanConfigFile();
     static juce::File getKnownPluginsFile();
     static juce::File getRememberSettingFile();
+    static juce::String getTrackLabel(int trackIndex);
     static juce::String getTyrosTrackLabel(int trackIndex);
     void triggerInternalVoice(int trackIndex, int channel, int note, float velocity, bool noteOn);
     int transposeNoteSTT(int note, int channel) const;

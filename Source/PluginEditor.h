@@ -111,17 +111,19 @@ private:
 
 class SplitPointMarker : public juce::Component {
 public:
-    explicit SplitPointMarker(std::function<void(int)> changed);
-    void setSplitPoint(int midiNote);
+    explicit SplitPointMarker(std::function<void(int, int, int)> changed);
+    void setSplitPoints(int chordSplit, int solo1, int solo2);
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
 private:
     int noteFromX(float x) const;
     float xForNote(int midiNote) const;
-    void updateFromX(float x);
-    int splitNote = 60;
-    std::function<void(int)> onChanged;
+    int chordSplitNote = 60;
+    int solo1Note = 72;
+    int solo2Note = 84;
+    int activeHandle = 0; // 0=chord, 1=solo1, 2=solo2
+    std::function<void(int, int, int)> onChanged;
 };
 
 class FiveOctaveKeyboard : public juce::Component {
@@ -174,7 +176,11 @@ private:
     juce::ComboBox startModeSelector;
     juce::Slider tempoSlider;
     juce::Label tempoLabel{"tempoLabel", "TEMPO"};
-    SplitPointMarker splitPointMarker{[this](int note) { processor.splitPoint.store(note); }};
+    SplitPointMarker splitPointMarker{[this](int chordSplit, int solo1, int solo2) {
+        processor.splitPoint.store(chordSplit);
+        processor.soloSplitPoint1.store(solo1);
+        processor.soloSplitPoint2.store(solo2);
+    }};
     juce::ToggleButton autoFillBtn{"AUTO FILL"};
     juce::ToggleButton dawSyncBtn{"SYNC DAW"};
     juce::TextButton loadStyBtn{"SELECT STYLE"};
@@ -196,14 +202,14 @@ private:
 
     std::array<juce::TextButton, 12> sectionButtons;
 
-    std::array<juce::Label, 16> trackNameLabels;
-    std::array<juce::ToggleButton, 16> soloButtons;
-    std::array<float, 16> meterPeakHold{};
-    std::array<juce::ToggleButton, 16> muteButtons;
-    std::array<juce::Slider, 16> volSliders;
-    std::array<juce::ComboBox, 16> octaveTransposeSelectors;
-    std::array<juce::TextButton, 16> pluginSelectButtons;
-    std::array<juce::DrawableButton, 16> pluginOpenButtons;
+    std::array<juce::Label, 19> trackNameLabels;
+    std::array<juce::ToggleButton, 19> soloButtons;
+    std::array<float, 19> meterPeakHold{};
+    std::array<juce::ToggleButton, 19> muteButtons;
+    std::array<juce::Slider, 19> volSliders;
+    std::array<juce::ComboBox, 19> octaveTransposeSelectors;
+    std::array<juce::TextButton, 19> pluginSelectButtons;
+    std::array<juce::DrawableButton, 19> pluginOpenButtons;
 
     int activeVolPopupTrack = -1;
     juce::Point<float> activeVolPopupPos;
@@ -213,7 +219,7 @@ private:
     std::set<int> pressedKeys;
     std::unique_ptr<juce::FileChooser> fileChooser;
     std::unique_ptr<VstPathsOptionsWindow> optionsWindow;
-    std::array<std::unique_ptr<HostedPluginEditorWindow>, 16> pluginEditorWindows;
+    std::array<std::unique_ptr<HostedPluginEditorWindow>, 19> pluginEditorWindows;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TyrosArrangerEditor)
 };

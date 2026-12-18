@@ -88,7 +88,7 @@ TyrosArrangerProcessor::TyrosArrangerProcessor()
 {
     pluginFormatManager.addDefaultFormats();
 
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < 19; ++i) {
         tracks[i].muted.store(false);
         tracks[i].volume.store((i == 9) ? 0.9f : 0.75f);
         tracks[i].hostedPluginName = "INT";
@@ -331,12 +331,17 @@ juce::File TyrosArrangerProcessor::getRememberSettingFile() {
         .getChildFile("remember_plugins.txt");
 }
 
-juce::String TyrosArrangerProcessor::getTyrosTrackLabel(int trackIndex) {
-    static constexpr const char* labels[16] = {
+juce::String TyrosArrangerProcessor::getTrackLabel(int trackIndex) {
+    static constexpr const char* labels[19] = {
         "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8",
-        "RHY1", "RHY2", "BASS", "CHD1", "CHD2", "PAD", "PHR1", "PHR2"
+        "RHY1", "RHY2", "BASS", "CHD1", "CHD2", "PAD", "PHR1", "PHR2",
+        "MAIN", "INST 2", "INST 3"
     };
-    return labels[juce::jlimit(0, 15, trackIndex)];
+    return labels[juce::jlimit(0, 18, trackIndex)];
+}
+
+juce::String TyrosArrangerProcessor::getTyrosTrackLabel(int trackIndex) {
+    return getTrackLabel(trackIndex);
 }
 
 void TyrosArrangerProcessor::addVst3ScanFolder(const juce::File& folder) {
@@ -448,7 +453,7 @@ void TyrosArrangerProcessor::filterKnownPluginsToInstrumentsOnly() {
 
 bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::PluginDescription& desc,
                                                 std::function<void(bool, juce::String)> completion) {
-    if (trackIndex < 0 || trackIndex >= 16) {
+    if (trackIndex < 0 || trackIndex >= 19) {
         if (completion) completion(false, "Invalid track number.");
         return false;
     }
@@ -483,12 +488,12 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
 }
 
 bool TyrosArrangerProcessor::isPluginLoadingForTrack(int trackIndex) const {
-    if (trackIndex < 0 || trackIndex >= 16) return false;
+    if (trackIndex < 0 || trackIndex >= 19) return false;
     return pluginLoading[static_cast<size_t>(trackIndex)].load();
 }
 
 void TyrosArrangerProcessor::clearPluginForTrack(int trackIndex) {
-    if (trackIndex < 0 || trackIndex >= 16) return;
+    if (trackIndex < 0 || trackIndex >= 19) return;
     const juce::ScopedLock lock(pluginInstanceLock);
     if (tracks[trackIndex].pluginInstance != nullptr) {
         tracks[trackIndex].pluginInstance->releaseResources();
@@ -498,12 +503,12 @@ void TyrosArrangerProcessor::clearPluginForTrack(int trackIndex) {
 }
 
 void TyrosArrangerProcessor::clearAllHostedPlugins() {
-    for (int i = 0; i < 16; ++i)
+    for (int i = 0; i < 19; ++i)
         clearPluginForTrack(i);
 }
 
 bool TyrosArrangerProcessor::exportRecordedMidi(int trackIndex, const juce::File& destination) {
-    if (trackIndex < 0 || trackIndex >= 16) return false;
+    if (trackIndex < 0 || trackIndex >= 19) return false;
     const juce::ScopedLock lock(stateLock);
     const auto& seq = tracks[trackIndex].recordedMidi;
     if (seq.getNumEvents() == 0) return false;
@@ -518,7 +523,7 @@ bool TyrosArrangerProcessor::exportRecordedMidi(int trackIndex, const juce::File
 }
 
 void TyrosArrangerProcessor::clearRecordedMidi(int trackIndex) {
-    if (trackIndex < 0 || trackIndex >= 16) return;
+    if (trackIndex < 0 || trackIndex >= 19) return;
     const juce::ScopedLock lock(stateLock);
     tracks[trackIndex].recordedMidi.clear();
     tracks[trackIndex].recordedMidiOriginSeconds = -1.0;
@@ -567,10 +572,19 @@ void TyrosArrangerProcessor::setPlaying(bool play) {
 
 void TyrosArrangerProcessor::handleVirtualKeyNote(int midiNote, bool isDown) {
     const juce::ScopedLock lock(virtualMidiLock);
-    const int ch = juce::jlimit(1, 16, liveInputTrack.load() + 1);
+    const int split = splitPoint.load();
+    const int solo1 = juce::jmax(split + 1, soloSplitPoint1.load());
+    const int solo2 = juce::jmax(solo1 + 1, soloSplitPoint2.load());
+    int targetTrack = liveInputTrack.load();
+    if (midiNote >= split) {
+        if (midiNote < solo1) targetTrack = 16;       // MAIN
+        else if (midiNote < solo2) targetTrack = 17;  // Instrument 2
+        else targetTrack = 18;                        // Instrument 3
+    }
+    const int ch = juce::jlimit(1, 16, (targetTrack % 16) + 1);
     if (isDown) {
         virtualMidiInput.addEvent(juce::MidiMessage::noteOn(ch, midiNote, 0.8f), 0);
-        if (midiNote < splitPoint.load()) {
+        if (midiNote < split) {
             heldLeftHandNotes.insert(midiNote);
             currentChord = chordDetector.detect(heldLeftHandNotes, static_cast<ChordRecognitionMode>(chordMode.load()));
         }
@@ -579,11 +593,13 @@ void TyrosArrangerProcessor::handleVirtualKeyNote(int midiNote, bool isDown) {
         heldLeftHandNotes.erase(midiNote);
         if (!heldLeftHandNotes.empty())
             currentChord = chordDetector.detect(heldLeftHandNotes, static_cast<ChordRecognitionMode>(chordMode.load()));
+        else
+            currentChord = DetectedChord{};
     }
 }
 
 void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, int note, float velocity, bool noteOn) {
-    if (trackIndex < 0 || trackIndex >= 16) return;
+    if (trackIndex < 0 || trackIndex >= 19) return;
     if (noteOn) {
         for (auto& v : voices) {
             if (!v.active) {
@@ -616,8 +632,16 @@ void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, i
 
 int TyrosArrangerProcessor::transposeNoteSTT(int note, int channel) const {
     if (channel == 10) return note; // Drums stay un-transposed
-    const int idx = juce::jlimit(0, 15, channel - 1);
-    return juce::jlimit(0, 127, note + masterTranspose.load() + tracks[idx].octaveTranspose.load());
+    const int idx = juce::jlimit(0, 18, channel - 1);
+    int chordShift = 0;
+    {
+        const juce::ScopedLock lock(stateLock);
+        if (currentChord.valid) {
+            chordShift = currentChord.root;
+            if (chordShift > 6) chordShift -= 12;
+        }
+    }
+    return juce::jlimit(0, 127, note + chordShift + masterTranspose.load() + tracks[idx].octaveTranspose.load());
 }
 
 void TyrosArrangerProcessor::advanceSectionAtBarBoundary() {
@@ -685,8 +709,14 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 }
             }
         }
-        if (chordChanged && !heldLeftHandNotes.empty())
-            currentChord = chordDetector.detect(heldLeftHandNotes, static_cast<ChordRecognitionMode>(chordMode.load()));
+        if (chordChanged) {
+            const auto mode = static_cast<ChordRecognitionMode>(chordMode.load());
+            if (!heldLeftHandNotes.empty()) {
+                currentChord = chordDetector.detect(heldLeftHandNotes, mode);
+            } else {
+                currentChord = DetectedChord{};
+            }
+        }
     }
 
     const int startMode = arrangerStartMode.load();
@@ -729,7 +759,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 const double evBeat = std::fmod(ev.beatOffset, loopBeats);
                 const double normEv = evBeat < 0.0 ? (evBeat + loopBeats) : evBeat;
                 if (normEv >= sliceStart && normEv < sliceEnd) {
-                    const int trk = juce::jlimit(0, 15, ev.trackIndex);
+                    const int trk = juce::jlimit(0, 18, ev.trackIndex);
                     const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
                     const double offsetBeats = sliceOffsetBeats + (normEv - sliceStart);
                     const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
@@ -764,27 +794,63 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         }
     }
 
-    // Record armed live MIDI
-    const int liveIdx = juce::jlimit(0, 15, liveInputTrack.load());
-    if (tracks[liveIdx].recordArmed.load()) {
+    // Split live MIDI into Left (chords < split) and 3 Solo zones (Main / Instrument 2 / Instrument 3)
+    const int solo1 = juce::jmax(split + 1, soloSplitPoint1.load());
+    const int solo2 = juce::jmax(solo1 + 1, soloSplitPoint2.load());
+    juce::MidiBuffer zoneMidi[3];
+    juce::MidiBuffer leftChordMidi;
+    for (const auto metadata : midiMessages) {
+        auto msg = metadata.getMessage();
+        const int pos = metadata.samplePosition;
+        if (msg.isNoteOnOrOff()) {
+            const int n = msg.getNoteNumber();
+            if (n < split) {
+                leftChordMidi.addEvent(msg, pos);
+            } else if (n < solo1) {
+                auto m = msg; m.setChannel(1);
+                zoneMidi[0].addEvent(m, pos);
+            } else if (n < solo2) {
+                auto m = msg; m.setChannel(2);
+                zoneMidi[1].addEvent(m, pos);
+            } else {
+                auto m = msg; m.setChannel(3);
+                zoneMidi[2].addEvent(m, pos);
+            }
+        } else {
+            zoneMidi[0].addEvent(msg, pos);
+            zoneMidi[1].addEvent(msg, pos);
+            zoneMidi[2].addEvent(msg, pos);
+        }
+    }
+
+    // Record armed live MIDI (including 3 solo tracks: 16=Main, 17=Instrument 2, 18=Instrument 3)
+    const int liveIdx = juce::jlimit(0, 18, liveInputTrack.load());
+    auto recordIntoTrack = [&](int trkIdx, const juce::MidiBuffer& srcBuf) {
+        if (!tracks[trkIdx].recordArmed.load()) return;
         const juce::ScopedLock lock(stateLock);
-        if (tracks[liveIdx].recordedMidiOriginSeconds < 0.0)
-            tracks[liveIdx].recordedMidiOriginSeconds = recordingTimeSeconds;
-        for (const auto metadata : midiMessages) {
+        if (tracks[trkIdx].recordedMidiOriginSeconds < 0.0)
+            tracks[trkIdx].recordedMidiOriginSeconds = recordingTimeSeconds;
+        for (const auto metadata : srcBuf) {
             auto msg = metadata.getMessage();
             if (msg.isNoteOnOrOff()) {
-                const double t = (recordingTimeSeconds - tracks[liveIdx].recordedMidiOriginSeconds)
+                const double t = (recordingTimeSeconds - tracks[trkIdx].recordedMidiOriginSeconds)
                                  + (static_cast<double>(metadata.samplePosition) / currentSampleRate);
                 msg.setTimeStamp(t);
-                tracks[liveIdx].recordedMidi.addEvent(msg);
+                tracks[trkIdx].recordedMidi.addEvent(msg);
             }
         }
+    };
+    recordIntoTrack(liveIdx, midiMessages);
+    for (int z = 0; z < 3; ++z) {
+        const int soloTrk = 16 + z;
+        if (soloTrk != liveIdx)
+            recordIntoTrack(soloTrk, zoneMidi[z]);
     }
     recordingTimeSeconds += blockSeconds;
 
-    // Render internal synth voices
+    // Render internal synth voices & hosted plugins
     juce::AudioBuffer<float> trackBuf(2, numSamples);
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < 19; ++i) {
         trackBuf.clear();
         const bool audible = (!tracks[i].muted.load()) && (!anySolo || tracks[i].solo.load());
         const float vol = tracks[i].volume.load() * masterVolume.load();
@@ -804,7 +870,13 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     }
                 }
                 tracks[i].pendingMidi.clear();
-                if (i == liveIdx)
+                if (i == 16)
+                    slotMidi.addEvents(zoneMidi[0], 0, numSamples, 0);
+                else if (i == 17)
+                    slotMidi.addEvents(zoneMidi[1], 0, numSamples, 0);
+                else if (i == 18)
+                    slotMidi.addEvents(zoneMidi[2], 0, numSamples, 0);
+                else if (i == liveIdx)
                     slotMidi.addEvents(midiMessages, 0, numSamples, 0);
 
                 auto* inst = tracks[i].pluginInstance.get();
@@ -854,13 +926,15 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
     juce::XmlElement state("UniversalArrangerState");
     state.setAttribute("tempo", tempoBPM.load());
     state.setAttribute("splitPoint", splitPoint.load());
+    state.setAttribute("soloSplitPoint1", soloSplitPoint1.load());
+    state.setAttribute("soloSplitPoint2", soloSplitPoint2.load());
     state.setAttribute("liveInputTrack", liveInputTrack.load());
     state.setAttribute("autoFillIn", autoFillIn.load() ? 1 : 0);
     state.setAttribute("dawSync", dawSync.load() ? 1 : 0);
     state.setAttribute("masterTranspose", masterTranspose.load());
     state.setAttribute("masterVolume", masterVolume.load());
     state.setAttribute("stylePath", loadedStylePath);
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < 19; ++i) {
         auto* t = state.createNewChildElement("Track");
         t->setAttribute("index", i);
         t->setAttribute("muted", tracks[i].muted.load() ? 1 : 0);
@@ -877,6 +951,8 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     if (state == nullptr) return;
     tempoBPM.store(state->getDoubleAttribute("tempo", 120.0));
     splitPoint.store(state->getIntAttribute("splitPoint", 60));
+    soloSplitPoint1.store(state->getIntAttribute("soloSplitPoint1", 72));
+    soloSplitPoint2.store(state->getIntAttribute("soloSplitPoint2", 84));
     liveInputTrack.store(state->getIntAttribute("liveInputTrack", 0));
     autoFillIn.store(state->getIntAttribute("autoFillIn", 1) != 0);
     dawSync.store(state->getIntAttribute("dawSync", 0) != 0);
