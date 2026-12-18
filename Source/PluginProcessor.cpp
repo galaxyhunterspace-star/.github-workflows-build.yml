@@ -149,13 +149,16 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
                         ancestor = ancestor.getParentDirectory();
                     }
 
-                    if (!moduleInfo.existsAsFile()) {
-                        ++failedModules;
-                        continue;
+                    bool skipAsEffectFromMetadata = false;
+                    if (moduleInfo.existsAsFile()) {
+                        const auto metadata = moduleInfo.loadFileAsString();
+                        if (metadata.isNotEmpty()
+                            && !metadata.containsIgnoreCase("Instrument")
+                            && metadata.containsIgnoreCase("Audio Module Class")) {
+                            skipAsEffectFromMetadata = true;
+                        }
                     }
-
-                    const auto metadata = moduleInfo.loadFileAsString();
-                    if (metadata.isEmpty() || !metadata.containsIgnoreCase("Instrument")) {
+                    if (skipAsEffectFromMetadata) {
                         ++rejectedEffects;
                         continue;
                     }
@@ -230,6 +233,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
 #endif
                     if (sehCode != 0) {
                         ++failedVst2;
+                        lastPluginError = "Ostatni kod SEH VST2: 0x" + juce::String::toHexString(sehCode);
                         continue;
                     }
                     for (const auto* description : descriptions) {
@@ -260,13 +264,10 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
     }
     saveKnownPluginsToDisk();
 
-    lastPluginError = "VST3: sprawdzone=" + juce::String(inspectedModules)
-        + ", instrumenty=" + juce::String(acceptedInstruments)
-        + ", bledne=" + juce::String(failedModules)
-        + " | VST2: sprawdzone=" + juce::String(inspectedVst2)
-        + ", instrumenty=" + juce::String(acceptedVst2)
-        + ", bledne=" + juce::String(failedVst2)
-        + " | efekty pominiete=" + juce::String(rejectedEffects);
+    const juce::String prevNote = lastPluginError.startsWith("Ostatni kod SEH") ? (" (" + lastPluginError + ")") : "";
+    lastPluginError = "VST3: " + juce::String(acceptedInstruments) + "/" + juce::String(inspectedModules) + " (err:" + juce::String(failedModules) + ")"
+        + " | VST2: " + juce::String(acceptedVst2) + "/" + juce::String(inspectedVst2) + " (err:" + juce::String(failedVst2) + ")"
+        + " | fx:" + juce::String(rejectedEffects) + prevNote;
 
     setCurrentScanningPlugin("");
     isScanningPlugins.store(false);
@@ -652,21 +653,36 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         if (static_cast<int>(currentBeat / 4.0) > static_cast<int>(prevBeat / 4.0))
             advanceSectionAtBarBoundary();
 
+        const int beatsPerBar = juce::jmax(1, styleParser.timeSigNum);
         const auto& sec = styleParser.sections[static_cast<size_t>(currentSection)];
-        const double loopBeats = juce::jmax(4.0, static_cast<double>(sec.lengthBars * 4));
+        const double loopBeats = juce::jmax(static_cast<double>(beatsPerBar),
+                                            static_cast<double>(sec.lengthBars * beatsPerBar));
+        const double deltaBeats = juce::jmax(0.0, currentBeat - prevBeat);
         const double bStart = std::fmod(prevBeat, loopBeats);
-        const double bEnd = bStart + (currentBeat - prevBeat);
+        const double bEnd = bStart + deltaBeats;
+        const bool wraps = bEnd >= loopBeats;
+        const double wrapEnd = wraps ? (bEnd - loopBeats) : 0.0;
+
+        auto dispatchEvent = [&](const StyleEvent& ev, double offsetBeats) {
+            const int trk = juce::jlimit(0, 15, ev.trackIndex);
+            const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
+            const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
+                static_cast<int>(offsetBeats / juce::jmax(1e-9, beatsPerSample)));
+            auto msg = juce::MidiMessage::noteOn(ev.midiChannel, note, static_cast<juce::uint8>(ev.velocity));
+            tracks[trk].pendingMidi.addEvent(msg, sampleOffset);
+            if (tracks[trk].pluginInstance == nullptr)
+                triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, true);
+        };
 
         for (const auto& ev : sec.events) {
-            if (ev.beatOffset >= bStart && ev.beatOffset < bEnd) {
-                const int trk = juce::jlimit(0, 15, ev.trackIndex);
-                const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
-                const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
-                    static_cast<int>((ev.beatOffset - bStart) / juce::jmax(1e-9, beatsPerSample)));
-                auto msg = juce::MidiMessage::noteOn(ev.midiChannel, note, static_cast<juce::uint8>(ev.velocity));
-                tracks[trk].pendingMidi.addEvent(msg, sampleOffset);
-                if (tracks[trk].pluginInstance == nullptr)
-                    triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, true);
+            if (!wraps) {
+                if (ev.beatOffset >= bStart && ev.beatOffset < bEnd)
+                    dispatchEvent(ev, ev.beatOffset - bStart);
+            } else {
+                if (ev.beatOffset >= bStart && ev.beatOffset < loopBeats)
+                    dispatchEvent(ev, ev.beatOffset - bStart);
+                else if (ev.beatOffset < wrapEnd)
+                    dispatchEvent(ev, (loopBeats - bStart) + ev.beatOffset);
             }
         }
     }

@@ -198,6 +198,8 @@ private:
             }
         }
 
+        const int beatsPerBar = juce::jmax(1, timeSigNum);
+        double maxBeatSeen = 0.0;
         int totalEvents = 0;
         for (int t = 0; t < midiFile.getNumTracks(); ++t) {
             const auto* seq = midiFile.getTrack(t);
@@ -208,11 +210,12 @@ private:
                 if (!msg.isNoteOn()) continue;
 
                 const double beat = msg.getTimeStamp() * (tempoBPM / 60.0);
-                const int bar = static_cast<int>(beat / juce::jmax(1, timeSigNum));
+                maxBeatSeen = juce::jmax(maxBeatSeen, beat);
+                const int bar = static_cast<int>(beat / beatsPerBar);
                 const size_t secIdx = static_cast<size_t>((bar / 4) % 4) + static_cast<size_t>(SectionType::MainA);
 
                 StyleEvent ev;
-                ev.beatOffset = std::fmod(beat, static_cast<double>(timeSigNum * 4));
+                ev.beatOffset = beat;
                 ev.durationBeats = 0.25;
                 ev.midiChannel = juce::jlimit(1, 16, msg.getChannel());
                 ev.trackIndex = juce::jlimit(0, 15, ev.midiChannel - 1);
@@ -227,7 +230,31 @@ private:
             lastDiagnostic = "Brak nut MIDI w pliku stylu.";
             return false;
         }
-        lastDiagnostic = "Wczytano zdarzen: " + juce::String(totalEvents);
+
+        const int totalBars = juce::jmax(1, static_cast<int>(std::ceil((maxBeatSeen + 0.001) / beatsPerBar)));
+        for (auto& sec : sections) {
+            if (sec.events.empty()) continue;
+            double secMaxBeat = 0.0;
+            for (const auto& ev : sec.events)
+                secMaxBeat = juce::jmax(secMaxBeat, ev.beatOffset);
+            const int secBars = juce::jmax(1, static_cast<int>(std::ceil((secMaxBeat + 0.001) / beatsPerBar)));
+            sec.lengthBars = juce::jlimit(1, 64, secBars);
+            const double secBeats = static_cast<double>(sec.lengthBars * beatsPerBar);
+            for (auto& ev : sec.events)
+                ev.beatOffset = std::fmod(ev.beatOffset, secBeats);
+        }
+
+        auto& mainA = sections[static_cast<size_t>(SectionType::MainA)];
+        if (mainA.events.empty()) {
+            for (const auto& sec : sections) {
+                if (!sec.events.empty()) {
+                    mainA = sec;
+                    break;
+                }
+            }
+        }
+
+        lastDiagnostic = "Wczytano zdarzen: " + juce::String(totalEvents) + " (taktow: " + juce::String(totalBars) + ")";
         return true;
     }
 };
