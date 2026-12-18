@@ -1,45 +1,201 @@
 #pragma once
-#include "StyParser.h"
+#include <juce_audio_basics/juce_audio_basics.h>
+#include <juce_core/juce_core.h>
+#include <array>
+#include <vector>
 
 enum class StyleVendor {
     Auto = 0,
-    Yamaha = 1,
-    Korg = 2,
-    Roland = 3,
-    GeneralMidi = 4
+    Yamaha,
+    Korg,
+    Roland,
+    Ketron,
+    SMF
 };
 
-class StyleParser : public StyParser {
+enum class SectionType {
+    Intro1 = 0,
+    Intro2,
+    MainA,
+    MainB,
+    MainC,
+    MainD,
+    FillA,
+    FillB,
+    FillC,
+    FillD,
+    Outro1,
+    Outro2
+};
+
+struct StyleEvent {
+    double beatOffset = 0.0;
+    double durationBeats = 0.25;
+    int trackIndex = 0;
+    int midiChannel = 1;
+    int noteNumber = 60;
+    int velocity = 90;
+};
+
+struct StyleSectionData {
+    int lengthBars = 4;
+    std::vector<StyleEvent> events;
+};
+
+class StyleParser {
 public:
-    StyleVendor detectedVendor = StyleVendor::Auto;
+    juce::String lastDiagnostic;
+    StyleVendor detectedVendor = StyleVendor::SMF;
+    double tempoBPM = 120.0;
+    int timeSigNum = 4;
+    int timeSigDen = 4;
+    std::array<StyleSectionData, 12> sections;
 
     bool loadFromFile(const juce::File& file, StyleVendor preferred = StyleVendor::Auto) {
-        detectedVendor = preferred;
-        const juce::String ext = file.getFileExtension().toLowerCase();
-        if (preferred == StyleVendor::Auto) {
-            if (ext == ".sty" || ext == ".prs" || ext == ".pcs")
-                detectedVendor = StyleVendor::Yamaha;
-            else if (ext == ".ksc" || ext == ".sng")
-                detectedVendor = StyleVendor::Korg;
-            else if (ext == ".stl")
-                detectedVendor = StyleVendor::Roland;
-            else
-                detectedVendor = StyleVendor::GeneralMidi;
+        if (!file.existsAsFile()) {
+            lastDiagnostic = "Plik nie istnieje.";
+            return false;
         }
-        const bool ok = StyParser::loadFromFile(file);
-        if (ok) {
-            lastDiagnostic += " [Profil: " + vendorName(detectedVendor) + "]";
+
+        juce::MemoryBlock raw;
+        if (!file.loadFileAsData(raw) || raw.getSize() < 16) {
+            lastDiagnostic = "Plik jest pusty lub zbyt krotki.";
+            return false;
         }
-        return ok;
+
+        for (auto& s : sections)
+            s.events.clear();
+
+        const auto ext = file.getFileExtension().toLowerCase();
+        if (ext == ".pat") {
+            detectedVendor = StyleVendor::Ketron;
+            return parseKetronPat(raw, preferred);
+        }
+
+        juce::MemoryInputStream stream(raw.getData(), raw.getSize(), false);
+        juce::MidiFile midiFile;
+        if (!midiFile.readFrom(stream)) {
+            lastDiagnostic = "Niepoprawny naglowek MIDI/SMF.";
+            return false;
+        }
+
+        detectedVendor = (preferred != StyleVendor::Auto) ? preferred : detectVendor(ext, raw);
+        return populateFromMidiFile(midiFile);
     }
 
-    static juce::String vendorName(StyleVendor v) {
-        switch (v) {
-            case StyleVendor::Yamaha:      return "Yamaha SFF";
-            case StyleVendor::Korg:        return "Korg";
-            case StyleVendor::Roland:      return "Roland";
-            case StyleVendor::GeneralMidi: return "GM/SMF";
-            default:                       return "Auto";
+private:
+    static StyleVendor detectVendor(const juce::String& ext, const juce::MemoryBlock& raw) {
+        if (ext == ".pat") return StyleVendor::Ketron;
+        if (ext == ".sty" || ext == ".prs") return StyleVendor::Yamaha;
+        if (ext == ".korg" || ext == ".pcg") return StyleVendor::Korg;
+        if (ext == ".stl") return StyleVendor::Roland;
+        const juce::String header(static_cast<const char*>(raw.getData()), juce::jmin<size_t>(raw.getSize(), 64));
+        if (header.containsIgnoreCase("KORG")) return StyleVendor::Korg;
+        if (header.containsIgnoreCase("ROLAND")) return StyleVendor::Roland;
+        if (header.containsIgnoreCase("KETRON")) return StyleVendor::Ketron;
+        return StyleVendor::SMF;
+    }
+
+    bool parseKetronPat(const juce::MemoryBlock& raw, StyleVendor) {
+        const auto* bytes = static_cast<const uint8_t*>(raw.getData());
+        const size_t size = raw.getSize();
+
+        // Check for embedded SMF MThd chunk inside Ketron .pat container
+        for (size_t i = 0; i + 14 < size; ++i) {
+            if (bytes[i] == 'M' && bytes[i + 1] == 'T' && bytes[i + 2] == 'h' && bytes[i + 3] == 'd') {
+                juce::MemoryInputStream sub(bytes + i, size - i, false);
+                juce::MidiFile midiFile;
+                if (midiFile.readFrom(sub) && populateFromMidiFile(midiFile)) {
+                    lastDiagnostic = "Wczytano styl Ketron (.pat) z osadzonym SMF.";
+                    return true;
+                }
+            }
         }
+
+        // Fallback for native binary Ketron .pat blocks: extract MIDI-like note triplets/pairs safely
+        int added = 0;
+        for (size_t i = 0; i + 3 < size && added < 256; i += 4) {
+            const uint8_t status = bytes[i];
+            if ((status & 0xF0) == 0x90) {
+                const int ch = (status & 0x0F) + 1;
+                const int note = static_cast<int>(bytes[i + 1] & 0x7F);
+                const int vel = static_cast<int>(bytes[i + 2] & 0x7F);
+                if (vel > 0 && note >= 24 && note <= 108) {
+                    StyleEvent ev;
+                    ev.beatOffset = static_cast<double>((added % 16)) * 0.25;
+                    ev.durationBeats = 0.25;
+                    ev.midiChannel = ch;
+                    ev.trackIndex = juce::jlimit(0, 15, ch - 1);
+                    ev.noteNumber = note;
+                    ev.velocity = vel;
+                    sections[static_cast<size_t>(SectionType::MainA)].events.push_back(ev);
+                    ++added;
+                }
+            }
+        }
+
+        if (added > 0) {
+            lastDiagnostic = "Wczytano binarny styl Ketron (.pat) - zdarzen: " + juce::String(added);
+            return true;
+        }
+
+        lastDiagnostic = "Nie rozpoznano struktury pliku Ketron (.pat).";
+        return false;
+    }
+
+    bool populateFromMidiFile(juce::MidiFile& midiFile) {
+        const short timeFormat = midiFile.getTimeFormat();
+        if (timeFormat <= 0) {
+            lastDiagnostic = "Nieobslugiwany format czasu MIDI.";
+            return false;
+        }
+
+        midiFile.convertTimestampTicksToSeconds();
+        tempoBPM = 120.0;
+        for (int t = 0; t < midiFile.getNumTracks(); ++t) {
+            const auto* seq = midiFile.getTrack(t);
+            if (seq == nullptr) continue;
+            for (int i = 0; i < seq->getNumEvents(); ++i) {
+                const auto& msg = seq->getEventPointer(i)->message;
+                if (msg.isTempoMetaEvent()) {
+                    const double spq = msg.getTempoSecondsPerQuarterNote();
+                    if (spq > 0.0) tempoBPM = juce::jlimit(40.0, 260.0, 60.0 / spq);
+                } else if (msg.isTimeSignatureMetaEvent()) {
+                    msg.getTimeSignatureInfo(timeSigNum, timeSigDen);
+                }
+            }
+        }
+
+        int totalEvents = 0;
+        for (int t = 0; t < midiFile.getNumTracks(); ++t) {
+            const auto* seq = midiFile.getTrack(t);
+            if (seq == nullptr) continue;
+            for (int i = 0; i < seq->getNumEvents(); ++i) {
+                const auto* holder = seq->getEventPointer(i);
+                const auto& msg = holder->message;
+                if (!msg.isNoteOn()) continue;
+
+                const double beat = msg.getTimeStamp() * (tempoBPM / 60.0);
+                const int bar = static_cast<int>(beat / juce::jmax(1, timeSigNum));
+                const size_t secIdx = static_cast<size_t>((bar / 4) % 4) + static_cast<size_t>(SectionType::MainA);
+
+                StyleEvent ev;
+                ev.beatOffset = std::fmod(beat, static_cast<double>(timeSigNum * 4));
+                ev.durationBeats = 0.25;
+                ev.midiChannel = juce::jlimit(1, 16, msg.getChannel());
+                ev.trackIndex = juce::jlimit(0, 15, ev.midiChannel - 1);
+                ev.noteNumber = msg.getNoteNumber();
+                ev.velocity = juce::jlimit(1, 127, msg.getVelocity());
+                sections[secIdx].events.push_back(ev);
+                ++totalEvents;
+            }
+        }
+
+        if (totalEvents == 0) {
+            lastDiagnostic = "Brak nut MIDI w pliku stylu.";
+            return false;
+        }
+        lastDiagnostic = "Wczytano zdarzen: " + juce::String(totalEvents);
+        return true;
     }
 };

@@ -5,7 +5,6 @@ std::unique_ptr<juce::Drawable> createSynthIconDrawable(juce::Colour colour) {
     juce::DrawablePath dp;
     juce::Path p;
     p.addRoundedRectangle(2.0f, 3.0f, 20.0f, 18.0f, 2.5f);
-    // Synth keys / UI window lines
     p.addLineSegment(juce::Line<float>(5.0f, 8.0f, 19.0f, 8.0f), 1.6f);
     p.addLineSegment(juce::Line<float>(8.0f, 13.0f, 8.0f, 20.0f), 1.3f);
     p.addLineSegment(juce::Line<float>(12.0f, 13.0f, 12.0f, 20.0f), 1.3f);
@@ -257,13 +256,13 @@ void PanelResizeGrip::mouseDrag(const juce::MouseEvent& e) { auto d = e.position
 
 PanelMoveGrip::PanelMoveGrip(std::function<void(float, float)> dragCallback) : callback(std::move(dragCallback)) {
     setMouseCursor(juce::MouseCursor::DraggingHandCursor);
+    setInterceptsMouseClicks(true, false);
 }
 void PanelMoveGrip::paint(juce::Graphics& g) {
-    auto r = getLocalBounds().toFloat();
-    g.setColour(juce::Colour(0xff1b2430)); g.fillRoundedRectangle(r, 4.0f);
-    g.setColour(juce::Colour(0xff9fb0c3));
-    for (int row = 0; row < 2; ++row) for (int col = 0; col < 3; ++col)
-        g.fillEllipse(5.0f + col * 5.0f, 4.0f + row * 5.0f, 2.0f, 2.0f);
+    if (isMouseOverOrDragging()) {
+        g.setColour(juce::Colour(0xff38bdf8).withAlpha(0.10f));
+        g.fillRoundedRectangle(getLocalBounds().toFloat().reduced(1.0f), 8.0f);
+    }
 }
 void PanelMoveGrip::mouseDown(const juce::MouseEvent& e) { lastPosition = e.position; }
 void PanelMoveGrip::mouseDrag(const juce::MouseEvent& e) { auto d = e.position - lastPosition; lastPosition = e.position; if (callback) callback(d.x, d.y); }
@@ -416,7 +415,6 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
         panelResizeGrips[static_cast<size_t>(i)] = std::make_unique<PanelResizeGrip>([this, i](float dx, float dy) {
             const float uiScale = juce::jmin(getWidth() / 1600.0f, getHeight() / 700.0f);
             auto& r = panelBounds[static_cast<size_t>(i)];
-            // panelBounds[4] = Intro 1 .. End 2 control bay: allow shrinking down to compact bar
             static constexpr float minWidths[] = {250.0f, 1200.0f, 300.0f, 250.0f, 320.0f, 900.0f};
             static constexpr float minHeights[] = {180.0f, 180.0f, 150.0f, 180.0f, 48.0f, 90.0f};
             const auto idx = static_cast<size_t>(i);
@@ -498,7 +496,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
     addAndMakeVisible(dawSyncBtn);
 
     loadStyBtn.onClick = [this]() {
-        fileChooser = std::make_unique<juce::FileChooser>("Wybierz styl Yamaha Tyros (.sty)", juce::File{}, "*.sty;*.mid;*.kar");
+        fileChooser = std::make_unique<juce::FileChooser>("Wybierz styl (.sty / .pat / .mid)", juce::File{}, "*.sty;*.pat;*.mid;*.kar;*.PAT;*.STY");
         fileChooser->launchAsync(juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
             [this](const juce::FileChooser& fc) {
                 auto file = fc.getResult();
@@ -509,7 +507,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
                         refreshStyleTrackLabels();
                     } else {
                         processor.loadedStyleName = "Blad odczytu stylu";
-                        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Blad importu stylu (.sty)",
+                        juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Blad importu stylu",
                             "Nie udalo sie wczytac stylu: " + file.getFileName() + "\nPowod: " + processor.styParser.lastDiagnostic);
                     }
                 }
@@ -819,7 +817,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     bay(panelBounds[4], "STYLE CONTROL  •  INTRO  /  VARIATION  /  FILL  /  ENDING");
     if (keyboardVisible) bay(panelBounds[5], "61-KEY PERFORMANCE KEYBOARD  •  C2 – C7");
 
-    // OLED Display
     const auto disp = panelBounds[2].reduced(16.0f, 34.0f).withY(panelBounds[2].getY() + 34.0f).withHeight(panelBounds[2].getHeight() - 46.0f);
     g.setColour(juce::Colour(0xff06101a)); g.fillRoundedRectangle(disp, 10.0f);
     g.setColour(juce::Colour(0xff1f5a7d)); g.drawRoundedRectangle(disp, 10.0f, 1.4f);
@@ -854,7 +851,6 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
     const float faderY = stripTop + 64.0f;
     const float faderH = juce::jmax(20.0f, stripBottom - pluginH - openBtnH - faderY - 12.0f);
 
-    // 0..127 scale ticks and labels beside every volume slider
     g.setFont(juce::Font(juce::FontOptions(7.2f).withStyle("Bold")));
     for (int i = 0; i < 16; ++i) {
         const float tx = mr.getX() + 12.0f + i * (cw + 6.0f);
@@ -872,7 +868,6 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
         }
     }
 
-    // LED meters
     const float colStep = (mr.getWidth() - 24.0f) / 16.0f;
     const float meterTop = mr.getY() + 96.0f;
     const float meterBottom = mr.getBottom() - 54.0f;
@@ -888,13 +883,12 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
         const float segH = (h - (segs - 1) * 1.8f) / segs;
         for (int s = 0; s < segs; ++s) {
             const float sy = meterTop + h - segH - s * (segH + 1.8f);
-            const auto col = s >= 15 ? juce::Colour(0xffef4444) : (s >= 12 ? juce::Colour(0xfff59e0b) : juce::Colour(0xff10b981));
+            const auto col = s >= 15 ? ju::Colour(0xffef4444) : (s >= 12 ? juce::Colour(0xfff59e0b) : juce::Colour(0xff10b981));
             g.setColour(s < lit ? col : juce::Colour(0xff1e2733));
             g.fillRect(x, sy, 4.5f, segH);
         }
     }
 
-    // Live MIDI 0..127 digital popup when dragging volume slider
     if (activeVolPopupTrack >= 0) {
         const auto mrScreen = panelBounds[1];
         const float vx = juce::jlimit(mrScreen.getX() + 26.0f, mrScreen.getRight() - 26.0f,
@@ -920,12 +914,10 @@ void TyrosArrangerEditor::resized() {
                                     juce::jmax(1, juce::roundToInt(pw * scale)), juce::jmax(1, juce::roundToInt(ph * scale)));
     };
 
-    // Top pills
     keyboardToggleBtn.setBounds(toScreen(1170, 26, 136, 30));
     dawSyncBtn.setBounds(toScreen(1316, 26, 118, 30));
     autoFillBtn.setBounds(toScreen(1444, 26, 118, 30));
 
-    // Bay 0: Master / Performance
     const auto b0 = panelBounds[0];
     scanPluginsBtn.setBounds(toScreen(b0.getX() + 16, b0.getY() + 40, 122, 32));
     vstOptionsBtn.setBounds(toScreen(b0.getX() + 148, b0.getY() + 40, 120, 32));
@@ -934,24 +926,20 @@ void TyrosArrangerEditor::resized() {
     recordArmBtn.setBounds(toScreen(b0.getX() + 130, b0.getY() + 104, 82, 32));
     exportMidiBtn.setBounds(toScreen(b0.getX() + 220, b0.getY() + 104, 48, 32));
 
-    // Bay 2: Select Style button on OLED
     const auto b2 = panelBounds[2];
     loadStyBtn.setBounds(toScreen(b2.getRight() - 184, b2.getY() + 94, 154, 30));
 
-    // Bay 3: Transport / Tempo
     const auto b3 = panelBounds[3];
     tempoLabel.setBounds(toScreen(b3.getX() + 24, b3.getY() + 158, 82, 16));
     tempoSlider.setBounds(toScreen(b3.getX() + 24, b3.getY() + 56, 86, 104));
     startStopBtn.setBounds(toScreen(b3.getX() + 126, b3.getY() + 54, 140, 56));
     startModeSelector.setBounds(toScreen(b3.getX() + 126, b3.getY() + 122, 140, 34));
 
-    // Bay 4: Sections (Intro 1 .. End 2)
     const auto b4 = panelBounds[4];
     const float sw = (b4.getWidth() - 28.0f - 11.0f * 6.0f) / 12.0f;
     for (int i = 0; i < 12; ++i)
         sectionButtons[i].setBounds(toScreen(b4.getX() + 14.0f + i * (sw + 6.0f), b4.getY() + 28.0f, sw, juce::jmax(20.0f, b4.getHeight() - 34.0f)));
 
-    // Bay 1: 16-track mixer
     const auto mr = panelBounds[1];
     const float cw = (mr.getWidth() - 24.0f - 15.0f * 6.0f) / 16.0f;
     const float stripTop = mr.getY() + 32.0f;
@@ -972,7 +960,6 @@ void TyrosArrangerEditor::resized() {
         pluginOpenButtons[i].setBounds(toScreen(tx + cw * 0.5f - 13.0f, stripBottom - openBtnH, 26.0f, openBtnH));
     }
 
-    // Bay 5: Keyboard
     const auto kf = panelBounds[5];
     const int kx = juce::roundToInt(ox + (kf.getX() + 12.0f) * scale);
     const int ky = juce::roundToInt(oy + (kf.getY() + 48.0f) * scale);
@@ -984,7 +971,7 @@ void TyrosArrangerEditor::resized() {
 
     for (int i = 0; i < 6; ++i) {
         const auto r = panelBounds[static_cast<size_t>(i)];
-        panelMoveGrips[static_cast<size_t>(i)]->setBounds(toScreen(r.getX() + 6, r.getY() + 4, 54, 15));
+        panelMoveGrips[static_cast<size_t>(i)]->setBounds(toScreen(r.getX() + 1.0f, r.getY() + 1.0f, r.getWidth() - 2.0f, 24.0f));
         panelResizeGrips[static_cast<size_t>(i)]->setBounds(toScreen(r.getRight() - 18, r.getBottom() - 18, 16, 16));
         if (i != 5 || keyboardVisible) {
             panelMoveGrips[static_cast<size_t>(i)]->toFront(false);
