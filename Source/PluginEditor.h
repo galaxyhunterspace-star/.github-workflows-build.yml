@@ -155,6 +155,7 @@ public:
 
     void paint(juce::Graphics&) override;
     void paintOverChildren(juce::Graphics&) override;
+    void mouseDown(const juce::MouseEvent& e) override;
     void resized() override;
     bool keyPressed(const juce::KeyPress& key, juce::Component*) override;
     bool keyStateChanged(bool isKeyDown, juce::Component*) override;

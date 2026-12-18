@@ -1126,7 +1126,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         const float meterNorm = juce::jlimit(0.0f, 1.0f, vol * (0.45f + amp * 2.5f));
         const float fillH = r.getHeight() * meterNorm;
         juce::ColourGradient meterGrad(juce::Colour(0xffef4444), r.getX(), r.getY(), juce::Colour(0xff22c55e), r.getX(), r.getBottom(), false);
-        meterGrad.addColorStop(0.35, juce::Colour(0xffeab308));
+        meterGrad.clearColours();
+        meterGrad.addColour(0.0, juce::Colour(0xffef4444));
+        meterGrad.addColour(0.35, juce::Colour(0xffeab308));
+        meterGrad.addColour(1.0, juce::Colour(0xff22c55e));
         g.setGradientFill(meterGrad);
         g.fillRoundedRectangle(r.getX() + 6.0f, r.getBottom() - fillH, r.getWidth() - 12.0f, fillH, 2.0f);
 

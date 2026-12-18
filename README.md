@@ -68,3 +68,7 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 
 ## Zmiany w v0.4.22
 - Poprawiono literały łańcuchowe w `tileLabels` (`Source/PluginEditor.cpp`), zastępując surowe znaki nowej linii sekwencjami `\n` (naprawa błędu MSVC `C2001`).
+
+## Zmiany w v0.4.23
+- Zamieniono nieistniejące `juce::ColourGradient::addColorStop` na `clearColours()` + `addColour()` w `Source/PluginEditor.cpp` (naprawa błędu MSVC `C2039`).
+- Dodano deklarację `mouseDown(const juce::MouseEvent& e) override` w `TyrosArrangerEditor` (`Source/PluginEditor.h`, naprawa błędu MSVC `C2509`).
