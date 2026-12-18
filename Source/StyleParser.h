@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 
 enum class StyleVendor { Auto = 0, Yamaha, Korg, Roland, Ketron, SMF };
 
@@ -30,6 +31,7 @@ struct StyleEvent {
 
 struct StyleSectionData {
     int lengthBars = 1;
+    bool present = false; // true when the source style explicitly contains this section marker
     std::vector<StyleEvent> events;
 };
 
@@ -44,7 +46,7 @@ public:
 
     bool hasSection(SectionType section) const {
         const auto index = static_cast<size_t>(section);
-        return index < sections.size() && !sections[index].events.empty();
+        return index < sections.size() && (sections[index].present || !sections[index].events.empty());
     }
 
     bool loadFromFile(const juce::File& file, StyleVendor preferred = StyleVendor::Auto) {
@@ -76,7 +78,7 @@ private:
     struct SectionMarker { double tick = 0.0; SectionType section = SectionType::MainA; };
 
     void clear() {
-        for (auto& s : sections) { s.events.clear(); s.lengthBars = 1; }
+        for (auto& s : sections) { s.events.clear(); s.lengthBars = 1; s.present = false; }
         tempoBPM = 120.0; timeSigNum = 4; timeSigDen = 4;
         lastDiagnostic.clear();
     }
@@ -93,19 +95,57 @@ private:
         return StyleVendor::SMF;
     }
 
+    static uint32_t readBE32(const uint8_t* p) noexcept {
+        return (static_cast<uint32_t>(p[0]) << 24)
+             | (static_cast<uint32_t>(p[1]) << 16)
+             | (static_cast<uint32_t>(p[2]) << 8)
+             |  static_cast<uint32_t>(p[3]);
+    }
+
+    // Yamaha SFF files are Standard MIDI File data followed by proprietary
+    // chunks (CASM, OTSc, FNRc, MDB, MH...). Some MIDI readers reject the
+    // trailing Yamaha chunks. Build a clean SMF containing only MThd/MTrk.
+    static bool readCleanSmfAt(const uint8_t* bytes, size_t size, size_t start, juce::MidiFile& result) {
+        if (start + 14 > size || std::memcmp(bytes + start, "MThd", 4) != 0) return false;
+        const uint32_t headerLength = readBE32(bytes + start + 4);
+        if (headerLength < 6 || headerLength > 1024 || start + 8u + headerLength > size) return false;
+        const uint16_t trackCount = static_cast<uint16_t>((bytes[start + 10] << 8) | bytes[start + 11]);
+        if (trackCount == 0 || trackCount > 64) return false;
+
+        juce::MemoryBlock clean;
+        clean.append(bytes + start, 8u + headerLength);
+        size_t pos = start + 8u + headerLength;
+        unsigned int tracksRead = 0;
+        while (pos + 8 <= size && tracksRead < trackCount) {
+            const uint32_t chunkLength = readBE32(bytes + pos + 4);
+            if (chunkLength > size - pos - 8) return false;
+            if (std::memcmp(bytes + pos, "MTrk", 4) == 0) {
+                clean.append(bytes + pos, 8u + chunkLength);
+                ++tracksRead;
+            }
+            pos += 8u + chunkLength;
+        }
+        if (tracksRead != trackCount) return false;
+        juce::MemoryInputStream stream(clean.getData(), clean.getSize(), false);
+        juce::MidiFile candidate;
+        if (!candidate.readFrom(stream) || candidate.getNumTracks() == 0 || candidate.getTimeFormat() <= 0)
+            return false;
+        result = candidate;
+        return true;
+    }
+
     static bool readEmbeddedMidi(const juce::MemoryBlock& raw, juce::MidiFile& result) {
-        juce::MemoryInputStream direct(raw.getData(), raw.getSize(), false);
-        if (result.readFrom(direct)) return true;
         const auto* bytes = static_cast<const uint8_t*>(raw.getData());
         const size_t size = raw.getSize();
-        for (size_t i = 0; i + 14 < size; ++i) {
-            if (bytes[i] == 'M' && bytes[i + 1] == 'T' && bytes[i + 2] == 'h' && bytes[i + 3] == 'd') {
-                juce::MemoryInputStream embedded(bytes + i, size - i, false);
-                juce::MidiFile candidate;
-                if (candidate.readFrom(embedded)) { result = candidate; return true; }
-            }
+        // Prefer a sanitized SMF parse, which deliberately ignores Yamaha's
+        // non-MIDI chunks after the declared MIDI track(s).
+        for (size_t i = 0; i + 14 <= size; ++i) {
+            if (bytes[i] == 'M' && bytes[i + 1] == 'T' && bytes[i + 2] == 'h' && bytes[i + 3] == 'd')
+                if (readCleanSmfAt(bytes, size, i, result)) return true;
         }
-        return false;
+        // Plain SMF fallback for unusual but valid files.
+        juce::MemoryInputStream direct(raw.getData(), raw.getSize(), false);
+        return result.readFrom(direct) && result.getNumTracks() > 0 && result.getTimeFormat() > 0;
     }
 
     static juce::String compactLabel(juce::String label) {
@@ -119,11 +159,11 @@ private:
         if (s == "SFF1" || s == "SFF2" || s == "SINT" || s == "ENDSEC" || s.isEmpty()) return false;
         if (s == "INTROA" || s == "INTRO1" || s == "INTROI") { out = SectionType::Intro1; return true; }
         if (s == "INTROB" || s == "INTRO2" || s == "INTROII") { out = SectionType::Intro2; return true; }
-        if (s == "INTRO C" || s == "INTROC" || s == "INTRO3" || s == "INTROIII") { out = SectionType::Intro3; return true; }
-        if (s == "MAINA" || s == "VAR1" || s == "VARIATIONA") { out = SectionType::MainA; return true; }
-        if (s == "MAINB" || s == "VAR2" || s == "VARIATIONB") { out = SectionType::MainB; return true; }
-        if (s == "MAINC" || s == "VAR3" || s == "VARIATIONC") { out = SectionType::MainC; return true; }
-        if (s == "MAIND" || s == "VAR4" || s == "VARIATIOND") { out = SectionType::MainD; return true; }
+        if (s == "INTROC" || s == "INTRO3" || s == "INTROIII") { out = SectionType::Intro3; return true; }
+        if (s == "MAINA" || s == "MAIN1" || s == "VAR1" || s == "VARIATIONA" || s == "VARIATION1") { out = SectionType::MainA; return true; }
+        if (s == "MAINB" || s == "MAIN2" || s == "VAR2" || s == "VARIATIONB" || s == "VARIATION2") { out = SectionType::MainB; return true; }
+        if (s == "MAINC" || s == "MAIN3" || s == "VAR3" || s == "VARIATIONC" || s == "VARIATION3") { out = SectionType::MainC; return true; }
+        if (s == "MAIND" || s == "MAIN4" || s == "VAR4" || s == "VARIATIOND" || s == "VARIATION4") { out = SectionType::MainD; return true; }
         if (s == "BREAK" || s == "FILLINBA" || s == "FILLBA") { out = SectionType::Break; return true; }
         if (s == "FILLINAA" || s == "FILLAA" || s == "FILLA" || s == "FILL1") { out = SectionType::FillA; return true; }
         if (s == "FILLINBB" || s == "FILLBB" || s == "FILLB" || s == "FILL2") { out = SectionType::FillB; return true; }
@@ -140,6 +180,7 @@ private:
         if (ppq <= 0) { lastDiagnostic = "Unsupported MIDI time format (SMPTE instead of PPQ)."; return false; }
 
         std::vector<SectionMarker> markers;
+        juce::StringArray markerLabelsSeen;
         std::vector<int> trackSections(static_cast<size_t>(midiFile.getNumTracks()), -1);
         int noteCount = 0;
 
@@ -156,24 +197,62 @@ private:
                     msg.getTimeSignatureInfo(timeSigNum, timeSigDen);
                 } else if (msg.isTrackNameEvent()) {
                     SectionType section;
-                    if (sectionFromLabel(msg.getTextFromTextMetaEvent(), section))
+                    if (sectionFromLabel(msg.getTextFromTextMetaEvent(), section)) {
                         trackSections[static_cast<size_t>(t)] = static_cast<int>(section);
-                } else if (msg.isTextMetaEvent() && msg.getMetaEventType() == 0x06) {
-                    SectionType section;
-                    if (sectionFromLabel(msg.getTextFromTextMetaEvent(), section))
-                        markers.push_back({ msg.getTimeStamp(), section });
+                        sections[static_cast<size_t>(section)].present = true;
+                    }
+                } else if (msg.isMetaEvent()) {
+                    // Yamaha style section labels are normally MIDI Marker
+                    // meta-events (0x06). Accept Text (0x01), Cue Point (0x07)
+                    // and Track Name (0x03) too: several converters/exporters
+                    // write the same labels using those text-bearing event types.
+                    const int metaType = msg.getMetaEventType();
+                    if (metaType == 0x01 || metaType == 0x03 || metaType == 0x06 || metaType == 0x07) {
+                        const auto label = msg.getTextFromTextMetaEvent().trim();
+                        if (label.isNotEmpty() && !markerLabelsSeen.contains(label)) markerLabelsSeen.add(label);
+                        SectionType section;
+                        if (sectionFromLabel(label, section)) {
+                            markers.push_back({ msg.getTimeStamp(), section });
+                            sections[static_cast<size_t>(section)].present = true;
+                            if (metaType == 0x03)
+                                trackSections[static_cast<size_t>(t)] = static_cast<int>(section);
+                        }
+                    }
                 }
             }
         }
 
         std::stable_sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.tick < b.tick; });
+        // Multiple exporters can duplicate a marker at the same tick. Keep
+        // only the last marker at that position, matching the actual section
+        // boundary and avoiding zero-length phantom sections.
+        if (!markers.empty()) {
+            std::vector<SectionMarker> uniqueMarkers;
+            for (size_t i = 0; i < markers.size();) {
+                size_t j = i + 1;
+                while (j < markers.size() && std::abs(markers[j].tick - markers[i].tick) < 0.0001) ++j;
+                uniqueMarkers.push_back(markers[j - 1]);
+                i = j;
+            }
+            markers.swap(uniqueMarkers);
+        }
         const bool hasMarkers = !markers.empty();
+        const double markerBeatsPerBar = juce::jmax(1.0, static_cast<double>(timeSigNum) * 4.0 / juce::jmax(1, timeSigDen));
+        for (size_t i = 0; i + 1 < markers.size(); ++i) {
+            const double spanTicks = markers[i + 1].tick - markers[i].tick;
+            if (spanTicks <= 0.0) continue;
+            auto& part = sections[static_cast<size_t>(markers[i].section)];
+            const int bars = juce::jlimit(1, 255, static_cast<int>(std::ceil((spanTicks / static_cast<double>(ppq)) / markerBeatsPerBar - 1.0e-9)));
+            part.lengthBars = juce::jmax(part.lengthBars, bars);
+        }
         bool hasTrackSectionNames = false;
         for (const int s : trackSections) if (s >= 0) { hasTrackSectionNames = true; break; }
         const bool isYamahaStyle = (detectedVendor == StyleVendor::Yamaha || ext == ".sty" || ext == ".prs" || ext == ".bcs" || ext == ".sst");
 
         if (!hasMarkers && !hasTrackSectionNames && isYamahaStyle) {
-            lastDiagnostic = "Yamaha style MIDI data was found, but no recognized section markers were found (Main A, Fill In AA, Intro A, Ending A, etc.). Refusing to label the whole style as Main A.";
+            lastDiagnostic = "Yamaha MIDI track loaded, but no recognized section markers were found. Text labels seen: "
+                + (markerLabelsSeen.isEmpty() ? juce::String("<none>") : markerLabelsSeen.joinIntoString(" | "))
+                + ". Expected markers such as Main A, Fill In AA, Intro A, Ending A.";
             return false;
         }
 
@@ -208,6 +287,7 @@ private:
 
                 if (sectionIndex < 0 || sectionIndex >= kStyleSectionCount) continue;
                 auto& section = sections[static_cast<size_t>(sectionIndex)];
+                section.present = true;
                 StyleEvent ev;
                 ev.beatOffset = juce::jmax(0.0, (tick - sectionStartTick) / static_cast<double>(ppq));
                 ev.durationBeats = 0.25;
@@ -234,17 +314,20 @@ private:
         juce::StringArray names;
         for (int i = 0; i < kStyleSectionCount; ++i) {
             auto& sec = sections[static_cast<size_t>(i)];
-            if (sec.events.empty()) continue;
+            if (!sec.present && sec.events.empty()) continue;
             ++detectedSections;
-            const auto maxBeat = std::max_element(sec.events.begin(), sec.events.end(),
-                [](const StyleEvent& a, const StyleEvent& b) { return a.beatOffset < b.beatOffset; })->beatOffset;
-            const int noteBars = juce::jlimit(1, 255, static_cast<int>(std::ceil((maxBeat + 0.001) / beatsPerBar)));
-            sec.lengthBars = juce::jmax(sec.lengthBars, noteBars);
+            if (!sec.events.empty()) {
+                const auto maxBeat = std::max_element(sec.events.begin(), sec.events.end(),
+                    [](const StyleEvent& a, const StyleEvent& b) { return a.beatOffset < b.beatOffset; })->beatOffset;
+                const int noteBars = juce::jlimit(1, 255, static_cast<int>(std::ceil((maxBeat + 0.001) / beatsPerBar)));
+                sec.lengthBars = juce::jmax(sec.lengthBars, noteBars);
+            }
             names.add(sectionDisplayName(static_cast<SectionType>(i)));
         }
 
         lastDiagnostic = "Loaded " + juce::String(noteCount) + " notes in " + juce::String(detectedSections) +
-            " sections: " + names.joinIntoString(", ") + (hasMarkers ? " (MIDI marker events)" : " (track-name sections)");
+            " sections: " + names.joinIntoString(", ") + " (" + juce::String(markers.size()) + " recognized section markers; "
+            + juce::String(markerLabelsSeen.size()) + " text labels inspected)";
         return detectedSections > 0;
     }
 

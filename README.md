@@ -115,3 +115,13 @@ Build status: source-level structural checks completed. A full JUCE build could 
 - Track-name based section detection is retained as a fallback. Generic `.mid` / `.kar` files without style markers are still imported as a single Main A, but Yamaha `.sty` / `.prs` / `.bcs` / `.sst` files without recognized markers now fail with a clear diagnostic instead of being falsely reported as a valid one-section style.
 - Removed the unsafe raw NoteOn-byte fallback for Yamaha styles. It could interpret arbitrary binary data as notes and invent a false Main A section.
 - Corrected timing conversion: section positions now use the MIDI file's PPQ tick resolution directly, rather than multiplying converted seconds by one global tempo.
+
+## Yamaha SFF parser repair (2026-12-18, V7)
+- The Yamaha `.sty` container is now read as its declared SMF portion (`MThd` + the declared `MTrk` chunks), while trailing proprietary chunks such as `CASM`, `OTSc`, `FNRc`, `MDB` and `MH` are excluded from the MIDI reader. This avoids relying on a generic MIDI reader's handling of Yamaha extension chunks.
+- Section labels are collected from MIDI Marker events and also accepted from Text, Cue Point and Track Name meta-events used by some converters.
+- Explicit section markers are retained as section-presence metadata independently of whether that section contains NoteOn events. The screen can therefore show every section actually declared by the style, instead of hiding a marked section because its note list is empty.
+- Duplicate markers at the same tick are collapsed to the last boundary; section lengths are also derived from consecutive section markers.
+- Expanded the recognized Main/Variation aliases and added diagnostics showing the labels inspected and recognized marker count.
+- Reference behavior was checked against the Yamaha SFF documentation and the JZZ Yamaha STY reader, which splits the SMF track at MIDI Marker events and treats each marker label as a separate style part.
+
+Build note: a complete JUCE/MSVC build still needs to be run in the user's GitHub Actions environment. No successful VST3 build is claimed here.
