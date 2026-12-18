@@ -228,18 +228,42 @@ VstPathsOptionsWindow::VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::
 }
 void VstPathsOptionsWindow::closeButtonPressed() { setVisible(false); }
 
-HostedPluginEditorWindow::HostedPluginEditorWindow(juce::AudioPluginInstance& plugin)
-    : DocumentWindow(plugin.getName(), juce::Colours::darkgrey, DocumentWindow::allButtons) {
-    setUsingNativeTitleBar(true); setResizable(true, true);
+HostedPluginEditorWindow::HostedPluginEditorWindow(juce::AudioPluginInstance& plugin, bool startPinned)
+    : DocumentWindow(plugin.getName(), juce::Colour(0xff141a22), DocumentWindow::allButtons) {
+    setUsingNativeTitleBar(false);
+    setResizable(true, true);
     pluginEditor = plugin.createEditorIfNeeded();
     if (pluginEditor != nullptr) {
         setContentNonOwned(pluginEditor, true);
         centreWithSize(juce::jlimit(420, 1600, pluginEditor->getWidth()), juce::jlimit(300, 1200, pluginEditor->getHeight()));
-        setVisible(true); toFront(true);
+        pinButton.setClickingTogglesState(true);
+        pinButton.setColour(juce::TextButton::buttonColourId, juce::Colour(0xff1e293b));
+        pinButton.setColour(juce::TextButton::buttonOnColourId, juce::Colour(0xff0284c7));
+        pinButton.setColour(juce::TextButton::textColourOffId, juce::Colour(0xffcbd5e1));
+        pinButton.setColour(juce::TextButton::textColourOnId, juce::Colours::white);
+        pinButton.onClick = [this]() { setPinned(pinButton.getToggleState()); };
+        addAndMakeVisible(pinButton);
+        setPinned(startPinned);
+        layoutPinButton();
+        setVisible(true);
+        toFront(true);
     }
 }
 HostedPluginEditorWindow::~HostedPluginEditorWindow() { setContentNonOwned(nullptr, false); pluginEditor = nullptr; }
 void HostedPluginEditorWindow::closeButtonPressed() { setVisible(false); }
+void HostedPluginEditorWindow::setPinned(bool pinned) {
+    pinnedState = pinned;
+    pinButton.setToggleState(pinned, juce::dontSendNotification);
+    pinButton.setButtonText(pinned ? "PINNED" : "PIN");
+    setAlwaysOnTop(pinned);
+    if (pinned)
+        toFront(false);
+}
+void HostedPluginEditorWindow::layoutPinButton() {
+    const int titleH = getTitleBarHeight();
+    if (titleH > 0)
+        pinButton.setBounds(getWidth() - titleH * 3 - 86, 4, 76, juce::jmax(18, titleH - 8));
+}
 
 PanelResizeGrip::PanelResizeGrip(std::function<void(float, float)> dragCallback) : callback(std::move(dragCallback)) {
     setMouseCursor(juce::MouseCursor::BottomRightCornerResizeCursor);
@@ -664,10 +688,12 @@ void TyrosArrangerEditor::openPluginEditorForTrack(int trackIndex) {
     auto* plugin = processor.tracks[trackIndex].pluginInstance.get();
     if (plugin == nullptr) return;
     if (pluginEditorWindows[trackIndex] == nullptr)
-        pluginEditorWindows[trackIndex] = std::make_unique<HostedPluginEditorWindow>(*plugin);
+        pluginEditorWindows[trackIndex] = std::make_unique<HostedPluginEditorWindow>(*plugin, true);
     auto& window = pluginEditorWindows[trackIndex];
     if (!window->hasPluginEditor()) { window.reset(); return; }
-    window->setVisible(true); window->toFront(true);
+    window->setPinned(true);
+    window->setVisible(true);
+    window->toFront(true);
 }
 
 void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
@@ -694,7 +720,11 @@ void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
                 pluginSelectButtons[trackIndex].setButtonText("...");
                 juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
                 processor.loadPluginForTrack(trackIndex, desc, [safeThis, trackIndex, desc](bool ok, juce::String) {
-                    if (safeThis != nullptr) safeThis->pluginSelectButtons[trackIndex].setButtonText(ok ? desc.name : "INT");
+                    if (safeThis != nullptr) {
+                        safeThis->pluginSelectButtons[trackIndex].setButtonText(ok ? desc.name : "INT");
+                        if (ok)
+                            safeThis->openPluginEditorForTrack(trackIndex);
+                    }
                 });
             }
         });

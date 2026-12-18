@@ -31,3 +31,13 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 - Poprawione odgrywanie i zapętlanie stylów (`StyleParser.h`, `PluginProcessor.cpp`): zachowanie dokładnej liczby taktów (1-taktowy styl powtarza się takt po takcie, wielotaktowy zapętla się w całości).
 - Pełny fallback stylu dla sekcji, aby przełączanie sekcji nie powodowało ciszy.
 - Obsługa wszystkich trybów startu (`START: BUTTON`, `HOLD TO PLAY`, `PLAY UNTIL STOP`) oraz czysty `NoteOff` przed ponownym wyzwoleniem nuty przy powtórzeniu.
+
+## Zmiany w v0.4.13
+- Naprawiono brak dźwięku z hostowanych pluginów VST3/VST2 podczas odgrywania stylu (`PluginProcessor.cpp`):
+  - Wywoływane jest `enableAllBuses()` oraz `setPlayConfigDetails(0, 2, ...)` przy ładowaniu pluginu i w `prepareToPlay`.
+  - Dopasowywany jest rozmiar bufora `trackBuf` do `getTotalNumOutputChannels()` pluginu.
+  - Dodano duplikowanie komunikatów MIDI na kanał 1 (obok oryginalnego kanału stylu) dla wtyczek ignorujących kanał wejściowy MIDI.
+
+## Zmiany w v0.4.14
+- Automatyczne otwieranie okna instrumentu VST po załadowaniu na track.
+- Przycisk **PIN / PINNED** na pasku okna wtyczki (`HostedPluginEditorWindow`), włączający `setAlwaysOnTop(true)`, aby okno nie znikało po kliknięciu w inne miejsce.

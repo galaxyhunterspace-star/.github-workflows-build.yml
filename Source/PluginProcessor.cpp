@@ -462,6 +462,8 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
         }
         bool ok = false;
         if (instance != nullptr) {
+            instance->enableAllBuses();
+            instance->setPlayConfigDetails(0, 2, currentSampleRate, currentBlockSize);
             instance->prepareToPlay(currentSampleRate, currentBlockSize);
             {
                 const juce::ScopedLock lock(pluginInstanceLock);
@@ -636,8 +638,11 @@ void TyrosArrangerProcessor::prepareToPlay(double sampleRate, int samplesPerBloc
     currentBlockSize = samplesPerBlock > 0 ? samplesPerBlock : 512;
     const juce::ScopedLock lock(pluginInstanceLock);
     for (auto& t : tracks) {
-        if (t.pluginInstance != nullptr)
+        if (t.pluginInstance != nullptr) {
+            t.pluginInstance->enableAllBuses();
+            t.pluginInstance->setPlayConfigDetails(0, 2, currentSampleRate, currentBlockSize);
             t.pluginInstance->prepareToPlay(currentSampleRate, currentBlockSize);
+        }
     }
 }
 
@@ -734,7 +739,8 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     auto noteOffMsg = juce::MidiMessage::noteOff(ev.midiChannel, note);
                     tracks[trk].pendingMidi.addEvent(noteOffMsg, sampleOffset);
 
-                    auto noteOnMsg = juce::MidiMessage::noteOn(ev.midiChannel, note, static_cast<juce::uint8>(ev.velocity));
+                    const auto velByte = static_cast<juce::uint8>(juce::jlimit(1, 127, ev.velocity));
+                    auto noteOnMsg = juce::MidiMessage::noteOn(ev.midiChannel, note, velByte);
                     tracks[trk].pendingMidi.addEvent(noteOnMsg, sampleOffset);
 
                     if (tracks[trk].pluginInstance == nullptr)
@@ -786,11 +792,26 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         {
             const juce::ScopedLock lock(pluginInstanceLock);
             if (tracks[i].pluginInstance != nullptr) {
-                juce::MidiBuffer slotMidi = tracks[i].pendingMidi;
+                juce::MidiBuffer slotMidi;
+                for (const auto metadata : tracks[i].pendingMidi) {
+                    const auto msg = metadata.getMessage();
+                    const int pos = metadata.samplePosition;
+                    slotMidi.addEvent(msg, pos);
+                    if (msg.isNoteOnOrOff() && msg.getChannel() != 1) {
+                        auto ch1Msg = msg;
+                        ch1Msg.setChannel(1);
+                        slotMidi.addEvent(ch1Msg, pos);
+                    }
+                }
                 tracks[i].pendingMidi.clear();
                 if (i == liveIdx)
                     slotMidi.addEvents(midiMessages, 0, numSamples, 0);
-                tracks[i].pluginInstance->processBlock(trackBuf, slotMidi);
+
+                auto* inst = tracks[i].pluginInstance.get();
+                const int totalCh = juce::jmax(inst->getTotalNumOutputChannels(), 2);
+                if (trackBuf.getNumChannels() < totalCh)
+                    trackBuf.setSize(totalCh, numSamples, true, true, false);
+                inst->processBlock(trackBuf, slotMidi);
             } else {
                 tracks[i].pendingMidi.clear();
                 for (auto& v : voices) {

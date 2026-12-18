@@ -73,13 +73,18 @@ private:
 
 class HostedPluginEditorWindow : public juce::DocumentWindow {
 public:
-    explicit HostedPluginEditorWindow(juce::AudioPluginInstance& plugin);
+    explicit HostedPluginEditorWindow(juce::AudioPluginInstance& plugin, bool startPinned = true);
     ~HostedPluginEditorWindow() override;
     void closeButtonPressed() override;
     bool hasPluginEditor() const { return pluginEditor != nullptr; }
+    void setPinned(bool pinned);
+    bool isPinned() const { return pinnedState; }
 
 private:
     juce::AudioProcessorEditor* pluginEditor = nullptr;
+    juce::TextButton pinButton{"PIN"};
+    bool pinnedState = true;
+    void layoutPinButton();
 };
 
 class PanelResizeGrip : public juce::Component {
