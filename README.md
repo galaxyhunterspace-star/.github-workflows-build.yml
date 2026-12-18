@@ -125,3 +125,17 @@ Build status: source-level structural checks completed. A full JUCE build could 
 - Reference behavior was checked against the Yamaha SFF documentation and the JZZ Yamaha STY reader, which splits the SMF track at MIDI Marker events and treats each marker label as a separate style part.
 
 Build note: a complete JUCE/MSVC build still needs to be run in the user's GitHub Actions environment. No successful VST3 build is claimed here.
+
+## Integrated arranger + per-track mixer update (2026-12-19)
+
+- Section metadata is retained even when a marked MIDI section contains no NoteOn events. Marker-only Yamaha styles can now load and display their declared sections.
+- Section duration is derived from consecutive recognized MIDI section markers; the final section uses the end of the declared MIDI track data. Duplicate marker positions are collapsed before section assignment.
+- INTRO sections automatically move to the first available MAIN variation. FILL AA/DD and BREAK (Fill In BA) run as transition sections and return to the selected/available MAIN variation. ENDING A-C stop playback when their section duration completes.
+- FILL requests made while stopped are also queued to return to MAIN after the fill has played once.
+- MIDI note gate durations are taken from matching NoteOff events where available. NoteOff events that fall into a later audio block are scheduled instead of being silently dropped.
+- Per-track mixer transpose is now semitone-based (-24..+24), and each track has independent stereo pan (-100% L to +100% R), volume, MUTE and SOLO.
+- Live keyboard layers and arranger tracks both apply their own track transpose. Drum channel 10 remains untransposed by the arranger transpose stage.
+- Mixer transpose and pan values are saved/restored with the plugin state. Existing `octave` state values remain accepted as a backward-compatible fallback.
+- Existing plugin instances and arranger track routing are retained; changing MAIN does not recreate or reset mixer slots.
+
+Build verification: source-level checks only. A complete JUCE/MSVC build must still be run by GitHub Actions or on a Windows machine with CMake network access to fetch JUCE 8.0.4. No successful compiled build is claimed in this package.

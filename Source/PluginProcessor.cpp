@@ -535,6 +535,7 @@ void TyrosArrangerProcessor::resetSectionSelectionToFirstAvailable() {
         const auto candidate = static_cast<SectionType>(i);
         if (styleParser.hasSection(candidate)) {
             currentSection = candidate;
+            sectionBeat = 0.0;
             pendingSection = candidate;
             sectionChangePending = false;
             playingFillBeforeNext = false;
@@ -542,6 +543,7 @@ void TyrosArrangerProcessor::resetSectionSelectionToFirstAvailable() {
         }
     }
     currentSection = SectionType::MainA;
+    sectionBeat = 0.0;
     pendingSection = SectionType::MainA;
     sectionChangePending = false;
     playingFillBeforeNext = false;
@@ -554,14 +556,47 @@ void TyrosArrangerProcessor::requestSection(SectionType next) {
 
     if (!isPlaying.load()) {
         currentSection = next;
+        sectionBeat = 0.0;
         pendingSection = next;
         sectionChangePending = false;
         playingFillBeforeNext = false;
+        const bool selectedFill = (next == SectionType::FillA || next == SectionType::FillB
+                                   || next == SectionType::FillC || next == SectionType::FillD
+                                   || next == SectionType::Break);
+        if (selectedFill) {
+            SectionType returnMain = SectionType::MainA;
+            for (int i = 0; i < 4; ++i) {
+                const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::MainA) + i);
+                if (styleParser.hasSection(candidate)) { returnMain = candidate; break; }
+            }
+            postFillSection = returnMain;
+            pendingSection = returnMain;
+            playingFillBeforeNext = true;
+            sectionChangePending = true;
+        }
         return;
     }
     const bool isMainVariation = (next == SectionType::MainA || next == SectionType::MainB
                                   || next == SectionType::MainC || next == SectionType::MainD);
-    if (autoFillIn.load() && isMainVariation && next != currentSection) {
+    const bool isFillOrBreak = (next == SectionType::FillA || next == SectionType::FillB
+                                || next == SectionType::FillC || next == SectionType::FillD
+                                || next == SectionType::Break);
+    if (isFillOrBreak) {
+        SectionType returnMain = currentSection;
+        const bool currentIsMain = (returnMain == SectionType::MainA || returnMain == SectionType::MainB
+                                     || returnMain == SectionType::MainC || returnMain == SectionType::MainD);
+        if (!currentIsMain) {
+            returnMain = SectionType::MainA;
+            for (int i = 0; i < 4; ++i) {
+                const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::MainA) + i);
+                if (styleParser.hasSection(candidate)) { returnMain = candidate; break; }
+            }
+        }
+        postFillSection = returnMain;
+        pendingSection = next;
+        playingFillBeforeNext = true;
+        sectionChangePending = true;
+    } else if (autoFillIn.load() && isMainVariation && next != currentSection) {
         SectionType availableFill = SectionType::FillA;
         bool foundFill = false;
         for (int i = 0; i < 4; ++i) {
@@ -592,17 +627,24 @@ void TyrosArrangerProcessor::setPlaying(bool play) {
     const bool wasPlaying = isPlaying.exchange(play);
     if (play && !wasPlaying) {
         currentBeat = 0.0;
+        sectionBeat = 0.0;
         clockTickCounter = 0;
     } else if (!play) {
         currentBeat = 0.0;
+        sectionBeat = 0.0;
         clockTickCounter = 0;
         for (auto& v : voices) {
             v.active = false;
             v.env = 0.0f;
         }
+        scheduledNoteOffs.clear();
         for (auto& t : tracks) {
             t.outputLevel.store(0.0f);
             t.pendingMidi.clear();
+            // Release any sustained notes in hosted instruments on both manual
+            // STOP and automatic ENDING completion.
+            for (int channel = 1; channel <= 16; ++channel)
+                t.pendingMidi.addEvent(juce::MidiMessage::allNotesOff(channel), 0);
         }
     }
 }
@@ -680,7 +722,7 @@ void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, i
 
 int TyrosArrangerProcessor::transposeNoteSTT(int note, int channel) const {
     if (channel == 10) return note; // Drums stay un-transposed
-    const int idx = juce::jlimit(0, 18, channel - 1);
+    const int idx = 8 + (juce::jlimit(0, 15, channel - 1) % 8);
     int chordShift = 0;
     {
         const juce::ScopedLock lock(stateLock);
@@ -689,7 +731,8 @@ int TyrosArrangerProcessor::transposeNoteSTT(int note, int channel) const {
             if (chordShift > 6) chordShift -= 12;
         }
     }
-    return juce::jlimit(0, 127, note + chordShift + masterTranspose.load() + tracks[idx].octaveTranspose.load());
+    return juce::jlimit(0, 127, note + chordShift + masterTranspose.load()
+                        + juce::jlimit(-24, 24, tracks[idx].octaveTranspose.load()));
 }
 
 void TyrosArrangerProcessor::advanceSectionAtBarBoundary() {
@@ -730,6 +773,18 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     juce::ScopedNoDenormals noDenormals;
     const int numSamples = buffer.getNumSamples();
     buffer.clear();
+
+    for (auto it = scheduledNoteOffs.begin(); it != scheduledNoteOffs.end();) {
+        if (it->samplesRemaining < numSamples) {
+            if (it->track >= 0 && it->track < static_cast<int>(tracks.size()))
+                tracks[static_cast<size_t>(it->track)].pendingMidi.addEvent(
+                    juce::MidiMessage::noteOff(it->channel, it->note), juce::jmax(0, it->samplesRemaining));
+            it = scheduledNoteOffs.erase(it);
+        } else {
+            it->samplesRemaining -= numSamples;
+            ++it;
+        }
+    }
 
     {
         const juce::ScopedLock lock(virtualMidiLock);
@@ -788,65 +843,75 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 
     if (isPlaying.load()) {
         const double beatsPerBar = juce::jmax(1.0, static_cast<double>(styleParser.timeSigNum) * 4.0 / juce::jmax(1, styleParser.timeSigDen));
-        const double prevBeat = currentBeat;
         const double deltaBeats = juce::jmax(0.0, beatsPerSample * numSamples);
         currentBeat += deltaBeats;
+        double remaining = deltaBeats;
+        double blockOffsetBeats = 0.0;
 
-        const int prevBar = static_cast<int>(std::floor(prevBeat / beatsPerBar));
-        const int currBar = static_cast<int>(std::floor(currentBeat / beatsPerBar));
-        if (currBar > prevBar)
-            advanceSectionAtBarBoundary();
+        // Advance against the actual length of the active section, not a global
+        // bar counter. This keeps INTRO/FILL/ENDING transitions aligned to the
+        // section markers and permits a transition even when a section is empty.
+        while (remaining > 1.0e-9 && isPlaying.load()) {
+            const auto sectionIndex = static_cast<size_t>(currentSection);
+            const auto& sec = styleParser.sections[sectionIndex];
+            const double loopBeats = static_cast<double>(juce::jmax(1, sec.lengthBars)) * beatsPerBar;
+            const double inSection = juce::jlimit(0.0, loopBeats, sectionBeat);
+            const double step = juce::jmin(remaining, juce::jmax(1.0e-9, loopBeats - inSection));
+            const double sliceEnd = inSection + step;
 
-        const auto& sec = styleParser.sections[static_cast<size_t>(currentSection)];
-        const int effectiveBars = juce::jmax(1, sec.lengthBars);
-        const double loopBeats = static_cast<double>(effectiveBars * beatsPerBar);
-
-        auto dispatchSlice = [&](double sliceStart, double sliceEnd, double sliceOffsetBeats) {
-            if (sliceEnd <= sliceStart) return;
             for (const auto& ev : sec.events) {
                 const double evBeat = std::fmod(ev.beatOffset, loopBeats);
-                const double normEv = evBeat < 0.0 ? (evBeat + loopBeats) : evBeat;
-                if (normEv >= sliceStart && normEv < sliceEnd) {
-                    const int trk = 8 + (juce::jlimit(0, 15, ev.trackIndex) % 8);
-                    const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
-                    const double offsetBeats = sliceOffsetBeats + (normEv - sliceStart);
-                    const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
-                        static_cast<int>(offsetBeats / juce::jmax(1e-9, beatsPerSample)));
+                const double normEv = evBeat < 0.0 ? evBeat + loopBeats : evBeat;
+                if (normEv < inSection || normEv >= sliceEnd) continue;
 
-                    // Send NoteOff before re-triggering same note on 1-bar or multi-bar repeats
-                    // Retrigger cleanly and give internal voices the same note lifecycle as hosted instruments.
-                    auto noteOffMsg = juce::MidiMessage::noteOff(ev.midiChannel, note);
-                    tracks[trk].pendingMidi.addEvent(noteOffMsg, sampleOffset);
-                    const auto velByte = static_cast<juce::uint8>(juce::jlimit(1, 127, ev.velocity));
-                    auto noteOnMsg = juce::MidiMessage::noteOn(ev.midiChannel, note, velByte);
-                    tracks[trk].pendingMidi.addEvent(noteOnMsg, sampleOffset);
-                    if (tracks[trk].pluginInstance == nullptr) {
-                        triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, false);
-                        triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, true);
-                    }
-                    const double offBeat = normEv + juce::jmax(0.05, ev.durationBeats);
-                    const double offNorm = std::fmod(offBeat, loopBeats);
-                    if (offNorm >= sliceStart && offNorm < sliceEnd) {
-                        const int offOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
-                            static_cast<int>((sliceOffsetBeats + offNorm - sliceStart) / juce::jmax(1e-9, beatsPerSample)));
-                        tracks[trk].pendingMidi.addEvent(juce::MidiMessage::noteOff(ev.midiChannel, note), offOffset);
+                const int trk = 8 + (juce::jlimit(0, 15, ev.trackIndex) % 8);
+                const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel);
+                const double offsetBeats = blockOffsetBeats + (normEv - inSection);
+                const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
+                    static_cast<int>(offsetBeats / juce::jmax(1.0e-9, beatsPerSample)));
+
+                tracks[trk].pendingMidi.addEvent(juce::MidiMessage::noteOff(ev.midiChannel, note), sampleOffset);
+                tracks[trk].pendingMidi.addEvent(juce::MidiMessage::noteOn(ev.midiChannel, note,
+                    static_cast<juce::uint8>(juce::jlimit(1, 127, ev.velocity))), sampleOffset);
+                if (tracks[trk].pluginInstance == nullptr) {
+                    triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, false);
+                    triggerInternalVoice(trk, ev.midiChannel, note, ev.velocity / 127.0f, true);
+                }
+
+                const double gateBeats = juce::jmax(0.05, ev.durationBeats);
+                const int gateSamples = juce::jmax(1, static_cast<int>(std::llround(gateBeats / juce::jmax(1.0e-9, beatsPerSample))));
+                const int offOffset = sampleOffset + gateSamples;
+                if (offOffset < numSamples)
+                    tracks[trk].pendingMidi.addEvent(juce::MidiMessage::noteOff(ev.midiChannel, note), offOffset);
+                else
+                    scheduledNoteOffs.push_back({ trk, ev.midiChannel, note, offOffset - numSamples });
+            }
+
+            sectionBeat += step;
+            remaining -= step;
+            blockOffsetBeats += step;
+            if (sectionBeat >= loopBeats - 1.0e-8) {
+                sectionBeat = 0.0;
+                const auto completed = currentSection;
+                advanceSectionAtBarBoundary();
+                if (currentSection == completed && !sectionChangePending) {
+                    const bool isIntro = completed == SectionType::Intro1 || completed == SectionType::Intro2 || completed == SectionType::Intro3;
+                    const bool isEnding = completed == SectionType::Outro1 || completed == SectionType::Outro2 || completed == SectionType::Outro3;
+                    if (isIntro) {
+                        SectionType firstMain = SectionType::MainA;
+                        bool foundMain = false;
+                        for (int mainOffset = 0; mainOffset < 4; ++mainOffset) {
+                            const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::MainA) + mainOffset);
+                            if (styleParser.hasSection(candidate)) { firstMain = candidate; foundMain = true; break; }
+                        }
+                        if (foundMain) currentSection = firstMain;
+                        else setPlaying(false);
+                    } else if (isEnding) {
+                        setPlaying(false);
+                        break;
                     }
                 }
             }
-        };
-
-        double pos = prevBeat;
-        double remaining = deltaBeats;
-        double accOffset = 0.0;
-        while (remaining > 0.0) {
-            const double modPos = std::fmod(pos, loopBeats);
-            const double curInLoop = modPos < 0.0 ? (modPos + loopBeats) : modPos;
-            const double toWrap = loopBeats - curInLoop;
-            const double step = juce::jmin(remaining, toWrap);
-            dispatchSlice(curInLoop, curInLoop + step, accOffset);
-            pos += step;
-            remaining -= step;
-            accOffset += step;
         }
     }
 
@@ -879,6 +944,9 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             if (soloLayerEnabled[static_cast<size_t>(z)].load()) {
                 auto m = msg;
                 m.setChannel(juce::jlimit(1, 16, zoneTrack[z] + 1));
+                if (m.isNoteOnOrOff())
+                    m.setNoteNumber(juce::jlimit(0, 127, m.getNoteNumber() + masterTranspose.load()
+                        + juce::jlimit(-24, 24, tracks[zoneTrack[z]].octaveTranspose.load())));
                 zoneMidi[z].addEvent(m, pos);
             }
         } else {
@@ -920,6 +988,9 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         trackBuf.clear();
         const bool audible = (!tracks[i].muted.load()) && (!anySolo || tracks[i].solo.load());
         const float vol = tracks[i].volume.load() * masterVolume.load();
+        const float pan = juce::jlimit(-1.0f, 1.0f, tracks[i].pan.load());
+        const float leftGain = pan > 0.0f ? 1.0f - pan : 1.0f;
+        const float rightGain = pan < 0.0f ? 1.0f + pan : 1.0f;
 
         {
             const juce::ScopedLock lock(pluginInstanceLock);
@@ -983,7 +1054,8 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             const float* src = trackBuf.getReadPointer(ch);
             float* dst = buffer.getWritePointer(ch);
             for (int s = 0; s < numSamples; ++s) {
-                const float outSample = audible ? (src[s] * vol) : 0.0f;
+                const float channelPan = (ch == 0 ? leftGain : rightGain);
+                const float outSample = audible ? (src[s] * vol * channelPan) : 0.0f;
                 dst[s] += outSample;
                 peak = juce::jmax(peak, std::abs(outSample));
             }
@@ -1023,6 +1095,8 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
         t->setAttribute("solo", tracks[i].solo.load() ? 1 : 0);
         t->setAttribute("volume", tracks[i].volume.load());
         t->setAttribute("octave", tracks[i].octaveTranspose.load());
+        t->setAttribute("transposeSemitones", tracks[i].octaveTranspose.load());
+        t->setAttribute("pan", tracks[i].pan.load());
         t->setAttribute("pluginName", tracks[i].hostedPluginName);
     }
     copyXmlToBinary(state, destData);
@@ -1058,10 +1132,12 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     for (auto* t : state->getChildIterator()) {
         if (!t->hasTagName("Track")) continue;
         const int idx = t->getIntAttribute("index", -1);
-        if (idx < 0 || idx >= 16) continue;
+        if (idx < 0 || idx >= 19) continue;
         tracks[idx].muted.store(t->getIntAttribute("muted", 0) != 0);
         tracks[idx].solo.store(t->getIntAttribute("solo", 0) != 0);
         tracks[idx].volume.store(static_cast<float>(t->getDoubleAttribute("volume", 0.75)));
-        tracks[idx].octaveTranspose.store(t->getIntAttribute("octave", 0));
+        tracks[idx].octaveTranspose.store(juce::jlimit(-24, 24,
+            t->getIntAttribute("transposeSemitones", t->getIntAttribute("octave", 0))));
+        tracks[idx].pan.store(static_cast<float>(juce::jlimit(-1.0, 1.0, t->getDoubleAttribute("pan", 0.0))));
     }
 }

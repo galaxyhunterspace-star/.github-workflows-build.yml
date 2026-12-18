@@ -211,7 +211,9 @@ private:
     std::array<float, 19> meterPeakHold{};
     std::array<juce::ToggleButton, 19> muteButtons;
     std::array<juce::Slider, 19> volSliders;
-    std::array<juce::ComboBox, 19> octaveTransposeSelectors;
+    std::array<juce::ComboBox, 19> octaveTransposeSelectors; // legacy hidden control
+    std::array<juce::Slider, 19> transposeSliders;
+    std::array<juce::Slider, 19> panSliders;
     std::array<juce::TextButton, 19> pluginSelectButtons;
     std::array<juce::DrawableButton, 19> pluginOpenButtons;
 

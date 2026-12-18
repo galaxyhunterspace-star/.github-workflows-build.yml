@@ -14,7 +14,8 @@ struct HostedTrackSlot {
     std::atomic<bool> muted{false};
     std::atomic<bool> solo{false};
     std::atomic<float> volume{0.8f};
-    std::atomic<int> octaveTranspose{0};
+    std::atomic<int> octaveTranspose{0}; // semitone transpose, range -24..+24
+    std::atomic<float> pan{0.0f}; // -1.0 = left, +1.0 = right
     std::atomic<float> outputLevel{0.0f};
     juce::String hostedPluginName{"INT"};
     std::unique_ptr<juce::AudioPluginInstance> pluginInstance;
@@ -126,6 +127,7 @@ private:
     double currentSampleRate = 44100.0;
     int currentBlockSize = 512;
     double currentBeat = 0.0;
+    double sectionBeat = 0.0;
     double recordingTimeSeconds = 0.0;
     int clockTickCounter = 0;
 
@@ -148,6 +150,8 @@ private:
         float env = 0.0f;
     };
     std::array<SynthVoice, 32> voices;
+    struct ScheduledNoteOff { int track = 0; int channel = 1; int note = 60; int samplesRemaining = 0; };
+    std::vector<ScheduledNoteOff> scheduledNoteOffs;
 
     static juce::File getScanConfigFile();
     static juce::File getKnownPluginsFile();
