@@ -218,6 +218,38 @@ private:
     int activeVolPopupValue = 0;
     double lastVolDragMs = 0.0;
 
+    int activeScreenTab = 0; // 0=Style, 1=Fill, 2=Intro, 3=Ending, 4=Break, 5=Effects, 6=Settings
+    int activeModeTab = 1;   // 0=Song, 1=Style, 2=Mixer
+    int selectedPartSlot = 0;
+    int selectedVariationSlot = 0;
+    std::array<float, 6> macroKnobs{{ 0.80f, 0.50f, 0.50f, 0.55f, 0.50f, 0.45f }};
+    std::array<float, 5> synthKnobs{{ 0.85f, 0.35f, 0.15f, 0.45f, 0.55f }};
+    std::array<float, 5> fxKnobs{{ 0.30f, 0.20f, 0.25f, 0.40f, 0.0f }};
+    std::array<bool, 10> perfToggles{{ false, false, false, false, false, true, false, true, false, false }};
+    std::array<juce::Rectangle<float>, 12> partTiles{};
+    std::array<juce::Rectangle<float>, 7> screenTabs{};
+    std::array<juce::Rectangle<float>, 6> mixerSliders{};
+    std::array<juce::Rectangle<float>, 3> modeRects{};
+    std::array<juce::Rectangle<float>, 4> leftMenuRects{};
+    juce::Rectangle<float> tempoMinusRect{};
+    juce::Rectangle<float> tempoPlusRect{};
+    juce::Rectangle<float> breakBtnRect{};
+    juce::Rectangle<float> syncStartRect{};
+    juce::Rectangle<float> fadeRect{};
+    juce::Rectangle<float> resetRect{};
+    juce::Rectangle<float> tapTempoRect{};
+    juce::Rectangle<float> transportPrevRect{};
+    juce::Rectangle<float> transportNextRect{};
+    juce::Rectangle<float> transportPlayRect{};
+    juce::Rectangle<float> transportStopRect{};
+    juce::Rectangle<float> transportRecRect{};
+    std::array<juce::Rectangle<float>, 10> perfToggleRects{};
+    int draggingKnobGroup = -1; // 0=macro, 1=synth, 2=fx
+    int draggingKnobIdx = -1;
+    float dragKnobStartY = 0.0f;
+    float dragKnobStartVal = 0.0f;
+    int draggingMixerIdx = -1;
+
     std::set<int> pressedKeys;
     std::unique_ptr<juce::FileChooser> fileChooser;
     std::unique_ptr<VstPathsOptionsWindow> optionsWindow;
