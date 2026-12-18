@@ -65,3 +65,6 @@ Projekt JUCE 8 (CMake) dla wtyczki arrangera z hostingiem instrumentów VST3 (or
 - Lewa ręka (`< splitPoint`) odgrywa wyłącznie akordy/aranżacje stylu i nie jest kierowana do śladów solowych.
 - Trzy strefy solowe mają wyraźne przypisanie do śladów **T1–T8** (`soloZoneTrack[0..2]`), wraz z nazwą załadowanego instrumentu.
 - Interfejs automatycznie dopasowuje wysokość wirtualną po aktywacji klawiatury, dzięki czemu suwaki i przyciski T1–T8 pozostają w pełni widoczne.
+
+## Zmiany w v0.4.22
+- Poprawiono literały łańcuchowe w `tileLabels` (`Source/PluginEditor.cpp`), zastępując surowe znaki nowej linii sekwencjami `\n` (naprawa błędu MSVC `C2001`).

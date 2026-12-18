@@ -1072,21 +1072,9 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // 3x4 Part & Variation tiles
     static const char* tileLabels[12] = {
-        "Part 1
-Swing", "Part 2
-Funk", "Part 3
-Latin", "Part 4
-Ballad",
-        "Variation 1
-Jazz", "Variation 2
-Blues", "Variation 3
-Soul", "Variation 4
-Bossa",
-        "Variation 5
-Tango", "Variation 6
-Cha Cha", "Variation 7
-Samba", "Variation 8
-March"
+        "Part 1\nSwing", "Part 2\nFunk", "Part 3\nLatin", "Part 4\nBallad",
+        "Variation 1\nJazz", "Variation 2\nBlues", "Variation 3\nSoul", "Variation 4\nBossa",
+        "Variation 5\nTango", "Variation 6\nCha Cha", "Variation 7\nSamba", "Variation 8\nMarch"
     };
     for (int i = 0; i < 12; ++i) {
         const auto r = partTiles[static_cast<size_t>(i)];
