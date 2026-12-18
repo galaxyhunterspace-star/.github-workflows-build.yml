@@ -14,7 +14,6 @@ struct HostedTrackSlot {
     std::atomic<bool> muted{false};
     std::atomic<bool> solo{false};
     std::atomic<float> volume{0.8f};
-    // Per-part octave transpose: -12, 0, or +12 semitones.
     std::atomic<int> octaveTranspose{0};
     std::atomic<float> outputLevel{0.0f};
     juce::String hostedPluginName{"INT"};
@@ -88,8 +87,6 @@ public:
     std::atomic<int> liveInputTrack{0};
     std::atomic<bool> autoFillIn{true};
     std::atomic<bool> dawSync{false};
-    // 0 = START button only, 1 = hold left-hand keys to play,
-    // 2 = latch playback until STOP is pressed.
     std::atomic<int> arrangerStartMode{0};
     std::atomic<int> masterTranspose{0};
     std::atomic<float> masterVolume{0.9f};
