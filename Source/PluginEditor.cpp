@@ -465,8 +465,7 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
                     } else {
                         processor.loadedStyleName = "Blad odczytu stylu";
                         juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Blad importu stylu (.sty)",
-                            "Nie udalo sie wczytac stylu: " + file.getFileName() + "
-Powod: " + processor.styParser.lastDiagnostic);
+                            "Nie udalo sie wczytac stylu: " + file.getFileName() + "\nPowod: " + processor.styParser.lastDiagnostic);
                     }
                 }
             });
