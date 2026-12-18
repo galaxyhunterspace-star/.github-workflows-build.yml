@@ -582,13 +582,13 @@ setResizable(true, true);
     static const char* liveNames[16] = {"T1","T2","T3","T4","T5","T6","T7","T8","RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"};
     static const char* tNames[8] = { "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8" };
     for (int z = 0; z < 3; ++z) {
-        for (int t = 0; t < 3; ++t)
+        for (int t = 0; t < 8; ++t)
             soloZoneSelectors[static_cast<size_t>(z)].addItem(tNames[t], t + 1);
-        const int cur = juce::jlimit(0, 2, processor.soloZoneTrack[static_cast<size_t>(z)].load());
+        const int cur = juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(z)].load());
         soloZoneSelectors[static_cast<size_t>(z)].setSelectedId(cur + 1, juce::dontSendNotification);
         soloZoneSelectors[static_cast<size_t>(z)].onChange = [this, z]() {
             const int sel = soloZoneSelectors[static_cast<size_t>(z)].getSelectedId() - 1;
-            if (sel >= 0 && sel < 8) {
+            if (sel >= 0 && sel < 3) {
                 processor.soloZoneTrack[static_cast<size_t>(z)].store(sel);
                 repaint();
             }
@@ -609,7 +609,7 @@ setResizable(true, true);
         auto& pbtn = layerPluginButtons[static_cast<size_t>(z)];
         pbtn.setButtonText("VST");
         pbtn.onClick = [this, z]() {
-            const int trk = z; // Zone 1->T1(0), Zone 2->T2(1), Zone 3->T3(2)
+            const int trk = juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(z)].load());
             openPluginMenuForTrack(trk);
         };
         addAndMakeVisible(pbtn);
@@ -953,7 +953,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText("Arranger Engine", static_cast<int>(heroCard.getX() + 16.0f), static_cast<int>(heroCard.getY() + 9.0f), 260, 22, juce::Justification::left);
     g.setColour(juce::Colour(0xff93c5fd));
     g.setFont(juce::Font(juce::FontOptions(11.0f)));
-    g.drawText("LEFT HAND ARR: " + getSectionName(processor.currentSection) + "  |  CHORD: " + processor.currentChord.name + "  |  8 STYLE TRACKS", static_cast<int>(heroCard.getX() + 16.0f), static_cast<int>(heroCard.getY() + 32.0f), 380, 18, juce::Justification::left);
+    g.drawText("Section: " + getSectionName(processor.currentSection), static_cast<int>(heroCard.getX() + 16.0f), static_cast<int>(heroCard.getY() + 32.0f), 260, 18, juce::Justification::left);
 
     // 3x4 Part & Variation tiles
     static const char* tileLabels[12] = {
@@ -987,7 +987,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.fillRoundedRectangle(rightViewToggleRect, 4.0f);
     g.setColour(juce::Colours::white);
     g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
-    g.drawText(rightPanelArrangerView ? "VIEW: RIGHT HAND (T1-T3)" : "VIEW: STYLE (8-TRACK)",
+    g.drawText(rightPanelArrangerView ? "VIEW: ARRANGER" : "VIEW: 8-TRACK MIXER",
                rightViewToggleRect.toNearestInt(), juce::Justification::centred);
 
     if (!rightPanelArrangerView) {
@@ -999,8 +999,9 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         g.drawText(mixerBankMode == 0 ? "BANK: T1-T8" : "BANK: RHY1-PHR2",
                    mixerBankSwitchRect.toNearestInt(), juce::Justification::centred);
 
+        static const char* soloBankNames[8]  = { "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8" };
         static const char* styleBankNames[8] = { "RHY1", "RHY2", "BASS", "CHD1", "CHD2", "PAD", "PHR1", "PHR2" };
-        const int baseTrk = 3; // 8 style tracks (3..10)
+        const int baseTrk = (mixerBankMode == 0) ? 0 : 8;
         const float colW = (scr2.getWidth() - 24.0f) / 8.0f;
 
         for (int i = 0; i < 8; ++i) {
@@ -1033,24 +1034,16 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             g.fillRoundedRectangle(meter.getX() + 3.0f, meter.getBottom() - fillH, meter.getWidth() - 6.0f, fillH, 2.0f);
         }
     } else {
-        static const char* rhNames[3] = { "T1 (LAYER 1)", "T2 (LAYER 2)", "T3 (LAYER 3)" };
-        const float colW = (scr2.getWidth() - 36.0f) / 3.0f;
-        for (int i = 0; i < 3; ++i) {
-            const float cx = scr2.getX() + 18.0f + i * colW;
-            const juce::Rectangle<float> slot(cx + 6.0f, scr2.getY() + 44.0f, colW - 12.0f, scr2.getHeight() - 58.0f);
-            g.setColour(juce::Colour(0xff0c1b29));
-            g.fillRoundedRectangle(slot, 6.0f);
-            g.setColour(juce::Colour(0xff38bdf8));
-            g.drawRoundedRectangle(slot, 6.0f, 1.2f);
-            g.setColour(juce::Colours::white);
-            g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
-            g.drawText(rhNames[i], static_cast<int>(slot.getX()), static_cast<int>(slot.getY() + 8.0f), static_cast<int>(slot.getWidth()), 22, juce::Justification::centred);
-            const bool en = processor.soloLayerEnabled[static_cast<size_t>(i)].load();
-            g.setColour(en ? juce::Colour(0xff34d399) : juce::Colour(0xff94a3b8));
-            g.setFont(juce::Font(juce::FontOptions(10.5f).withStyle("Bold")));
-            g.drawText(en ? "ACTIVE  |  VST: " + processor.tracks[i].hostedPluginName : "OFF",
-                       static_cast<int>(slot.getX()), static_cast<int>(slot.getY() + 34.0f), static_cast<int>(slot.getWidth()), 20, juce::Justification::centred);
-        }
+        g.setColour(juce::Colour(0xff93c5fd));
+        g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
+        g.drawText("ARRANGER SECTION MATRIX  |  ACTIVE: " + getSectionName(processor.currentSection),
+                   static_cast<int>(scr2.getX() + 18.0f), static_cast<int>(scr2.getY() + 44.0f), 600, 24, juce::Justification::left);
+        const auto& sec = processor.styleParser.sections[static_cast<size_t>(processor.currentSection)];
+        g.setColour(juce::Colour(0xffe2e8f0));
+        g.setFont(juce::Font(juce::FontOptions(11.0f)));
+        g.drawText("Length: " + juce::String(sec.lengthBars) + " bars   |   Events: " + juce::String(static_cast<int>(sec.events.size()))
+                   + "   |   Chord: " + processor.currentChord.name,
+                   static_cast<int>(scr2.getX() + 18.0f), static_cast<int>(scr2.getY() + 74.0f), 840, 22, juce::Justification::left);
     }
 
     // Hardware transport & section bar above keyboard
@@ -1111,7 +1104,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     // Solo Zones routing summary (LEFT = STYLE CHORDS ONLY; Zones 1-3 = T1..T8 only)
     for (int z = 0; z < 3; ++z) {
         const auto zb = soloZoneBoxes[static_cast<size_t>(z)];
-        const int trk = z; // Zone 1->T1(0), Zone 2->T2(1), Zone 3->T3(2)
+        const int trk = juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(z)].load());
         const auto instName = processor.tracks[trk].hostedPluginName;
         g.setColour(juce::Colour(0xff0d1520));
         g.fillRoundedRectangle(zb, 5.0f);
@@ -1253,16 +1246,17 @@ void TyrosArrangerEditor::resized() {
     }
 
     // Mixer lives EXCLUSIVELY on the right side of the display (scr2: x=630..1538, y=110..392)
+    const int baseTrk = (mixerBankMode == 0) ? 0 : 8;
+    static const char* soloNames[8]  = { "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8" };
     static const char* styleNames[8] = { "RHY1", "RHY2", "BASS", "CHD1", "CHD2", "PAD", "PHR1", "PHR2" };
-    static const char* rhNames[3]    = { "T1", "T2", "T3" };
     const float mixX = 642.0f, mixY = 112.0f, mixW = 884.0f, mixH = 276.0f;
-    const int count = rightPanelArrangerView ? 3 : 8;
-    const float colW = mixW / static_cast<float>(count);
-    for (int i = 0; i < count; ++i) {
-        const int trk = rightPanelArrangerView ? i : (3 + i);
+    const float colW = mixW / 8.0f;
+    for (int i = 0; i < 8; ++i) {
+        const bool showMixer = !rightPanelArrangerView;
+        const int trk = baseTrk + i;
         const float tx = mixX + i * colW;
-        trackNameLabels[i].setVisible(true);
-        trackNameLabels[i].setText(rightPanelArrangerView ? rhNames[i] : styleNames[i], juce::dontSendNotification);
+        trackNameLabels[i].setVisible(showMixer);
+        trackNameLabels[i].setText((mixerBankMode == 0) ? soloNames[i] : styleNames[i], juce::dontSendNotification);
         trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 2.0f, colW - 4.0f, 18.0f));
         soloButtons[i].setVisible(showMixer);
         soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
