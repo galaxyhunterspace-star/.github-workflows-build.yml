@@ -211,9 +211,9 @@ private:
     std::array<float, 19> meterPeakHold{};
     std::array<juce::ToggleButton, 19> muteButtons;
     std::array<juce::Slider, 19> volSliders;
-    std::array<juce::ComboBox, 19> octaveTransposeSelectors; // legacy hidden control
-    std::array<juce::Slider, 19> transposeSliders;
     std::array<juce::Slider, 19> panSliders;
+    juce::Slider tempoSlider;
+    std::array<juce::ComboBox, 19> octaveTransposeSelectors;
     std::array<juce::TextButton, 19> pluginSelectButtons;
     std::array<juce::DrawableButton, 19> pluginOpenButtons;
 
@@ -239,8 +239,6 @@ private:
     std::array<SectionType, kStyleSectionCount> visibleSectionTypes{};
     int visibleSectionCount = 0;
     void rebuildVisibleSectionTiles();
-    juce::Rectangle<float> tempoMinusRect{};
-    juce::Rectangle<float> tempoPlusRect{};
     juce::Rectangle<float> breakBtnRect{};
     juce::Rectangle<float> transportPlayRect{};
     juce::Rectangle<float> transportStopRect{};

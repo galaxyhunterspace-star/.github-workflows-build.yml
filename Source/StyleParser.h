@@ -43,8 +43,7 @@ public:
     int timeSigNum = 4;
     int timeSigDen = 4;
     std::array<StyleSectionData, kStyleSectionCount> sections;
-    std::array<int, 16> channelPrograms{};
-    std::array<juce::String, 16> channelInstrumentNames{};
+    std::array<int, 16> channelPrograms{}; // MIDI Program Change, 0-127; -1 when absent
 
     bool hasSection(SectionType section) const {
         const auto index = static_cast<size_t>(section);
@@ -83,7 +82,6 @@ private:
         for (auto& s : sections) { s.events.clear(); s.lengthBars = 1; s.present = false; }
         tempoBPM = 120.0; timeSigNum = 4; timeSigDen = 4;
         channelPrograms.fill(-1);
-        for (auto& name : channelInstrumentNames) name.clear();
         lastDiagnostic.clear();
     }
 
@@ -179,28 +177,6 @@ private:
         return false;
     }
 
-    static juce::String gmProgramName(int program) {
-        static const char* names[128] = {
-            "Acoustic Grand Piano", "Bright Piano", "Electric Grand", "Honky-tonk Piano", "Electric Piano 1", "Electric Piano 2", "Harpsichord", "Clavinet",
-            "Celesta", "Glockenspiel", "Music Box", "Vibraphone", "Marimba", "Xylophone", "Tubular Bells", "Dulcimer",
-            "Drawbar Organ", "Percussive Organ", "Rock Organ", "Church Organ", "Reed Organ", "Accordion", "Harmonica", "Tango Accordion",
-            "Nylon Guitar", "Steel Guitar", "Jazz Guitar", "Clean Guitar", "Muted Guitar", "Overdrive Guitar", "Distortion Guitar", "Guitar Harmonics",
-            "Acoustic Bass", "Finger Bass", "Pick Bass", "Fretless Bass", "Slap Bass 1", "Slap Bass 2", "Synth Bass 1", "Synth Bass 2",
-            "Violin", "Viola", "Cello", "Contrabass", "Tremolo Strings", "Pizzicato Strings", "Orchestral Harp", "Timpani",
-            "String Ensemble 1", "String Ensemble 2", "Synth Strings 1", "Synth Strings 2", "Choir Aahs", "Voice Oohs", "Synth Voice", "Orchestra Hit",
-            "Trumpet", "Trombone", "Tuba", "Muted Trumpet", "French Horn", "Brass Section", "Synth Brass 1", "Synth Brass 2",
-            "Soprano Sax", "Alto Sax", "Tenor Sax", "Baritone Sax", "Oboe", "English Horn", "Bassoon", "Clarinet",
-            "Piccolo", "Flute", "Recorder", "Pan Flute", "Blown Bottle", "Shakuhachi", "Whistle", "Ocarina",
-            "Square Lead", "Saw Lead", "Calliope Lead", "Chiff Lead", "Charang Lead", "Voice Lead", "Fifths Lead", "Bass + Lead",
-            "Fantasia Pad", "Warm Pad", "Polysynth Pad", "Choir Pad", "Bowed Pad", "Metallic Pad", "Halo Pad", "Sweep Pad",
-            "Rain FX", "Soundtrack FX", "Crystal FX", "Atmosphere FX", "Brightness FX", "Goblins FX", "Echoes FX", "Sci-fi FX",
-            "Sitar", "Banjo", "Shamisen", "Koto", "Kalimba", "Bagpipe", "Fiddle", "Shanai",
-            "Tinkle Bell", "Agogo", "Steel Drums", "Woodblock", "Taiko Drum", "Melodic Tom", "Synth Drum", "Reverse Cymbal",
-            "Guitar Fret Noise", "Breath Noise", "Seashore", "Bird Tweet", "Telephone Ring", "Helicopter", "Applause", "Gunshot"
-        };
-        return (program >= 0 && program < 128) ? juce::String(names[program]) : juce::String{};
-    }
-
     bool populateFromMidiFile(juce::MidiFile& midiFile, const juce::String& ext) {
         const short ppq = midiFile.getTimeFormat();
         if (ppq <= 0) { lastDiagnostic = "Unsupported MIDI time format (SMPTE instead of PPQ)."; return false; }
@@ -217,10 +193,8 @@ private:
             for (int i = 0; i < seq->getNumEvents(); ++i) {
                 const auto& msg = seq->getEventPointer(i)->message;
                 if (msg.isProgramChange()) {
-                    const int channel = juce::jlimit(1, 16, msg.getChannel()) - 1;
-                    const int program = msg.getProgramChangeNumber();
-                    channelPrograms[static_cast<size_t>(channel)] = program;
-                    channelInstrumentNames[static_cast<size_t>(channel)] = gmProgramName(program);
+                    const int channelIndex = juce::jlimit(0, 15, msg.getChannel() - 1);
+                    channelPrograms[static_cast<size_t>(channelIndex)] = msg.getProgramChangeNumber();
                 } else if (msg.isTempoMetaEvent()) {
                     const double spq = msg.getTempoSecondsPerQuarterNote();
                     if (spq > 0.0) tempoBPM = juce::jlimit(20.0, 400.0, 60.0 / spq);
@@ -268,11 +242,6 @@ private:
             markers.swap(uniqueMarkers);
         }
         const bool hasMarkers = !markers.empty();
-        double midiEndTick = 0.0;
-        for (int t = 0; t < midiFile.getNumTracks(); ++t) {
-            if (const auto* seq = midiFile.getTrack(t))
-                midiEndTick = juce::jmax(midiEndTick, seq->getEndTime());
-        }
         const double markerBeatsPerBar = juce::jmax(1.0, static_cast<double>(timeSigNum) * 4.0 / juce::jmax(1, timeSigDen));
         for (size_t i = 0; i + 1 < markers.size(); ++i) {
             const double spanTicks = markers[i + 1].tick - markers[i].tick;
@@ -280,14 +249,6 @@ private:
             auto& part = sections[static_cast<size_t>(markers[i].section)];
             const int bars = juce::jlimit(1, 255, static_cast<int>(std::ceil((spanTicks / static_cast<double>(ppq)) / markerBeatsPerBar - 1.0e-9)));
             part.lengthBars = juce::jmax(part.lengthBars, bars);
-        }
-        if (!markers.empty()) {
-            const auto& last = markers.back();
-            if (midiEndTick > last.tick) {
-                auto& part = sections[static_cast<size_t>(last.section)];
-                const int bars = juce::jlimit(1, 255, static_cast<int>(std::ceil(((midiEndTick - last.tick) / static_cast<double>(ppq)) / markerBeatsPerBar - 1.0e-9)));
-                part.lengthBars = juce::jmax(part.lengthBars, bars);
-            }
         }
         bool hasTrackSectionNames = false;
         for (const int s : trackSections) if (s >= 0) { hasTrackSectionNames = true; break; }
@@ -339,17 +300,6 @@ private:
                 ev.trackIndex = juce::jlimit(0, 15, ev.midiChannel - 1);
                 ev.noteNumber = msg.getNoteNumber();
                 ev.velocity = juce::jlimit(1, 127, static_cast<int>(msg.getVelocity()));
-                // Preserve the actual MIDI gate length where a matching NoteOff
-                // exists in this source track; otherwise retain a short safe gate.
-                for (int j = i + 1; j < seq->getNumEvents(); ++j) {
-                    const auto& later = seq->getEventPointer(j)->message;
-                    if (later.getChannel() != msg.getChannel() || later.getNoteNumber() != msg.getNoteNumber()) continue;
-                    if (later.isNoteOff() || (later.isNoteOn() && later.getVelocity() == 0)) {
-                        const double gate = (later.getTimeStamp() - tick) / static_cast<double>(ppq);
-                        if (gate > 0.0) ev.durationBeats = juce::jlimit(0.03, 32.0, gate);
-                        break;
-                    }
-                }
                 section.events.push_back(ev);
                 ++noteCount;
 
@@ -358,6 +308,11 @@ private:
                     section.lengthBars = juce::jmax(section.lengthBars, bars);
                 }
             }
+        }
+
+        if (noteCount == 0) {
+            lastDiagnostic = "No playable NoteOn events were found inside recognized style sections.";
+            return false;
         }
 
         int detectedSections = 0;
@@ -378,13 +333,7 @@ private:
         lastDiagnostic = "Loaded " + juce::String(noteCount) + " notes in " + juce::String(detectedSections) +
             " sections: " + names.joinIntoString(", ") + " (" + juce::String(markers.size()) + " recognized section markers; "
             + juce::String(markerLabelsSeen.size()) + " text labels inspected)";
-        if (detectedSections == 0) {
-            lastDiagnostic = "No recognized arranger sections were found in the MIDI data.";
-            return false;
-        }
-        if (noteCount == 0)
-            lastDiagnostic += ". Sections are marker-only / contain no NoteOn events.";
-        return true;
+        return detectedSections > 0;
     }
 
     static juce::String sectionDisplayName(SectionType s) {

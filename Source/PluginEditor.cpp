@@ -1,6 +1,28 @@
 #include "PluginEditor.h"
 
 namespace {
+juce::String gmProgramName(int program) {
+    static const char* names[128] = {
+        "Acoustic Grand Piano","Bright Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet",
+        "Celesta","Glockenspiel","Music Box","Vibraphone","Marimba","Xylophone","Tubular Bells","Dulcimer",
+        "Drawbar Organ","Percussive Organ","Rock Organ","Church Organ","Reed Organ","Accordion","Harmonica","Tango Accordion",
+        "Acoustic Guitar (nylon)","Acoustic Guitar (steel)","Electric Guitar (jazz)","Electric Guitar (clean)","Electric Guitar (muted)","Overdriven Guitar","Distortion Guitar","Guitar Harmonics",
+        "Acoustic Bass","Finger Bass","Picked Bass","Fretless Bass","Slap Bass 1","Slap Bass 2","Synth Bass 1","Synth Bass 2",
+        "Violin","Viola","Cello","Contrabass","Tremolo Strings","Pizzicato Strings","Orchestral Harp","Timpani",
+        "String Ensemble 1","String Ensemble 2","Synth Strings 1","Synth Strings 2","Choir Aahs","Voice Oohs","Synth Voice","Orchestra Hit",
+        "Trumpet","Trombone","Tuba","Muted Trumpet","French Horn","Brass Section","Synth Brass 1","Synth Brass 2",
+        "Soprano Sax","Alto Sax","Tenor Sax","Baritone Sax","Oboe","English Horn","Bassoon","Clarinet",
+        "Piccolo","Flute","Recorder","Pan Flute","Blown Bottle","Shakuhachi","Whistle","Ocarina",
+        "Lead 1 Square","Lead 2 Sawtooth","Lead 3 Calliope","Lead 4 Chiff","Lead 5 Charang","Lead 6 Voice","Lead 7 Fifths","Lead 8 Bass + Lead",
+        "Pad 1 New Age","Pad 2 Warm","Pad 3 Polysynth","Pad 4 Choir","Pad 5 Bowed","Pad 6 Metallic","Pad 7 Halo","Pad 8 Sweep",
+        "FX 1 Rain","FX 2 Soundtrack","FX 3 Crystal","FX 4 Atmosphere","FX 5 Brightness","FX 6 Goblins","FX 7 Echoes","FX 8 Sci-fi",
+        "Sitar","Banjo","Shamisen","Koto","Kalimba","Bag Pipe","Fiddle","Shanai",
+        "Tinkle Bell","Agogo","Steel Drums","Woodblock","Taiko Drum","Melodic Tom","Synth Drum","Reverse Cymbal",
+        "Guitar Fret Noise","Breath Noise","Seashore","Bird Tweet","Telephone Ring","Helicopter","Applause","Gunshot"
+    };
+    return (program >= 0 && program < 128) ? juce::String(names[program]) : juce::String("Tone not specified");
+}
+
 std::unique_ptr<juce::Drawable> createSynthIconDrawable(juce::Colour colour) {
     juce::DrawablePath dp;
     juce::Path p;
@@ -222,7 +244,7 @@ VstPathsOptionsWindow::VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::
     : DocumentWindow("VST3 / VST2 Instrument Scan Options", juce::Colour(0xff10151c), DocumentWindow::closeButton) {
     content = std::make_unique<ContentComponent>(proc, *this, std::move(onScanRequested));
     setContentNonOwned(content.get(), true);
-    setResizable(false, false);
+    setResizable(true, true);
     centreWithSize(getWidth(), getHeight());
     setVisible(true);
 }
@@ -567,6 +589,21 @@ setResizable(true, true);
         holdModeBtn.setToggleState(next == 2, juce::dontSendNotification);
     };
     addAndMakeVisible(holdModeBtn);
+
+    tempoSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+    tempoSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 58, 18);
+    tempoSlider.setRange(40.0, 260.0, 1.0);
+    tempoSlider.setValue(processor.tempoBPM.load(), juce::dontSendNotification);
+    tempoSlider.setName("TEMPO");
+    tempoSlider.setTextValueSuffix(" BPM");
+    tempoSlider.setDoubleClickReturnValue(true, 120.0);
+    tempoSlider.setTooltip("Tempo: type a BPM value or turn the knob");
+    tempoSlider.onValueChange = [this]() {
+        processor.tempoBPM.store(tempoSlider.getValue());
+        repaint();
+    };
+    addAndMakeVisible(tempoSlider);
+
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     addAndMakeVisible(splitPointMarker);
     loadStyBtn.onClick = [this]() {
@@ -675,7 +712,7 @@ setResizable(true, true);
     for (int i = 0; i < 16; ++i) {
         trackNameLabels[i].setText(trackNames[i], juce::dontSendNotification);
         trackNameLabels[i].setJustificationType(juce::Justification::centred);
-        trackNameLabels[i].setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+        trackNameLabels[i].setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
         trackNameLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffdce8f5));
         addAndMakeVisible(trackNameLabels[i]);
 
@@ -712,6 +749,23 @@ setResizable(true, true);
         };
         addAndMakeVisible(volSliders[i]);
 
+        panSliders[i].setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        // A symmetric sweep places pan centre at 12 o'clock (straight up).
+        panSliders[i].setRotaryParameters(juce::MathConstants<float>::pi,
+                                          juce::MathConstants<float>::twoPi, true);
+        panSliders[i].setTextBoxStyle(juce::Slider::TextBoxBelow, false, 42, 16);
+        panSliders[i].setRange(-1.0, 1.0, 0.01);
+        panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
+        panSliders[i].setDoubleClickReturnValue(true, 0.0);
+        panSliders[i].setTextValueSuffix("");
+        panSliders[i].setTooltip("Pan: L / Centre / R. Double-click to centre.");
+        panSliders[i].onValueChange = [this, i]() {
+            const int trk = getBoundTrackForSlot(i);
+            processor.tracks[trk].pan.store(static_cast<float>(panSliders[i].getValue()));
+            repaint();
+        };
+        addAndMakeVisible(panSliders[i]);
+
         octaveTransposeSelectors[i].addItem("- OCT", 1); octaveTransposeSelectors[i].addItem("0 OCT", 2); octaveTransposeSelectors[i].addItem("+ OCT", 3);
         const int shift = processor.tracks[i].octaveTranspose.load();
         octaveTransposeSelectors[i].setSelectedId(shift <= -12 ? 1 : (shift >= 12 ? 3 : 2), juce::dontSendNotification);
@@ -721,29 +775,6 @@ setResizable(true, true);
             processor.tracks[trk].octaveTranspose.store(sel == 1 ? -12 : (sel == 3 ? 12 : 0));
         };
         addAndMakeVisible(octaveTransposeSelectors[i]);
-        octaveTransposeSelectors[i].setVisible(false);
-
-        transposeSliders[i].setSliderStyle(juce::Slider::LinearHorizontal);
-        transposeSliders[i].setTextBoxStyle(juce::Slider::TextBoxRight, false, 30, 16);
-        transposeSliders[i].setRange(-24, 24, 1);
-        transposeSliders[i].setValue(processor.tracks[i].octaveTranspose.load(), juce::dontSendNotification);
-        transposeSliders[i].setTooltip("Track transpose: -24 to +24 semitones");
-        transposeSliders[i].onValueChange = [this, i]() {
-            const int trk = getBoundTrackForSlot(i);
-            processor.tracks[trk].octaveTranspose.store(juce::jlimit(-24, 24, juce::roundToInt(transposeSliders[i].getValue())));
-        };
-        addAndMakeVisible(transposeSliders[i]);
-
-        panSliders[i].setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        panSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
-        panSliders[i].setRange(-1.0, 1.0, 0.01);
-        panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
-        panSliders[i].setTooltip("Pan: L - C - R");
-        panSliders[i].onValueChange = [this, i]() {
-            const int trk = getBoundTrackForSlot(i);
-            processor.tracks[trk].pan.store(static_cast<float>(panSliders[i].getValue()));
-        };
-        addAndMakeVisible(panSliders[i]);
 
         pluginSelectButtons[i].setButtonText(processor.tracks[i].hostedPluginName);
         pluginSelectButtons[i].onClick = [this, i]() { openPluginMenuForTrack(getBoundTrackForSlot(i)); };
@@ -892,10 +923,9 @@ void TyrosArrangerEditor::refreshStyleTrackLabels() {
     for (int channel = 0; channel < 8; ++channel) {
         if (!seen[static_cast<size_t>(channel)]) continue;
         styleTrackIndices[static_cast<size_t>(slot)] = 8 + channel;
-        const auto& patchName = processor.styleParser.channelInstrumentNames[static_cast<size_t>(channel)];
-        styleTrackLabels[static_cast<size_t>(slot)] = patchName.isNotEmpty()
-            ? (juce::String(defaultNames[channel]) + " · " + patchName)
-            : juce::String(defaultNames[channel]);
+        const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel + 8)];
+        styleTrackLabels[static_cast<size_t>(slot)] = juce::String(defaultNames[channel]) + "\n"
+            + (program >= 0 ? gmProgramName(program) : juce::String("Program not set"));
         ++slot;
     }
     for (; slot < 8; ++slot) {
@@ -915,7 +945,11 @@ int TyrosArrangerEditor::getBoundTrackForSlot(int slotIndex) const {
 }
 
 void TyrosArrangerEditor::timerCallback() {
+    if (!tempoSlider.isMouseButtonDown()
+        && std::abs(tempoSlider.getValue() - processor.tempoBPM.load()) > 0.5)
+        tempoSlider.setValue(processor.tempoBPM.load(), juce::dontSendNotification);
     const int activeCount = rightPanelArrangerView ? 0 : ((mixerBankMode == 0) ? 3 : getActiveStyleTrackCount());
+    static const char* soloNames[8] = { "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8" };
     for (int i = 0; i < activeCount; ++i) {
         const int trk = getBoundTrackForSlot(i);
         const bool hasPlugin = processor.tracks[trk].pluginInstance != nullptr;
@@ -924,22 +958,28 @@ void TyrosArrangerEditor::timerCallback() {
 
         if (pluginSelectButtons[i].getButtonText() != processor.tracks[trk].hostedPluginName)
             pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
+        const juce::String trackTitle = (mixerBankMode == 0)
+            ? juce::String(soloNames[juce::jlimit(0, 7, trk)])
+            : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
+        const juce::String toneTitle = (processor.tracks[trk].hostedPluginName != "INT")
+            ? processor.tracks[trk].hostedPluginName
+            : ((mixerBankMode == 1)
+                ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
+                : juce::String("Internal Synth"));
+        if (trackNameLabels[i].getText() != trackTitle + "\n" + toneTitle)
+            trackNameLabels[i].setText(trackTitle + "\n" + toneTitle, juce::dontSendNotification);
         if (muteButtons[i].getToggleState() != processor.tracks[trk].muted.load())
             muteButtons[i].setToggleState(processor.tracks[trk].muted.load(), juce::dontSendNotification);
         if (soloButtons[i].getToggleState() != processor.tracks[trk].solo.load())
             soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
         if (!volSliders[i].isMouseButtonDown() && std::abs(volSliders[i].getValue() - processor.tracks[trk].volume.load()) > 0.001)
             volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
+        if (!panSliders[i].isMouseButtonDown() && std::abs(panSliders[i].getValue() - processor.tracks[trk].pan.load()) > 0.005)
+            panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
         const int shift = processor.tracks[trk].octaveTranspose.load();
         const int id = shift <= -12 ? 1 : (shift >= 12 ? 3 : 2);
         if (octaveTransposeSelectors[i].getSelectedId() != id)
             octaveTransposeSelectors[i].setSelectedId(id, juce::dontSendNotification);
-        if (!transposeSliders[i].isMouseButtonDown()
-            && std::abs(transposeSliders[i].getValue() - shift) > 0.01)
-            transposeSliders[i].setValue(shift, juce::dontSendNotification);
-        if (!panSliders[i].isMouseButtonDown()
-            && std::abs(panSliders[i].getValue() - processor.tracks[trk].pan.load()) > 0.005)
-            panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
 
         const float amp = juce::jmax(0.0f, processor.tracks[trk].outputLevel.load());
         const float db = amp > 0.000001f ? 20.0f * std::log10(amp) : -72.0f;
@@ -1131,7 +1171,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
             const juce::String label = (mixerBankMode == 0)
                 ? juce::String(soloBankNames[juce::jlimit(0, 7, trk)])
-                : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))];
+                : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
             g.setColour(juce::Colour(0xffe2e8f0));
             g.setFont(juce::Font(juce::FontOptions(10.5f).withStyle("Bold")));
             g.drawText(label, static_cast<int>(slot.getX()), static_cast<int>(slot.getY() + 4.0f), static_cast<int>(slot.getWidth()), 18, juce::Justification::centred);
@@ -1162,10 +1202,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0xffcbd5e1));
     g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-    g.drawText("INTRO", 180, 415, 130, 12, juce::Justification::centred);
-    g.drawText("VARIATION", 332, 415, 196, 12, juce::Justification::centred);
-    g.drawText("BREAK", 548, 415, 56, 12, juce::Justification::centred);
-    g.drawText("ENDING", 622, 415, 114, 12, juce::Justification::centred);
     g.drawText("START MODE", 764, 415, 160, 12, juce::Justification::centred);
     g.drawText("HOLD", 936, 415, 86, 12, juce::Justification::centred);
     g.drawText("START / STOP", 1054, 415, 96, 12, juce::Justification::centred);
@@ -1192,8 +1228,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     };
     drawMiniCtrl(transportPlayRect, ">", processor.isPlaying.load());
     drawMiniCtrl(transportStopRect, "[]");
-    drawMiniCtrl(tempoMinusRect, "-");
-    drawMiniCtrl(tempoPlusRect, "+");
 
     // Left pitch & mod wheels beside keyboard
     const juce::Rectangle<float> wheelBay(14.0f, 476.0f, 128.0f, 214.0f);
@@ -1266,8 +1300,6 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
             return;
         }
     }
-    if (tempoMinusRect.contains(p)) { processor.tempoBPM.store(juce::jmax(40.0, processor.tempoBPM.load() - 1.0)); repaint(); return; }
-    if (tempoPlusRect.contains(p))  { processor.tempoBPM.store(juce::jmin(240.0, processor.tempoBPM.load() + 1.0)); repaint(); return; }
     if (transportPlayRect.contains(p)) { processor.setPlaying(!processor.isPlaying.load()); repaint(); return; }
     if (transportStopRect.contains(p)) { processor.setPlaying(false); repaint(); return; }
     if (breakBtnRect.contains(p)) {
@@ -1278,7 +1310,8 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
             if (processor.styParser.hasSection(fill)) fills[static_cast<size_t>(fillCount++)] = fill;
         }
         if (fillCount > 0) {
-            processor.requestSection(fills[static_cast<size_t>(nextFillIndex % fillCount)]);
+            const auto selectedFill = fills[static_cast<size_t>(nextFillIndex % fillCount)];
+            processor.requestSection(selectedFill);
             nextFillIndex = (nextFillIndex + 1) % fillCount;
         }
         repaint();
@@ -1332,9 +1365,8 @@ void TyrosArrangerEditor::resized() {
         soloButtons[i].setVisible(false);
         muteButtons[i].setVisible(false);
         volSliders[i].setVisible(false);
-        octaveTransposeSelectors[i].setVisible(false);
-        transposeSliders[i].setVisible(false);
         panSliders[i].setVisible(false);
+        octaveTransposeSelectors[i].setVisible(false);
         pluginSelectButtons[i].setVisible(false);
         pluginOpenButtons[i].setVisible(false);
     }
@@ -1354,8 +1386,7 @@ void TyrosArrangerEditor::resized() {
     startStopBtn.setBounds(toScreen(1054.0f, 428.0f, 96.0f, 38.0f));
     transportPlayRect = { 1164.0f, 430.0f, 42.0f, 34.0f };
     transportStopRect = { 1212.0f, 430.0f, 42.0f, 34.0f };
-    tempoMinusRect    = { 1418.0f, 430.0f, 50.0f, 34.0f };
-    tempoPlusRect     = { 1476.0f, 430.0f, 50.0f, 34.0f };
+    tempoSlider.setBounds(toScreen(1430.0f, 422.0f, 86.0f, 52.0f));
 
     // Top-right utility buttons
     uiScaleSelector.setBounds(toScreen(944.0f, 24.0f, 76.0f, 26.0f));
@@ -1391,29 +1422,31 @@ void TyrosArrangerEditor::resized() {
         trackNameLabels[i].setVisible(true);
         const juce::String lbl = (mixerBankMode == 0)
             ? juce::String(soloNames[juce::jlimit(0, 7, trk)])
-            : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))];
-        trackNameLabels[i].setText(lbl, juce::dontSendNotification);
-        trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 2.0f, colW - 4.0f, 18.0f));
+            : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
+        const juce::String toneName = (processor.tracks[trk].hostedPluginName != "INT")
+            ? processor.tracks[trk].hostedPluginName
+            : ((mixerBankMode == 1)
+                ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
+                : juce::String("Internal Synth"));
+        trackNameLabels[i].setText(lbl + "\n" + toneName, juce::dontSendNotification);
+        trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 1.0f, colW - 4.0f, 34.0f));
         soloButtons[i].setVisible(true);
         soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
-        soloButtons[i].setBounds(toScreen(tx + 4.0f, mixY + 22.0f, (colW - 10.0f) * 0.5f, 20.0f));
+        soloButtons[i].setBounds(toScreen(tx + 4.0f, mixY + 38.0f, (colW - 10.0f) * 0.5f, 20.0f));
         muteButtons[i].setVisible(true);
         muteButtons[i].setToggleState(processor.tracks[trk].muted.load(), juce::dontSendNotification);
-        muteButtons[i].setBounds(toScreen(tx + 6.0f + (colW - 10.0f) * 0.5f, mixY + 22.0f, (colW - 10.0f) * 0.5f, 20.0f));
+        muteButtons[i].setBounds(toScreen(tx + 6.0f + (colW - 10.0f) * 0.5f, mixY + 38.0f, (colW - 10.0f) * 0.5f, 20.0f));
         volSliders[i].setVisible(true);
         volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
-        volSliders[i].setBounds(toScreen(tx + 12.0f, mixY + 46.0f, colW - 24.0f, 132.0f));
+        volSliders[i].setBounds(toScreen(tx + 12.0f, mixY + 60.0f, colW - 24.0f, 126.0f));
         panSliders[i].setVisible(true);
         panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
-        panSliders[i].setBounds(toScreen(tx + (colW - 34.0f) * 0.5f, mixY + 178.0f, 34.0f, 34.0f));
-        transposeSliders[i].setVisible(true);
-        transposeSliders[i].setValue(processor.tracks[trk].octaveTranspose.load(), juce::dontSendNotification);
-        transposeSliders[i].setBounds(toScreen(tx + 4.0f, mixY + 212.0f, colW - 8.0f, 22.0f));
+        panSliders[i].setBounds(toScreen(tx + (colW - 54.0f) * 0.5f, mixY + 184.0f, 54.0f, 58.0f));
         pluginSelectButtons[i].setVisible(true);
         pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
-        pluginSelectButtons[i].setBounds(toScreen(tx + 4.0f, mixY + mixH - 36.0f, colW - 30.0f, 26.0f));
+        pluginSelectButtons[i].setBounds(toScreen(tx + 4.0f, mixY + mixH - 30.0f, colW - 30.0f, 22.0f));
         pluginOpenButtons[i].setVisible(true);
-        pluginOpenButtons[i].setBounds(toScreen(tx + colW - 24.0f, mixY + mixH - 36.0f, 20.0f, 26.0f));
+        pluginOpenButtons[i].setBounds(toScreen(tx + colW - 24.0f, mixY + mixH - 30.0f, 20.0f, 22.0f));
     }
 
     // Six-octave keyboard: C2 through B7 (42 white keys). Widening the window
