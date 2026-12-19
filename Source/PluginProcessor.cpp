@@ -88,7 +88,7 @@ TyrosArrangerProcessor::TyrosArrangerProcessor()
 {
     pluginFormatManager.addDefaultFormats();
 
-    for (int i = 0; i < 19; ++i) {
+    for (int i = 0; i < 23; ++i) {
         tracks[i].muted.store(false);
         tracks[i].volume.store((i == 9) ? 0.9f : 0.75f);
         tracks[i].hostedPluginName = "INT";
@@ -332,12 +332,12 @@ juce::File TyrosArrangerProcessor::getRememberSettingFile() {
 }
 
 juce::String TyrosArrangerProcessor::getTrackLabel(int trackIndex) {
-    static constexpr const char* labels[19] = {
+    static constexpr const char* labels[23] = {
         "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8",
         "RHY1", "RHY2", "BASS", "CHD1", "CHD2", "PAD", "PHR1", "PHR2",
-        "MAIN", "INST 2", "INST 3"
+        "MAIN", "INST 2", "INST 3", "AUX 1", "AUX 2", "AUX 3", "AUX 4"
     };
-    return labels[juce::jlimit(0, 18, trackIndex)];
+    return labels[juce::jlimit(0, 22, trackIndex)];
 }
 
 juce::String TyrosArrangerProcessor::getTyrosTrackLabel(int trackIndex) {
@@ -453,7 +453,7 @@ void TyrosArrangerProcessor::filterKnownPluginsToInstrumentsOnly() {
 
 bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::PluginDescription& desc,
                                                 std::function<void(bool, juce::String)> completion) {
-    if (trackIndex < 0 || trackIndex >= 19) {
+    if (trackIndex < 0 || trackIndex >= 23) {
         if (completion) completion(false, "Invalid track number.");
         return false;
     }
@@ -488,12 +488,12 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
 }
 
 bool TyrosArrangerProcessor::isPluginLoadingForTrack(int trackIndex) const {
-    if (trackIndex < 0 || trackIndex >= 19) return false;
+    if (trackIndex < 0 || trackIndex >= 23) return false;
     return pluginLoading[static_cast<size_t>(trackIndex)].load();
 }
 
 void TyrosArrangerProcessor::clearPluginForTrack(int trackIndex) {
-    if (trackIndex < 0 || trackIndex >= 19) return;
+    if (trackIndex < 0 || trackIndex >= 23) return;
     const juce::ScopedLock lock(pluginInstanceLock);
     if (tracks[trackIndex].pluginInstance != nullptr) {
         tracks[trackIndex].pluginInstance->releaseResources();
@@ -503,12 +503,12 @@ void TyrosArrangerProcessor::clearPluginForTrack(int trackIndex) {
 }
 
 void TyrosArrangerProcessor::clearAllHostedPlugins() {
-    for (int i = 0; i < 19; ++i)
+    for (int i = 0; i < 23; ++i)
         clearPluginForTrack(i);
 }
 
 bool TyrosArrangerProcessor::exportRecordedMidi(int trackIndex, const juce::File& destination) {
-    if (trackIndex < 0 || trackIndex >= 19) return false;
+    if (trackIndex < 0 || trackIndex >= 23) return false;
     const juce::ScopedLock lock(stateLock);
     const auto& seq = tracks[trackIndex].recordedMidi;
     if (seq.getNumEvents() == 0) return false;
@@ -523,7 +523,7 @@ bool TyrosArrangerProcessor::exportRecordedMidi(int trackIndex, const juce::File
 }
 
 void TyrosArrangerProcessor::clearRecordedMidi(int trackIndex) {
-    if (trackIndex < 0 || trackIndex >= 19) return;
+    if (trackIndex < 0 || trackIndex >= 23) return;
     const juce::ScopedLock lock(stateLock);
     tracks[trackIndex].recordedMidi.clear();
     tracks[trackIndex].recordedMidiOriginSeconds = -1.0;
@@ -664,7 +664,7 @@ void TyrosArrangerProcessor::handleVirtualKeyNote(int midiNote, bool isDown) {
 }
 
 void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, int note, float velocity, bool noteOn) {
-    if (trackIndex < 0 || trackIndex >= 19) return;
+    if (trackIndex < 0 || trackIndex >= 23) return;
     if (noteOn) {
         for (auto& v : voices) {
             if (!v.active) {
@@ -697,7 +697,7 @@ void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, i
 
 int TyrosArrangerProcessor::transposeNoteSTT(int note, int channel, int trackIndex) const {
     if (channel == 10) return note; // Drums stay un-transposed
-    const int idx = juce::jlimit(0, 18, trackIndex);
+    const int idx = juce::jlimit(0, 22, trackIndex);
     int chordShift = 0;
     {
         const juce::ScopedLock lock(stateLock);
@@ -845,7 +845,9 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 const double evBeat = std::fmod(ev.beatOffset, loopBeats);
                 const double normEv = evBeat < 0.0 ? (evBeat + loopBeats) : evBeat;
                 if (normEv >= sliceStart && normEv < sliceEnd) {
-                    const int trk = 8 + (juce::jlimit(0, 15, ev.trackIndex) % 8);
+                    const int styleChannel = juce::jlimit(0, 15, ev.trackIndex);
+                    const int trk = styleChannel < 8 ? (8 + styleChannel)
+                        : (styleChannel < 12 ? (11 + styleChannel) : (styleChannel - 4));
                     const int note = transposeNoteSTT(ev.noteNumber, ev.midiChannel, trk);
                     const double offsetBeats = sliceOffsetBeats + (normEv - sliceStart);
                     const int sampleOffset = juce::jlimit(0, juce::jmax(0, numSamples - 1),
@@ -967,7 +969,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     }
 
     // Record armed live MIDI (including 3 solo tracks: 16=Main, 17=Instrument 2, 18=Instrument 3)
-    const int liveIdx = juce::jlimit(0, 18, liveInputTrack.load());
+    const int liveIdx = juce::jlimit(0, 22, liveInputTrack.load());
     auto recordIntoTrack = [&](int trkIdx, const juce::MidiBuffer& srcBuf) {
         if (!tracks[trkIdx].recordArmed.load()) return;
         const juce::ScopedLock lock(stateLock);
@@ -993,7 +995,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 
     // Render internal synth voices & hosted plugins
     juce::AudioBuffer<float> trackBuf(2, numSamples);
-    for (int i = 0; i < 19; ++i) {
+    for (int i = 0; i < 23; ++i) {
         trackBuf.clear();
         const bool audible = (!tracks[i].muted.load()) && (!anySolo || tracks[i].solo.load());
         const float vol = tracks[i].volume.load() * masterVolume.load();
@@ -1109,7 +1111,7 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
     state.setAttribute("modulationValue", modulationValue.load());
     state.setAttribute("masterVolume", masterVolume.load());
     state.setAttribute("stylePath", loadedStylePath);
-    for (int i = 0; i < 19; ++i) {
+    for (int i = 0; i < 23; ++i) {
         auto* t = state.createNewChildElement("Track");
         t->setAttribute("index", i);
         t->setAttribute("muted", tracks[i].muted.load() ? 1 : 0);
@@ -1157,7 +1159,7 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     for (auto* t : state->getChildIterator()) {
         if (!t->hasTagName("Track")) continue;
         const int idx = t->getIntAttribute("index", -1);
-        if (idx < 0 || idx >= 16) continue;
+        if (idx < 0 || idx >= 23) continue;
         tracks[idx].muted.store(t->getIntAttribute("muted", 0) != 0);
         tracks[idx].solo.store(t->getIntAttribute("solo", 0) != 0);
         tracks[idx].volume.store(static_cast<float>(t->getDoubleAttribute("volume", 0.75)));

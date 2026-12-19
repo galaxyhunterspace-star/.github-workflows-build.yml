@@ -16,3 +16,10 @@
 Kontrolki wyboru instrumentu dostępne w mikserze kanałów pozostają, ponieważ służą do przypisywania instrumentów do ścieżek. Usunięte zostały wyłącznie powielone kontrolki dawnego panelu trzech warstw.
 
 Kompilacja nie została potwierdzona w tym środowisku: CMake nie mógł pobrać JUCE z GitHuba z powodu braku połączenia DNS. Po wgraniu zmian do repozytorium należy uruchomić GitHub Actions i sprawdzić wynik budowania VST3.
+
+## 2026-12-19 — 4 dodatkowe ślady aranżera
+- Rozszerzono mikser aranżera z 8 do 12 niezależnych śladów.
+- Dodano AUX 1–AUX 4 jako cztery dodatkowe ślady z osobną regulacją głośności, panoramy, mute/solo, transpozycji i wyborem instrumentu VST.
+- Rozszerzono wewnętrzną pulę śladów, obsługę MIDI, poziomów wyjściowych, ładowania instrumentów i zapisu/odczytu stanu.
+- Puste kanały są widoczne jako wolne ślady, aby można było przypisać do nich instrument i ustawić mikser.
+- Kanały MIDI 13–16 zachowują dotychczasowe przypisanie do pierwszych czterech śladów aranżera; kanały 9–12 otrzymują nowe, niezależne ślady AUX 1–4.

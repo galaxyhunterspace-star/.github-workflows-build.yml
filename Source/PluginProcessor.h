@@ -92,7 +92,7 @@ public:
     bool exportRecordedMidi(int trackIndex, const juce::File& destination);
     void clearRecordedMidi(int trackIndex);
 
-    std::array<HostedTrackSlot, 19> tracks;
+    std::array<HostedTrackSlot, 23> tracks;
     std::atomic<bool> isPlaying{false};
     std::atomic<double> tempoBPM{120.0};
     std::atomic<int> splitPoint{60};
@@ -153,7 +153,7 @@ private:
     juce::CriticalSection pluginInstanceLock;
     juce::CriticalSection pluginLoadLock;
     juce::ThreadPool pluginLoadThread{ 1 };
-    std::array<std::atomic<bool>, 19> pluginLoading{};
+    std::array<std::atomic<bool>, 23> pluginLoading{};
 
     struct SynthVoice {
         bool active = false;

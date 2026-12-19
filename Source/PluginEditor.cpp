@@ -729,7 +729,7 @@ setResizable(true, true);
     scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff07836));
     scanStatusLabel.setJustificationType(juce::Justification::centredLeft);
     addAndMakeVisible(scanStatusLabel);
-    static const char* liveNames[16] = {"T1","T2","T3","T4","T5","T6","T7","T8","RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"};
+    static const char* liveNames[23] = {"T1","T2","T3","T4","T5","T6","T7","T8","RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2","MAIN","INST 2","INST 3","AUX 1","AUX 2","AUX 3","AUX 4"};
     for (auto* modeButton : { &arrangerMixerBtn, &soloSoundsBtn }) {
         modeButton->setClickingTogglesState(false);
         modeButton->setColour(juce::TextButton::buttonColourId, juce::Colour(0xff172b43));
@@ -764,8 +764,8 @@ setResizable(true, true);
         addAndMakeVisible(sectionButtons[i]);
     }
 
-    static const char* trackNames[16] = {"T1","T2","T3","T4","T5","T6","T7","T8","RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"};
-    for (int i = 0; i < 16; ++i) {
+    static const char* trackNames[23] = {"T1","T2","T3","T4","T5","T6","T7","T8","RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2","MAIN","INST 2","INST 3","AUX 1","AUX 2","AUX 3","AUX 4"};
+    for (int i = 0; i < 23; ++i) {
         trackNameLabels[i].setText(trackNames[i], juce::dontSendNotification);
         trackNameLabels[i].setJustificationType(juce::Justification::centred);
         trackNameLabels[i].setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
@@ -890,7 +890,7 @@ void TyrosArrangerEditor::openVstOptionsDialog() {
 }
 
 void TyrosArrangerEditor::openPluginEditorForTrack(int trackIndex) {
-    if (trackIndex < 0 || trackIndex >= 16) return;
+    if (trackIndex < 0 || trackIndex >= 23) return;
     auto* plugin = processor.tracks[trackIndex].pluginInstance.get();
     if (plugin == nullptr) return;
     if (pluginEditorWindows[trackIndex] == nullptr)
@@ -903,7 +903,7 @@ void TyrosArrangerEditor::openPluginEditorForTrack(int trackIndex) {
 }
 
 void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
-    if (trackIndex < 0 || trackIndex >= 16) return;
+    if (trackIndex < 0 || trackIndex >= 23) return;
     juce::PopupMenu menu;
     const bool hasPlugin = processor.tracks[trackIndex].pluginInstance != nullptr;
     menu.addItem(1, "Built-in sound (INT)", true, !hasPlugin);
@@ -973,34 +973,31 @@ bool TyrosArrangerEditor::keyStateChanged(bool, juce::Component*) {
     return false;
 }
 int TyrosArrangerEditor::getActiveStyleTrackCount() const {
-    int count = 0;
-    for (const int track : styleTrackIndices)
-        if (track >= 8 && track <= 15) ++count;
-    return count;
+    // Always expose all twelve arranger lanes. Empty lanes remain available
+    // for hosted instruments and independent mixer settings.
+    return 12;
 }
 
 void TyrosArrangerEditor::refreshStyleTrackLabels() {
-    static const char* defaultNames[8] = { "RHY1", "RHY2", "BASS", "CHD1", "CHD2", "PAD", "PHR1", "PHR2" };
-    std::array<bool, 8> seen{};
+    static const char* defaultNames[12] = { "RHY1", "RHY2", "BASS", "CHD1", "CHD2", "PAD", "PHR1", "PHR2", "AUX 1", "AUX 2", "AUX 3", "AUX 4" };
+    std::array<bool, 12> seen{};
     for (const auto& sec : processor.styleParser.sections) {
         for (const auto& ev : sec.events) {
-            if (ev.trackIndex >= 0 && ev.trackIndex < 16)
-                seen[static_cast<size_t>(ev.trackIndex % 8)] = true;
+            if (ev.trackIndex >= 0 && ev.trackIndex < 12)
+                seen[static_cast<size_t>(ev.trackIndex)] = true;
+            else if (ev.trackIndex >= 12 && ev.trackIndex < 16)
+                seen[static_cast<size_t>(ev.trackIndex - 12)] = true;
         }
     }
 
-    int slot = 0;
-    for (int channel = 0; channel < 8; ++channel) {
-        if (!seen[static_cast<size_t>(channel)]) continue;
-        styleTrackIndices[static_cast<size_t>(slot)] = 8 + channel;
-        const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel + 8)];
-        styleTrackLabels[static_cast<size_t>(slot)] = juce::String(defaultNames[channel]) + "\n"
-            + (program >= 0 ? gmProgramName(program) : juce::String("Program not set"));
-        ++slot;
-    }
-    for (; slot < 8; ++slot) {
-        styleTrackIndices[static_cast<size_t>(slot)] = -1;
-        styleTrackLabels[static_cast<size_t>(slot)] = "—";
+    for (int channel = 0; channel < 12; ++channel) {
+        const int slot = channel;
+        styleTrackIndices[static_cast<size_t>(slot)] = channel < 8 ? (8 + channel) : (11 + channel);
+        const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
+        const juce::String status = seen[static_cast<size_t>(channel)]
+            ? (program >= 0 ? gmProgramName(program) : juce::String("Program not set"))
+            : juce::String("EMPTY LANE");
+        styleTrackLabels[static_cast<size_t>(slot)] = juce::String(defaultNames[channel]) + "\n" + status;
     }
 }
 
@@ -1009,9 +1006,9 @@ int TyrosArrangerEditor::getBoundTrackForSlot(int slotIndex) const {
         const int layer = juce::jlimit(0, 2, slotIndex);
         return juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(layer)].load());
     }
-    const int slot = juce::jlimit(0, 7, slotIndex);
+    const int slot = juce::jlimit(0, 11, slotIndex);
     const int mappedTrack = styleTrackIndices[static_cast<size_t>(slot)];
-    return juce::jlimit(8, 15, mappedTrack < 0 ? 8 : mappedTrack);
+    return mappedTrack < 0 ? 8 : mappedTrack;
 }
 
 void TyrosArrangerEditor::timerCallback() {
@@ -1030,9 +1027,9 @@ void TyrosArrangerEditor::timerCallback() {
             pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
         const juce::String trackTitle = (mixerBankMode == 0)
             ? juce::String(soloNames[juce::jlimit(0, 7, trk)])
-            : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
+            : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 11, i))].upToFirstOccurrenceOf("\n", false, false);
         const juce::String toneTitle = (mixerBankMode == 1)
-            ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
+            ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 11, i))].fromFirstOccurrenceOf("\n", false, false)
             : ((processor.tracks[trk].hostedPluginName != "INT")
                 ? processor.tracks[trk].hostedPluginName : juce::String("Internal Synth"));
         if (trackNameLabels[i].getText() != trackTitle)
@@ -1242,7 +1239,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
             const juce::String label = (mixerBankMode == 0)
                 ? juce::String(soloBankNames[juce::jlimit(0, 7, trk)])
-                : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
+                : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 11, i))].upToFirstOccurrenceOf("\n", false, false);
             g.setColour(juce::Colour(0xffe2e8f0));
             g.setFont(juce::Font(juce::FontOptions(10.5f).withStyle("Bold")));
             g.drawText(label, static_cast<int>(slot.getX()), static_cast<int>(slot.getY() + 4.0f), static_cast<int>(slot.getWidth()), 18, juce::Justification::centred);
@@ -1386,7 +1383,7 @@ void TyrosArrangerEditor::resized() {
                                     juce::jmax(1, juce::roundToInt(pw * scaleX)), juce::jmax(1, juce::roundToInt(ph * scaleY)));
     };
 
-    for (int i = 0; i < 16; ++i) {
+    for (int i = 0; i < 23; ++i) {
         trackNameLabels[i].setVisible(false);
         trackToneLabels[i].setVisible(false);
         soloButtons[i].setVisible(false);
@@ -1448,9 +1445,9 @@ void TyrosArrangerEditor::resized() {
         trackToneLabels[i].setVisible(true);
         const juce::String lbl = (mixerBankMode == 0)
             ? juce::String(soloNames[juce::jlimit(0, 7, trk)])
-            : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
+            : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 11, i))].upToFirstOccurrenceOf("\n", false, false);
         const juce::String toneName = (mixerBankMode == 1)
-            ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
+            ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 11, i))].fromFirstOccurrenceOf("\n", false, false)
             : ((processor.tracks[trk].hostedPluginName != "INT")
                 ? processor.tracks[trk].hostedPluginName : juce::String("Internal Synth"));
         trackNameLabels[i].setText(lbl, juce::dontSendNotification);
