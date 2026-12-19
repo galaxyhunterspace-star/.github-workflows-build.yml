@@ -711,6 +711,13 @@ setResizable(true, true);
                     if (processor.styParser.loadFromFile(file)) {
                         processor.loadedStyleName = file.getFileName();
                         processor.loadedStylePath = file.getFullPathName();
+                        // Initialize each arranger channel from the style's MIDI CC7 value.
+                        // Channels without CC7 keep the user's existing mixer setting.
+                        for (int channel = 0; channel < 16; ++channel) {
+                            const int styleVolume = processor.styleParser.channelVolumes[static_cast<size_t>(channel)];
+                            if (styleVolume >= 0)
+                                processor.tracks[8 + channel].volume.store(static_cast<float>(styleVolume) / 127.0f);
+                        }
                         processor.resetSectionSelectionToFirstAvailable();
                         nextFillIndex = 0;
                         refreshStyleTrackLabels();
@@ -762,6 +769,7 @@ setResizable(true, true);
         addAndMakeVisible(trackToneLabels[i]);
 
         soloButtons[i].setButtonText("S");
+        soloButtons[i].setTooltip("Solo this track (S)");
         soloButtons[i].setToggleState(processor.tracks[i].solo.load(), juce::dontSendNotification);
         soloButtons[i].onClick = [this, i]() {
             const int trk = getBoundTrackForSlot(i);
@@ -770,6 +778,7 @@ setResizable(true, true);
         addAndMakeVisible(soloButtons[i]);
 
         muteButtons[i].setButtonText("M");
+        muteButtons[i].setTooltip("Mute this track (M)");
         muteButtons[i].setToggleState(processor.tracks[i].muted.load(), juce::dontSendNotification);
         muteButtons[i].onClick = [this, i]() {
             const int trk = getBoundTrackForSlot(i);
@@ -785,11 +794,6 @@ setResizable(true, true);
             const int trk = getBoundTrackForSlot(i);
             const double val = volSliders[i].getValue();
             processor.tracks[trk].volume.store(static_cast<float>(val));
-            activeVolPopupTrack = trk;
-            activeVolPopupValue = juce::jlimit(0, 127, juce::roundToInt(val * 127.0));
-            const auto b = volSliders[i].getBounds().toFloat();
-            activeVolPopupPos = {b.getCentreX(), b.getY() - 10.0f};
-            lastVolDragMs = juce::Time::getMillisecondCounterHiRes();
             repaint();
         };
         addAndMakeVisible(volSliders[i]);
@@ -984,8 +988,10 @@ void TyrosArrangerEditor::refreshStyleTrackLabels() {
         if (!seen[static_cast<size_t>(channel)]) continue;
         styleTrackIndices[static_cast<size_t>(slot)] = 8 + channel;
         const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
-        const juce::String status = program >= 0 ? gmProgramName(program) : juce::String("Program not set");
-        styleTrackLabels[static_cast<size_t>(slot)] = juce::String(defaultNames[channel]) + "\n" + status;
+        const int volume = processor.styleParser.channelVolumes[static_cast<size_t>(channel)];
+        const juce::String programText = program >= 0 ? gmProgramName(program) : juce::String("Program not set");
+        const juce::String volumeText = volume >= 0 ? ("VOL " + juce::String(volume)) : juce::String("VOL --");
+        styleTrackLabels[static_cast<size_t>(slot)] = juce::String(defaultNames[channel]) + "\n" + programText + "  " + volumeText;
         ++slot;
     }
     for (; slot < 16; ++slot) {
@@ -1048,10 +1054,6 @@ void TyrosArrangerEditor::timerCallback() {
         const float db = amp > 0.000001f ? 20.0f * std::log10(amp) : -72.0f;
         const float level = juce::jlimit(0.0f, 1.0f, (db + 54.0f) / 54.0f);
         meterPeakHold[static_cast<size_t>(trk)] = juce::jmax(level, meterPeakHold[static_cast<size_t>(trk)] - 0.012f);
-    }
-
-    if (activeVolPopupTrack >= 0 && (juce::Time::getMillisecondCounterHiRes() - lastVolDragMs) > 900.0) {
-        activeVolPopupTrack = -1;
     }
 
     std::array<bool, 128> pressedNotes{};
@@ -1130,7 +1132,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     }
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
-    const juce::Rectangle<float> scr1(68.0f, 70.0f, 550.0f, 326.0f);
+    const juce::Rectangle<float> scr1(68.0f, 70.0f, 500.0f, 280.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr1, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1147,7 +1149,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText(juce::String(static_cast<int>(processor.tempoBPM.load())), static_cast<int>(scr1.getRight() - 62.0f), static_cast<int>(scr1.getY() + 7.0f), 40, 20, juce::Justification::right);
 
     // Featured style card
-    const juce::Rectangle<float> heroCard(scr1.getX() + 10.0f, scr1.getY() + 36.0f, scr1.getWidth() - 20.0f, 60.0f);
+    const juce::Rectangle<float> heroCard(scr1.getX() + 10.0f, scr1.getY() + 36.0f, scr1.getWidth() - 20.0f, 48.0f);
     juce::ColourGradient heroGrad(juce::Colour(0xff382018), heroCard.getX(), heroCard.getY(), juce::Colour(0xff100b09), heroCard.getRight(), heroCard.getBottom(), false);
     g.setGradientFill(heroGrad);
     g.fillRoundedRectangle(heroCard, 6.0f);
@@ -1199,7 +1201,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     }
 
     // SCREEN 2 (combined arranger + solo mixer)
-    const juce::Rectangle<float> scr2(630.0f, 70.0f, 908.0f, 326.0f);
+    const juce::Rectangle<float> scr2(580.0f, 70.0f, 958.0f, 326.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr2, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1215,8 +1217,8 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         g.setColour(juce::Colour(0xffffb16d));
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
         if (arrangerCount > 0)
-            g.drawText("ARRANGER TRACKS", 642, 74, static_cast<int>(arrangerWidth), 20, juce::Justification::left);
-        g.drawText("SOLO SOUNDS", static_cast<int>(642.0f + arrangerWidth), 74,
+            g.drawText("ARRANGER TRACKS", 592, 74, static_cast<int>(arrangerWidth), 20, juce::Justification::left);
+        g.drawText("SOLO SOUNDS", static_cast<int>(592.0f + arrangerWidth), 74,
                    static_cast<int>(colW * 3.0f), 20, juce::Justification::centred);
         if (arrangerCount > 0) {
             g.setColour(juce::Colour(0xffff8a3d));
@@ -1270,19 +1272,19 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     // Main START / STOP button remains the single transport control.
 
     // Left pitch & mod wheels beside keyboard
-    const juce::Rectangle<float> wheelBay(10.0f, 680.0f, 128.0f, 194.0f);
+    const juce::Rectangle<float> wheelBay(10.0f, 510.0f, 128.0f, 194.0f);
     juce::ColourGradient wbGrad(juce::Colour(0xff2c3138), wheelBay.getX(), wheelBay.getY(), juce::Colour(0xff11151b), wheelBay.getRight(), wheelBay.getBottom(), false);
     g.setGradientFill(wbGrad);
     g.fillRoundedRectangle(wheelBay, 8.0f);
     for (int w = 0; w < 2; ++w) {
         const float wx = 20.0f + w * 54.0f;
         g.setColour(juce::Colour(0xff070a0e));
-        g.fillRoundedRectangle(wx, 704.0f, 36.0f, 154.0f, 5.0f);
+        g.fillRoundedRectangle(wx, 534.0f, 36.0f, 154.0f, 5.0f);
         g.setColour(juce::Colour(0xfff07836));
-        g.fillRoundedRectangle(wx + 3.0f, 772.0f, 30.0f, 18.0f, 3.0f);
+        g.fillRoundedRectangle(wx + 3.0f, 602.0f, 30.0f, 18.0f, 3.0f);
         g.setColour(juce::Colour(0xffcbd5e1));
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-        g.drawText(w == 0 ? "PITCH BEND" : "MODULATION", static_cast<int>(wx - 7), 684, 50, 14, juce::Justification::centred);
+        g.drawText(w == 0 ? "PITCH BEND" : "MODULATION", static_cast<int>(wx - 7), 514, 50, 14, juce::Justification::centred);
     }
 
     // Live zone routing remains internal; the obsolete floating zone window is not shown.
@@ -1290,28 +1292,12 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     // Chord readout pill above keyboard left corner
     g.setColour(juce::Colour(0xff34d399));
     g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
-    g.drawText("CHORD: " + processor.currentChord.name, 148, 456, 220, 18, juce::Justification::left);
+    g.drawText("CHORD: " + processor.currentChord.name, 148, 478, 220, 14, juce::Justification::left);
 }
 
 void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
-    const float virtH = 930.0f;
-    const float scaleX = (getWidth() / 1600.0f) * uiScale;
-    const float scaleY = (getHeight() / virtH) * uiScale;
-    const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
-    g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
+    juce::ignoreUnused(g);
 
-    if (activeVolPopupTrack >= 0) {
-        const float vx = juce::jlimit(60.0f, 1540.0f, (activeVolPopupPos.x - ox) / juce::jmax(0.01f, scaleX));
-        const float vy = juce::jlimit(40.0f, 660.0f, (activeVolPopupPos.y - oy) / juce::jmax(0.01f, scaleY));
-        juce::Rectangle<float> badge(vx - 22.0f, vy - 22.0f, 44.0f, 22.0f);
-        g.setColour(juce::Colour(0xff06101a).withAlpha(0.96f));
-        g.fillRoundedRectangle(badge, 5.0f);
-        g.setColour(juce::Colour(0xfff07836));
-        g.drawRoundedRectangle(badge, 5.0f, 1.4f);
-        g.setColour(juce::Colour(0xffe0f2fe));
-        g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
-        g.drawText(juce::String(activeVolPopupValue), badge.toNearestInt(), juce::Justification::centred);
-    }
 }
 
 void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
@@ -1343,14 +1329,14 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
 
     if (visibleSectionCount == 0) return;
     constexpr float x = 78.0f;
-    constexpr float y = 174.0f;
-    constexpr float totalWidth = 530.0f;
+    constexpr float y = 160.0f;
+    constexpr float totalWidth = 480.0f;
     constexpr float gapX = 5.0f;
     constexpr float gapY = 6.0f;
     constexpr float tileWidth = (totalWidth - 3.0f * gapX) / 4.0f;
-    constexpr float maxTileHeight = 60.0f;
+    constexpr float maxTileHeight = 42.0f;
     const int rows = (visibleSectionCount + 3) / 4;
-    const float tileHeight = juce::jmin(maxTileHeight, (204.0f - (rows - 1) * gapY) / rows);
+    const float tileHeight = juce::jmin(maxTileHeight, (166.0f - (rows - 1) * gapY) / rows);
 
     for (int i = 0; i < visibleSectionCount; ++i) {
         const int col = i % 4;
@@ -1407,8 +1393,8 @@ void TyrosArrangerEditor::resized() {
     dawSyncButton.setBounds(toScreen(1320.0f, 432.0f, 100.0f, 28.0f));
 
     // Keep the interactive controls aligned with the two painted wheel wells.
-    pitchWheelSlider.setBounds(toScreen(23.0f, 704.0f, 30.0f, 154.0f));
-    modulationWheelSlider.setBounds(toScreen(77.0f, 704.0f, 30.0f, 154.0f));
+    pitchWheelSlider.setBounds(toScreen(23.0f, 534.0f, 30.0f, 154.0f));
+    modulationWheelSlider.setBounds(toScreen(77.0f, 534.0f, 30.0f, 154.0f));
 
     // Top-right utility buttons
     uiScaleSelector.setBounds(toScreen(944.0f, 24.0f, 76.0f, 26.0f));
@@ -1425,7 +1411,7 @@ void TyrosArrangerEditor::resized() {
 
     // Combined mixer: active MIDI style channels first, then the three solo layers.
     const int activeCount = getActiveStyleTrackCount() + 3;
-    const float mixX = 642.0f, mixY = 112.0f, mixW = 884.0f, mixH = 276.0f;
+    const float mixX = 592.0f, mixY = 112.0f, mixW = 934.0f, mixH = 276.0f;
     const float colW = mixW / static_cast<float>(juce::jmax(1, activeCount));
     for (int i = 0; i < activeCount; ++i) {
         const int trk = getBoundTrackForSlot(i);
@@ -1453,6 +1439,16 @@ void TyrosArrangerEditor::resized() {
         muteButtons[i].setBounds(toScreen(tx + 6.0f + (colW - 10.0f) * 0.5f, mixY + 38.0f, (colW - 10.0f) * 0.5f, 20.0f));
         volSliders[i].setVisible(true);
         volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
+        if (isArranger) {
+            const int channel = trk - 8;
+            const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
+            const int styleVolume = processor.styleParser.channelVolumes[static_cast<size_t>(channel)];
+            volSliders[i].setTooltip("MIDI CH " + juce::String(channel + 1)
+                + " | Program Change: " + (program >= 0 ? gmProgramName(program) : juce::String("not set"))
+                + " | Style CC7 Volume: " + (styleVolume >= 0 ? juce::String(styleVolume) : juce::String("not set")));
+        } else {
+            volSliders[i].setTooltip("Solo layer volume");
+        }
         volSliders[i].setBounds(toScreen(tx + 12.0f, mixY + 60.0f, colW - 24.0f, 126.0f));
         panSliders[i].setVisible(true);
         panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
@@ -1468,11 +1464,11 @@ void TyrosArrangerEditor::resized() {
         pluginOpenButtons[i].setVisible(false);
     }
 
-    // Six-octave keyboard: C2 through B7 (42 white keys). Widening the window
+    // Six-octave keyboard: C2 through B7 (42 white keys), raised toward the upper panel. Widening the window
     // increases key width instead of extending past MIDI 108 and duplicating notes.
     pianoKeyboard.setKeySpan(36, 42);
     pianoKeyboard.setZoneSplits(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
-    const auto kbRect = toScreen(148.0f, 690.0f, 1404.0f, 184.0f);
+    const auto kbRect = toScreen(148.0f, 520.0f, 1404.0f, 184.0f);
     pianoKeyboard.setVisible(true);
     splitPointMarker.setVisible(true);
     pianoKeyboard.setBounds(kbRect);

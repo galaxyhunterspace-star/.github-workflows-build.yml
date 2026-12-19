@@ -31,3 +31,10 @@ Kompilacja nie została potwierdzona w tym środowisku: CMake nie mógł pobrać
 - Każdy kanał MIDI ma osobny tor procesora: kanał 1–16 mapuje się odpowiednio na wewnętrzne tory 8–23, bez nakładania się kanałów.
 - Trzy tory solowe L1–L3 są zawsze wyświetlane po prawej stronie ścieżek aranżera.
 - Rozszerzono pulę torów procesora i kontrolki miksera do 24 pozycji (8 slotów solowych + 16 kanałów aranżera).
+
+## Mixer and keyboard layout refinement
+- Removed the floating numeric volume badge above faders to prevent doubled/overlapping digits.
+- Reduced the style/variation panel footprint and widened the combined arranger/solo mixer.
+- Moved the keyboard and pitch/modulation wheels upward to reduce the empty gap below the upper panel.
+- Kept visible per-track Solo (S) and Mute (M) controls with explicit tooltips.
+- Read MIDI Program Change metadata and channel volume (CC7) from the loaded style; CC7 initializes the corresponding arranger mixer fader. Channels without a CC7 event retain their current mixer level.

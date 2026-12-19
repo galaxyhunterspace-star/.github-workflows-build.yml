@@ -44,6 +44,7 @@ public:
     int timeSigDen = 4;
     std::array<StyleSectionData, kStyleSectionCount> sections;
     std::array<int, 16> channelPrograms{}; // MIDI Program Change, 0-127; -1 when absent
+    std::array<int, 16> channelVolumes{};  // MIDI CC7 volume, 0-127; -1 when absent
 
     bool hasSection(SectionType section) const {
         const auto index = static_cast<size_t>(section);
@@ -82,6 +83,7 @@ private:
         for (auto& s : sections) { s.events.clear(); s.lengthBars = 1; s.present = false; }
         tempoBPM = 120.0; timeSigNum = 4; timeSigDen = 4;
         channelPrograms.fill(-1);
+        channelVolumes.fill(-1);
         lastDiagnostic.clear();
     }
 
@@ -193,11 +195,15 @@ private:
             for (int i = 0; i < seq->getNumEvents(); ++i) {
                 const auto& msg = seq->getEventPointer(i)->message;
                 if (msg.isProgramChange()) {
-                    // Program Change is read only as descriptive metadata for the mixer.
-                    // It is intentionally not stored as a playable StyleEvent and is never
-                    // forwarded to hosted instruments; the user's loaded patch stays active.
+                    // Preserve the style's GM Program Change as mixer metadata.
                     const int channelIndex = juce::jlimit(0, 15, msg.getChannel() - 1);
                     channelPrograms[static_cast<size_t>(channelIndex)] = msg.getProgramChangeNumber();
+                } else if (msg.isController() && msg.getControllerNumber() == 7) {
+                    // MIDI CC7 is the channel volume stored by the source style.
+                    const int channelIndex = juce::jlimit(0, 15, msg.getChannel() - 1);
+                    auto& initialVolume = channelVolumes[static_cast<size_t>(channelIndex)];
+                    if (initialVolume < 0)
+                        initialVolume = msg.getControllerValue();
                 } else if (msg.isTempoMetaEvent()) {
                     const double spq = msg.getTempoSecondsPerQuarterNote();
                     if (spq > 0.0) tempoBPM = juce::jlimit(20.0, 400.0, 60.0 / spq);

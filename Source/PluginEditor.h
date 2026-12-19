@@ -249,10 +249,6 @@ private:
     std::array<juce::TextButton, 24> pluginSelectButtons;
     std::array<juce::DrawableButton, 24> pluginOpenButtons;
 
-    int activeVolPopupTrack = -1;
-    juce::Point<float> activeVolPopupPos;
-    int activeVolPopupValue = 0;
-    double lastVolDragMs = 0.0;
 
     int selectedPartSlot = 0;
     int selectedVariationSlot = 0;
