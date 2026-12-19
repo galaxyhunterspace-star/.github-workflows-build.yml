@@ -93,7 +93,6 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
         g.setColour(juce::Colour(0xff070a0e));
         g.fillRoundedRectangle(left, trackY - 4.0f, right - left, 8.0f, 4.0f);
         g.setColour(juce::Colour(0xff2b3746));
-        g.drawRoundedRectangle(left, trackY - 4.0f, right - left, 8.0f, 4.0f, 1.0f);
         const float centre = left + (right - left) * 0.5f;
         const float thumbX = juce::jlimit(left, right, sliderPos);
         const float fillLeft = juce::jmin(centre, thumbX);
@@ -106,7 +105,6 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
         g.setColour(juce::Colour(0xffdce6f0));
         g.fillRoundedRectangle(cap, 3.0f);
         g.setColour(juce::Colour(0xff11161d));
-        g.drawRoundedRectangle(cap, 3.0f, 1.0f);
         return;
     }
 
@@ -116,7 +114,6 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     g.setColour(juce::Colour(0xff070a0e));
     g.fillRoundedRectangle(trackX - 4.5f, top, 9.0f, bottom - top, 4.0f);
     g.setColour(juce::Colour(0xff2b3746));
-    g.drawRoundedRectangle(trackX - 4.5f, top, 9.0f, bottom - top, 4.0f, 1.0f);
     const float filledTop = juce::jlimit(top, bottom, sliderPos);
     juce::ColourGradient railGlow(juce::Colour(0xfff07836), trackX, filledTop,
                                   juce::Colour(0xff0ea5e9), trackX, bottom, false);
@@ -128,7 +125,6 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     g.setColour(juce::Colour(0xffdce6f0));
     g.fillRoundedRectangle(cap, 3.5f);
     g.setColour(juce::Colour(0xff11161d));
-    g.drawRoundedRectangle(cap, 3.5f, 1.0f);
 }
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
@@ -1596,7 +1592,7 @@ void TyrosArrangerEditor::resized() {
         panValueLabels[i].setText(panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount),
                                   juce::dontSendNotification);
         panValueLabels[i].setVisible(true);
-        panSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 184.0f, colW - 19.0f, 16.0f));
+        panSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 184.0f, colW - 10.0f, 16.0f));
         panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 200.0f, colW - 6.0f, 12.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
