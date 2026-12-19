@@ -240,6 +240,7 @@ private:
     std::array<juce::Label, 24> soloButtonLabels;
     std::array<juce::Label, 24> muteButtonLabels;
     std::array<juce::Slider, 24> volSliders;
+    std::array<juce::Label, 24> volumeValueLabels;
     std::array<juce::Slider, 24> panSliders;
     juce::Slider tempoSlider;
     juce::ToggleButton dawSyncButton{"DAW SYNC"};

@@ -788,10 +788,16 @@ setResizable(true, true);
         volSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
         volSliders[i].setRange(0.0, 1.0, 1.0 / 127.0);
         volSliders[i].setValue(processor.tracks[i].volume.load());
+        volumeValueLabels[i].setJustificationType(juce::Justification::centred);
+        volumeValueLabels[i].setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
+        volumeValueLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffdce8f5));
+        volumeValueLabels[i].setText(juce::String(juce::roundToInt(volSliders[i].getValue() * 127.0)), juce::dontSendNotification);
+        addAndMakeVisible(volumeValueLabels[i]);
         volSliders[i].onValueChange = [this, i]() {
             const int trk = getBoundTrackForSlot(i);
             const double val = volSliders[i].getValue();
             processor.tracks[trk].volume.store(static_cast<float>(val));
+            volumeValueLabels[i].setText(juce::String(juce::roundToInt(val * 127.0)), juce::dontSendNotification);
             repaint();
         };
         addAndMakeVisible(volSliders[i]);
@@ -1041,6 +1047,9 @@ void TyrosArrangerEditor::timerCallback() {
             soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
         if (!volSliders[i].isMouseButtonDown() && std::abs(volSliders[i].getValue() - processor.tracks[trk].volume.load()) > 0.001)
             volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
+        const int volumeValue = juce::jlimit(0, 127, juce::roundToInt(volSliders[i].getValue() * 127.0));
+        if (volumeValueLabels[i].getText() != juce::String(volumeValue))
+            volumeValueLabels[i].setText(juce::String(volumeValue), juce::dontSendNotification);
         if (!panSliders[i].isMouseButtonDown() && std::abs(panSliders[i].getValue() - processor.tracks[trk].pan.load()) > 0.005)
             panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
         const int shift = juce::jlimit(-24, 24, processor.tracks[trk].octaveTranspose.load());
@@ -1230,13 +1239,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             g.fillRoundedRectangle(slot, 5.0f);
             g.setColour(i == arrangerCount ? juce::Colour(0xffff8a3d) : juce::Colour(0xff713b28));
             g.drawRoundedRectangle(slot, 5.0f, i == arrangerCount ? 1.5f : 1.0f);
-            const juce::String label = i < arrangerCount
-                ? styleTrackLabels[static_cast<size_t>(i)].upToFirstOccurrenceOf("\n", false, false)
-                : juce::String("L") + juce::String(i - arrangerCount + 1);
-            g.setColour(juce::Colour(0xffe2e8f0));
-            g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-            auto labelBounds = slot.withHeight(20.0f);
-            g.drawFittedText(label, labelBounds.toNearestInt(), juce::Justification::centred, 1);
             const juce::Rectangle<float> meter(slot.getCentreX() - juce::jmin(8.0f, colW * 0.18f), slot.getY() + 26.0f,
                                                 juce::jmin(16.0f, colW * 0.36f), juce::jmax(20.0f, slot.getHeight() - 150.0f));
             g.setColour(juce::Colour(0xff060a10));
@@ -1249,6 +1251,23 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             meterGrad.addColour(0.35, juce::Colour(0xffeab308));
             g.setGradientFill(meterGrad);
             g.fillRoundedRectangle(meter.getX() + 2.0f, meter.getBottom() - fillH, juce::jmax(1.0f, meter.getWidth() - 4.0f), fillH, 2.0f);
+
+            // 16-segment volume LED ladder, mapped directly to MIDI CC7 values 0..127.
+            const float ledX = slot.getRight() - 9.0f;
+            const float ledTop = slot.getY() + 84.0f;
+            const float ledHeight = 104.0f;
+            constexpr int ledCount = 16;
+            constexpr float ledGap = 1.5f;
+            const float ledSegmentHeight = (ledHeight - ledGap * (ledCount - 1)) / ledCount;
+            const int volume127 = juce::jlimit(0, 127, juce::roundToInt(volSliders[i].getValue() * 127.0));
+            const int litSegments = juce::roundToInt((volume127 / 127.0f) * ledCount);
+            for (int led = 0; led < ledCount; ++led) {
+                const float y = ledTop + ledHeight - (led + 1) * (ledSegmentHeight + ledGap) + ledGap;
+                const juce::Colour ledColour = led >= 14 ? juce::Colour(0xffef4444)
+                    : (led >= 10 ? juce::Colour(0xffeab308) : juce::Colour(0xff22c55e));
+                g.setColour(led < litSegments ? ledColour : ledColour.withAlpha(0.16f));
+                g.fillRoundedRectangle(ledX, y, 4.5f, ledSegmentHeight, 1.0f);
+            }
         }
     }
 
@@ -1366,6 +1385,7 @@ void TyrosArrangerEditor::resized() {
         soloButtonLabels[i].setVisible(false);
         muteButtonLabels[i].setVisible(false);
         volSliders[i].setVisible(false);
+        volumeValueLabels[i].setVisible(false);
         panSliders[i].setVisible(false);
         octaveTransposeSelectors[i].setVisible(false);
         pluginSelectButtons[i].setVisible(false);
@@ -1446,6 +1466,9 @@ void TyrosArrangerEditor::resized() {
         muteButtonLabels[i].setBounds(toScreen(muteX, mixY + 57.0f, toggleSize, 12.0f));
         volSliders[i].setVisible(true);
         volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
+        volumeValueLabels[i].setVisible(true);
+        volumeValueLabels[i].setText(juce::String(juce::roundToInt(volSliders[i].getValue() * 127.0)), juce::dontSendNotification);
+        volumeValueLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 68.0f, colW - 4.0f, 11.0f));
         if (isArranger) {
             const int channel = trk - 8;
             const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
@@ -1456,7 +1479,7 @@ void TyrosArrangerEditor::resized() {
         } else {
             volSliders[i].setTooltip("Solo layer volume");
         }
-        volSliders[i].setBounds(toScreen(tx + 12.0f, mixY + 72.0f, colW - 24.0f, 114.0f));
+        volSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 82.0f, colW - 19.0f, 104.0f));
         panSliders[i].setVisible(true);
         panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
         panSliders[i].setBounds(toScreen(tx + (colW - juce::jmin(40.0f, colW - 4.0f)) * 0.5f, mixY + 178.0f, juce::jmin(40.0f, colW - 4.0f), 48.0f));
