@@ -131,6 +131,8 @@ public:
     void requestSection(SectionType next);
     void resetSectionSelectionToFirstAvailable();
     void setPlaying(bool play);
+    void setTrackAudition(int trackIndex);
+    std::atomic<int> trackAuditionIndex{-1};
     void handleVirtualKeyNote(int midiNote, bool isDown);
 
     juce::String loadedStyleName = "None (use .sty import)";
