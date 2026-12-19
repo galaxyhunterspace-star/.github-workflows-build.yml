@@ -1229,17 +1229,17 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         const auto r = partTiles[static_cast<size_t>(i)];
         juce::String label;
         switch (section) {
-            case SectionType::Intro1: label = "INTRO A"; break;
-            case SectionType::Intro2: label = "INTRO B"; break;
-            case SectionType::Intro3: label = "INTRO C"; break;
-            case SectionType::MainA:  label = "VAR 1\nMAIN A"; break;
-            case SectionType::MainB:  label = "VAR 2\nMAIN B"; break;
-            case SectionType::MainC:  label = "VAR 3\nMAIN C"; break;
-            case SectionType::MainD:  label = "VAR 4\nMAIN D"; break;
-            case SectionType::FillA:  label = "FILL AA"; break;
-            case SectionType::FillB:  label = "FILL BB"; break;
-            case SectionType::FillC:  label = "FILL CC"; break;
-            case SectionType::FillD:  label = "FILL DD"; break;
+            case SectionType::Intro1: label = "INTRO 1"; break;
+            case SectionType::Intro2: label = "INTRO 2"; break;
+            case SectionType::Intro3: label = "INTRO 3"; break;
+            case SectionType::MainA:  label = "VAR 1"; break;
+            case SectionType::MainB:  label = "VAR 2"; break;
+            case SectionType::MainC:  label = "VAR 3"; break;
+            case SectionType::MainD:  label = "VAR 4"; break;
+            case SectionType::FillA:  label = "FILL 1"; break;
+            case SectionType::FillB:  label = "FILL 2"; break;
+            case SectionType::FillC:  label = "FILL 3"; break;
+            case SectionType::FillD:  label = "FILL 4"; break;
             case SectionType::Outro1: label = "END 1"; break;
             case SectionType::Outro2: label = "END 2"; break;
             case SectionType::Outro3: label = "END 3"; break;
