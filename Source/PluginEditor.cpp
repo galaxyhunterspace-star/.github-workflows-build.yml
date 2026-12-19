@@ -266,6 +266,28 @@ void VstPathsOptionsWindow::ContentComponent::resized() {
     rememberPluginsBtn.setBounds(16, 382, 330, 28); scanNowBtn.setBounds(360, 420, 120, 30); closeBtn.setBounds(488, 420, 116, 30);
 }
 
+void Pa1000LookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool isButtonDown,
+                                      int buttonX, int buttonY, int buttonW, int buttonH,
+                                      juce::ComboBox& comboBox) {
+    auto bounds = juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(width), static_cast<float>(height)).reduced(1.0f);
+    juce::ColourGradient glass(isButtonDown ? juce::Colour(0xff382117) : juce::Colour(0xff24201d),
+                               bounds.getX(), bounds.getY(),
+                               juce::Colour(0xff0d0e0f), bounds.getX(), bounds.getBottom(), false);
+    g.setGradientFill(glass);
+    g.fillRoundedRectangle(bounds, 3.5f);
+    g.setColour(isButtonDown ? juce::Colour(0xffe87536) : juce::Colour(0xff68402d));
+    g.drawRoundedRectangle(bounds, 3.5f, isButtonDown ? 1.35f : 0.85f);
+    g.setColour(juce::Colour(0xffe87536).withAlpha(0.9f));
+    const float cx = static_cast<float>(buttonX) + static_cast<float>(buttonW) * 0.5f;
+    const float cy = static_cast<float>(buttonY) + static_cast<float>(buttonH) * 0.5f;
+    juce::Path arrow;
+    arrow.startNewSubPath(cx - 3.5f, cy - 1.5f);
+    arrow.lineTo(cx, cy + 2.0f);
+    arrow.lineTo(cx + 3.5f, cy - 1.5f);
+    g.strokePath(arrow, juce::PathStrokeType(1.4f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+    juce::ignoreUnused(comboBox);
+}
+
 juce::Font Pa1000LookAndFeel::getComboBoxFont(juce::ComboBox& comboBox) {
     const float h = static_cast<float>(comboBox.getHeight());
     return juce::Font(juce::FontOptions(juce::jlimit(7.5f, 12.5f, h * 0.52f)).withStyle("Bold"));
@@ -596,6 +618,12 @@ setResizable(true, true);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
+    for (auto* selector : { &startModeSelector, &chordModeSelector }) {
+        selector->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff111315));
+        selector->setColour(juce::ComboBox::textColourId, juce::Colours::white);
+        selector->setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff68402d));
+        selector->setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffe87536));
+    }
 
     addAndMakeVisible(startStopBtn);
     startStopBtn.onClick = [this]() { processor.setPlaying(!processor.isPlaying.load()); };
@@ -1139,7 +1167,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     }
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
-    const juce::Rectangle<float> scr1(68.0f, 70.0f, 500.0f, 280.0f);
+    const juce::Rectangle<float> scr1(68.0f, 70.0f, 500.0f, 330.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr1, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1156,18 +1184,42 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText(juce::String(static_cast<int>(processor.tempoBPM.load())), static_cast<int>(scr1.getRight() - 62.0f), static_cast<int>(scr1.getY() + 7.0f), 40, 20, juce::Justification::right);
 
     // Featured style card
-    const juce::Rectangle<float> heroCard(scr1.getX() + 10.0f, scr1.getY() + 36.0f, scr1.getWidth() - 20.0f, 48.0f);
+    const juce::Rectangle<float> heroCard(scr1.getX() + 10.0f, scr1.getY() + 36.0f, scr1.getWidth() - 20.0f, 104.0f);
     juce::ColourGradient heroGrad(juce::Colour(0xff382018), heroCard.getX(), heroCard.getY(), juce::Colour(0xff100b09), heroCard.getRight(), heroCard.getBottom(), false);
     g.setGradientFill(heroGrad);
     g.fillRoundedRectangle(heroCard, 6.0f);
     g.setColour(juce::Colour(0xffb93620).withAlpha(0.7f));
     g.drawRoundedRectangle(heroCard, 6.0f, 1.0f);
     g.setColour(juce::Colours::white);
-    g.setFont(juce::Font(juce::FontOptions(15.0f).withStyle("Bold")));
-    g.drawText("Arranger Engine", static_cast<int>(heroCard.getX() + 16.0f), static_cast<int>(heroCard.getY() + 9.0f), 260, 22, juce::Justification::left);
+    g.setFont(juce::Font(juce::FontOptions(17.0f).withStyle("Bold")));
+    g.drawText("ARRANGER ENGINE", static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 12.0f), 300, 26, juce::Justification::left);
     g.setColour(juce::Colour(0xffffb16d));
+    g.setFont(juce::Font(juce::FontOptions(12.0f)));
+    g.drawText("ACTIVE STYLE  •  " + processor.loadedStyleName, static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 42.0f), 440, 18, juce::Justification::left, true);
+    g.setColour(juce::Colour(0xffff9a52));
+    g.setFont(juce::Font(juce::FontOptions(23.0f).withStyle("Bold")));
+    g.drawText(getSectionName(processor.currentSection).toUpperCase(),
+               static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 64.0f), 440, 30, juce::Justification::left, true);
+
+    // Enlarged display status area beneath the current-section card.
+    const juce::Rectangle<float> statusCard(scr1.getX() + 10.0f, scr1.getY() + 150.0f, scr1.getWidth() - 20.0f, 166.0f);
+    g.setColour(juce::Colour(0xff101316));
+    g.fillRoundedRectangle(statusCard, 6.0f);
+    g.setColour(juce::Colour(0xff4a3428));
+    g.drawRoundedRectangle(statusCard, 6.0f, 1.0f);
+    g.setColour(juce::Colour(0xffe87536));
+    g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
+    g.drawText("ARRANGER STATUS", static_cast<int>(statusCard.getX() + 16.0f), static_cast<int>(statusCard.getY() + 14.0f), 180, 16, juce::Justification::left);
+    g.setColour(processor.isPlaying.load() ? juce::Colour(0xff55c98a) : juce::Colour(0xff94a3b8));
+    g.setFont(juce::Font(juce::FontOptions(19.0f).withStyle("Bold")));
+    g.drawText(processor.isPlaying.load() ? "PLAYING" : "STOPPED",
+               static_cast<int>(statusCard.getX() + 16.0f), static_cast<int>(statusCard.getY() + 40.0f), 220, 28, juce::Justification::left);
+    g.setColour(juce::Colour(0xffcbd5e1));
     g.setFont(juce::Font(juce::FontOptions(11.0f)));
-    g.drawText("Section: " + getSectionName(processor.currentSection), static_cast<int>(heroCard.getX() + 16.0f), static_cast<int>(heroCard.getY() + 32.0f), 260, 18, juce::Justification::left);
+    g.drawText("STYLE SECTIONS  " + juce::String(visibleSectionCount),
+               static_cast<int>(statusCard.getX() + 16.0f), static_cast<int>(statusCard.getY() + 92.0f), 190, 18, juce::Justification::left);
+    g.drawText("TEMPO  " + juce::String(juce::roundToInt(processor.tempoBPM.load())) + " BPM",
+               static_cast<int>(statusCard.getX() + 250.0f), static_cast<int>(statusCard.getY() + 92.0f), 190, 18, juce::Justification::left);
 
     // Show only sections actually present in the loaded style.
     for (int i = 0; i < visibleSectionCount; ++i) {
@@ -1186,19 +1238,29 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             case SectionType::FillB:  label = "FILL BB"; break;
             case SectionType::FillC:  label = "FILL CC"; break;
             case SectionType::FillD:  label = "FILL DD"; break;
-            case SectionType::Outro1: label = "ENDING A"; break;
-            case SectionType::Outro2: label = "ENDING B"; break;
-            case SectionType::Outro3: label = "ENDING C"; break;
+            case SectionType::Outro1: label = "END\nA"; break;
+            case SectionType::Outro2: label = "END\nB"; break;
+            case SectionType::Outro3: label = "END\nC"; break;
             case SectionType::Break: label = "BREAK"; break;
         }
         const bool selected = (processor.currentSection == section);
-        g.setColour(selected ? juce::Colour(0xffc84a25) : juce::Colour(0xff21140f));
-        g.fillRoundedRectangle(r, 4.0f);
-        g.setColour(selected ? juce::Colour(0xffff9a52) : juce::Colour(0xff713b28));
-        g.drawRoundedRectangle(r, 4.0f, 1.0f);
+        const juce::Colour edge = selected ? juce::Colour(0xffe87536) : juce::Colour(0xff68402d);
+        const juce::Colour top = selected ? juce::Colour(0xff382117) : juce::Colour(0xff24201d);
+        const juce::Colour bottom = selected ? juce::Colour(0xff17100d) : juce::Colour(0xff0d0e0f);
+        juce::ColourGradient tileGlass(top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false);
+        g.setGradientFill(tileGlass);
+        g.fillRoundedRectangle(r, 3.5f);
+        g.setColour(edge);
+        g.drawRoundedRectangle(r, 3.5f, selected ? 1.35f : 0.85f);
+        if (selected) {
+            g.setColour(juce::Colour(0xffe87536).withAlpha(0.16f));
+            g.fillRoundedRectangle(r.reduced(2.0f), 2.5f);
+            g.setColour(juce::Colour(0xffe87536));
+            g.fillRoundedRectangle(r.getX() + 5.0f, r.getBottom() - 3.0f, r.getWidth() - 10.0f, 1.2f, 0.6f);
+        }
         g.setColour(juce::Colours::white);
-        g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
-        g.drawFittedText(label, r.toNearestInt().reduced(2), juce::Justification::centred, 2);
+        g.setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
+        g.drawFittedText(label, r.toNearestInt().reduced(1), juce::Justification::centred, 2);
     }
     if (visibleSectionCount == 0) {
         g.setColour(juce::Colour(0xff94a3b8));
@@ -1281,11 +1343,13 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawRoundedRectangle(barRect, 5.0f, 1.0f);
 
     g.setColour(juce::Colour(0xffcbd5e1));
-    g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-    g.drawText("START MODE", 764, 415, 160, 12, juce::Justification::centred);
-    g.drawText("HOLD", 936, 415, 86, 12, juce::Justification::centred);
-    g.drawText("START / STOP", 1054, 415, 96, 12, juce::Justification::centred);
-    g.drawText("TEMPO", 1418, 415, 110, 12, juce::Justification::centred);
+    g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+    g.drawText("CHORD MODE", 722, 415, 144, 12, juce::Justification::centred);
+    g.drawText("START MODE", 874, 415, 160, 12, juce::Justification::centred);
+    g.drawText("HOLD", 1042, 415, 86, 12, juce::Justification::centred);
+    g.drawText("START / STOP", 1136, 415, 96, 12, juce::Justification::centred);
+    g.drawText("DAW SYNC", 1240, 415, 100, 12, juce::Justification::centred);
+    g.drawText("TEMPO", 1410, 415, 100, 12, juce::Justification::centred);
 
     // The redundant Fill, arrow and bracket transport mini-buttons were removed.
     // Main START / STOP button remains the single transport control.
@@ -1347,24 +1411,17 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
     }
 
     if (visibleSectionCount == 0) return;
-    constexpr float x = 78.0f;
-    constexpr float y = 160.0f;
-    constexpr float totalWidth = 480.0f;
-    constexpr float gapX = 5.0f;
-    constexpr float gapY = 6.0f;
-    constexpr float tileWidth = (totalWidth - 3.0f * gapX) / 4.0f;
-    constexpr float maxTileHeight = 42.0f;
-    const int rows = (visibleSectionCount + 3) / 4;
-    const float tileHeight = juce::jmin(maxTileHeight, (166.0f - (rows - 1) * gapY) / rows);
+    // All available arranger sections share one compact horizontal strip.
+    constexpr float x = 68.0f;
+    constexpr float y = 428.0f;
+    constexpr float totalWidth = 645.0f;
+    constexpr float gapX = 3.0f;
+    constexpr float tileWidth = (totalWidth - (kStyleSectionCount - 1) * gapX) / kStyleSectionCount;
+    constexpr float tileHeight = 36.0f;
 
     for (int i = 0; i < visibleSectionCount; ++i) {
-        const int col = i % 4;
-        const int row = i / 4;
         partTiles[static_cast<size_t>(i)] = {
-            x + col * (tileWidth + gapX),
-            y + row * (tileHeight + gapY),
-            tileWidth,
-            tileHeight
+            x + i * (tileWidth + gapX), y, tileWidth, tileHeight
         };
     }
 }
@@ -1401,18 +1458,18 @@ void TyrosArrangerEditor::resized() {
     for (int i = 0; i < kStyleSectionCount; ++i)
         sectionButtons[i].setVisible(false);
 
-    breakBtnRect      = { 548.0f, 430.0f, 56.0f, 34.0f };
-    startModeSelector.setVisible(true);
-    startModeSelector.setBounds(toScreen(764.0f, 430.0f, 160.0f, 34.0f));
+    breakBtnRect = {};
     chordModeSelector.setVisible(true);
-    chordModeSelector.setBounds(toScreen(610.0f, 430.0f, 144.0f, 34.0f));
+    chordModeSelector.setBounds(toScreen(722.0f, 428.0f, 144.0f, 36.0f));
+    startModeSelector.setVisible(true);
+    startModeSelector.setBounds(toScreen(874.0f, 428.0f, 160.0f, 36.0f));
     holdModeBtn.setVisible(true);
-    holdModeBtn.setBounds(toScreen(936.0f, 430.0f, 86.0f, 34.0f));
-    startStopBtn.setBounds(toScreen(1054.0f, 428.0f, 96.0f, 38.0f));
-    transportPlayRect = { 1164.0f, 430.0f, 42.0f, 34.0f };
-    transportStopRect = { 1212.0f, 430.0f, 42.0f, 34.0f };
-    tempoSlider.setBounds(toScreen(1430.0f, 422.0f, 86.0f, 52.0f));
-    dawSyncButton.setBounds(toScreen(1320.0f, 432.0f, 100.0f, 28.0f));
+    holdModeBtn.setBounds(toScreen(1042.0f, 428.0f, 86.0f, 36.0f));
+    startStopBtn.setBounds(toScreen(1136.0f, 427.0f, 96.0f, 38.0f));
+    transportPlayRect = {};
+    transportStopRect = {};
+    dawSyncButton.setBounds(toScreen(1240.0f, 430.0f, 100.0f, 32.0f));
+    tempoSlider.setBounds(toScreen(1410.0f, 422.0f, 100.0f, 52.0f));
 
     // Keep the interactive controls aligned with the two painted wheel wells.
     pitchWheelSlider.setBounds(toScreen(23.0f, 534.0f, 30.0f, 154.0f));
