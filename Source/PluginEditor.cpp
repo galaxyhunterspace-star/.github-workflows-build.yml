@@ -846,7 +846,7 @@ setResizable(true, true);
         // No permanent value box: show the pan value only while the knob is being adjusted.
         panSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
         panSliders[i].setPopupDisplayEnabled(true, true, this);
-        panSliders[i].setTextFromValueFunction([](double value) {
+        panSliders[i].textFromValueFunction = [](double value) {
             const double pan = juce::jlimit(-1.0, 1.0, value);
             if (std::abs(pan) < 0.005) return juce::String("CENTER");
             const int percent = juce::roundToInt(std::abs(pan) * 100.0);
