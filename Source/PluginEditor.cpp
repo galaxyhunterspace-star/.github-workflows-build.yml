@@ -851,7 +851,7 @@ setResizable(true, true);
             if (std::abs(pan) < 0.005) return juce::String("CENTER");
             const int percent = juce::roundToInt(std::abs(pan) * 100.0);
             return (pan < 0.0 ? juce::String("L ") : juce::String("R ")) + juce::String(percent) + "%";
-        });
+        };
         panSliders[i].setRange(-1.0, 1.0, 0.01);
         panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
         panSliders[i].setDoubleClickReturnValue(true, 0.0);
