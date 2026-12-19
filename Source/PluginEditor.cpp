@@ -1352,7 +1352,7 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
 }
 
 void TyrosArrangerEditor::resized() {
-    const float virtH = 930.0f;
+    const float virtH = 704.0f;
     const float scaleX = (getWidth() / 1600.0f) * uiScale;
     const float scaleY = (getHeight() / virtH) * uiScale;
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
