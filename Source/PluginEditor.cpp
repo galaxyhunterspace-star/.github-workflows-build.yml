@@ -589,11 +589,10 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
       }
 {
 setResizable(true, true);
-    setResizeLimits(960, 291, 4096, 1260);
+    setResizeLimits(960, 422, 4096, 1800);
 
-    // Compact editor frame: preserve 960 px width and reduce the previous height by 30%.
-    // Some DAWs may restore their own saved editor dimensions.
-    setSize(960, 291);
+    // Fit the complete control surface, including the keyboard, without vertical compression.
+    setSize(960, 422);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
@@ -769,6 +768,9 @@ setResizable(true, true);
         addAndMakeVisible(trackToneLabels[i]);
 
         soloButtons[i].setButtonText("S");
+        soloButtons[i].setClickingTogglesState(true);
+        soloButtons[i].setColour(juce::TextButton::textColourOffId, juce::Colour(0xffcbd5e1));
+        soloButtons[i].setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffb16d));
         soloButtons[i].setTooltip("Solo this track (S)");
         soloButtons[i].setToggleState(processor.tracks[i].solo.load(), juce::dontSendNotification);
         soloButtons[i].onClick = [this, i]() {
@@ -778,6 +780,9 @@ setResizable(true, true);
         addAndMakeVisible(soloButtons[i]);
 
         muteButtons[i].setButtonText("M");
+        muteButtons[i].setClickingTogglesState(true);
+        muteButtons[i].setColour(juce::TextButton::textColourOffId, juce::Colour(0xffcbd5e1));
+        muteButtons[i].setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffb16d));
         muteButtons[i].setTooltip("Mute this track (M)");
         muteButtons[i].setToggleState(processor.tracks[i].muted.load(), juce::dontSendNotification);
         muteButtons[i].onClick = [this, i]() {
@@ -815,21 +820,19 @@ setResizable(true, true);
         };
         addAndMakeVisible(panSliders[i]);
 
-        for (int semitones = -24; semitones <= 24; ++semitones) {
-            const int itemId = semitones + 25;
-            const juce::String itemText = semitones > 0
-                ? "+" + juce::String(semitones)
-                : juce::String(semitones);
+        for (int octaves = -2; octaves <= 2; ++octaves) {
+            const int itemId = octaves + 3;
+            const juce::String itemText = octaves > 0 ? "+" + juce::String(octaves) : juce::String(octaves);
             octaveTransposeSelectors[i].addItem(itemText, itemId);
         }
         octaveTransposeSelectors[i].setSelectedId(
-            juce::jlimit(-24, 24, processor.tracks[i].octaveTranspose.load()) + 25,
+            juce::jlimit(-2, 2, juce::roundToInt(processor.tracks[i].octaveTranspose.load() / 12.0f)) + 3,
             juce::dontSendNotification);
-        octaveTransposeSelectors[i].setTooltip("TRACK TRANSPOSE: -24 to +24 semitones (two octaves down/up)");
+        octaveTransposeSelectors[i].setTooltip("TRACK TRANSPOSE: -2 to +2 octaves");
         octaveTransposeSelectors[i].onChange = [this, i]() {
             const int trk = getBoundTrackForSlot(i);
-            processor.tracks[trk].octaveTranspose.store(
-                juce::jlimit(-24, 24, octaveTransposeSelectors[i].getSelectedId() - 25));
+            const int octaves = juce::jlimit(-2, 2, octaveTransposeSelectors[i].getSelectedId() - 3);
+            processor.tracks[trk].octaveTranspose.store(octaves * 12);
         };
         addAndMakeVisible(octaveTransposeSelectors[i]);
 
@@ -1045,8 +1048,8 @@ void TyrosArrangerEditor::timerCallback() {
             volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
         if (!panSliders[i].isMouseButtonDown() && std::abs(panSliders[i].getValue() - processor.tracks[trk].pan.load()) > 0.005)
             panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
-        const int shift = juce::jlimit(-24, 24, processor.tracks[trk].octaveTranspose.load());
-        const int id = shift + 25;
+        const int octaves = juce::jlimit(-2, 2, juce::roundToInt(processor.tracks[trk].octaveTranspose.load() / 12.0f));
+        const int id = octaves + 3;
         if (octaveTransposeSelectors[i].getSelectedId() != id)
             octaveTransposeSelectors[i].setSelectedId(id, juce::dontSendNotification);
 
@@ -1090,7 +1093,7 @@ void TyrosArrangerEditor::timerCallback() {
 }
 
 void TyrosArrangerEditor::paint(juce::Graphics& g) {
-    const float virtH = 930.0f;
+    const float virtH = 704.0f;
     const float scaleX = (getWidth() / 1600.0f) * uiScale;
     const float scaleY = (getHeight() / virtH) * uiScale;
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
@@ -1132,7 +1135,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     }
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
-    const juce::Rectangle<float> scr1(68.0f, 70.0f, 500.0f, 280.0f);
+    const juce::Rectangle<float> scr1(68.0f, 70.0f, 360.0f, 280.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr1, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1201,7 +1204,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     }
 
     // SCREEN 2 (combined arranger + solo mixer)
-    const juce::Rectangle<float> scr2(580.0f, 70.0f, 958.0f, 326.0f);
+    const juce::Rectangle<float> scr2(440.0f, 70.0f, 1098.0f, 326.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr2, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1217,8 +1220,8 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         g.setColour(juce::Colour(0xffffb16d));
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
         if (arrangerCount > 0)
-            g.drawText("ARRANGER TRACKS", 592, 74, static_cast<int>(arrangerWidth), 20, juce::Justification::left);
-        g.drawText("SOLO SOUNDS", static_cast<int>(592.0f + arrangerWidth), 74,
+            g.drawText("ARRANGER TRACKS", 452, 74, static_cast<int>(arrangerWidth), 20, juce::Justification::left);
+        g.drawText("SOLO SOUNDS", static_cast<int>(452.0f + arrangerWidth), 74,
                    static_cast<int>(colW * 3.0f), 20, juce::Justification::centred);
         if (arrangerCount > 0) {
             g.setColour(juce::Colour(0xffff8a3d));
@@ -1232,25 +1235,25 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             g.fillRoundedRectangle(slot, 5.0f);
             g.setColour(i == arrangerCount ? juce::Colour(0xffff8a3d) : juce::Colour(0xff713b28));
             g.drawRoundedRectangle(slot, 5.0f, i == arrangerCount ? 1.5f : 1.0f);
-            const juce::String label = i < arrangerCount
-                ? styleTrackLabels[static_cast<size_t>(i)].upToFirstOccurrenceOf("\n", false, false)
-                : juce::String("L") + juce::String(i - arrangerCount + 1);
-            g.setColour(juce::Colour(0xffe2e8f0));
-            g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-            auto labelBounds = slot.withHeight(20.0f);
-            g.drawFittedText(label, labelBounds.toNearestInt(), juce::Justification::centred, 1);
-            const juce::Rectangle<float> meter(slot.getCentreX() - juce::jmin(8.0f, colW * 0.18f), slot.getY() + 26.0f,
+                        const juce::Rectangle<float> meter(slot.getCentreX() - juce::jmin(8.0f, colW * 0.18f), slot.getY() + 26.0f,
                                                 juce::jmin(16.0f, colW * 0.36f), juce::jmax(20.0f, slot.getHeight() - 150.0f));
             g.setColour(juce::Colour(0xff060a10));
             g.fillRoundedRectangle(meter, 4.0f);
-            const float vol = processor.tracks[trk].volume.load();
-            const float amp = juce::jmax(0.0f, processor.tracks[trk].outputLevel.load());
-            const float meterNorm = juce::jlimit(0.0f, 1.0f, vol * (0.35f + amp * 2.5f));
-            const float fillH = meter.getHeight() * meterNorm;
-            juce::ColourGradient meterGrad(juce::Colour(0xffef4444), meter.getX(), meter.getY(), juce::Colour(0xff22c55e), meter.getX(), meter.getBottom(), false);
-            meterGrad.addColour(0.35, juce::Colour(0xffeab308));
-            g.setGradientFill(meterGrad);
-            g.fillRoundedRectangle(meter.getX() + 2.0f, meter.getBottom() - fillH, juce::jmax(1.0f, meter.getWidth() - 4.0f), fillH, 2.0f);
+            const float meterNorm = juce::jlimit(0.0f, 1.0f, meterPeakHold[static_cast<size_t>(trk)]);
+            constexpr int meterSegments = 20;
+            const float innerX = meter.getX() + 2.0f;
+            const float innerW = juce::jmax(1.0f, meter.getWidth() - 4.0f);
+            const float gap = 2.0f;
+            const float segmentH = (meter.getHeight() - (meterSegments - 1) * gap - 4.0f) / meterSegments;
+            for (int seg = 0; seg < meterSegments; ++seg) {
+                const float threshold = static_cast<float>(seg + 1) / static_cast<float>(meterSegments);
+                const float y = meter.getBottom() - 2.0f - segmentH - static_cast<float>(seg) * (segmentH + gap);
+                const juce::Colour c = threshold < 0.58f ? juce::Colour(0xff22c55e)
+                    : (threshold < 0.78f ? juce::Colour(0xffeab308)
+                    : (threshold < 0.92f ? juce::Colour(0xfff07836) : juce::Colour(0xffef4444)));
+                g.setColour(meterNorm >= threshold ? c : juce::Colour(0xff17212b));
+                g.fillRoundedRectangle(innerX, y, innerW, juce::jmax(1.0f, segmentH), 1.5f);
+            }
         }
     }
 
@@ -1330,7 +1333,7 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
     if (visibleSectionCount == 0) return;
     constexpr float x = 78.0f;
     constexpr float y = 160.0f;
-    constexpr float totalWidth = 480.0f;
+    constexpr float totalWidth = 340.0f;
     constexpr float gapX = 5.0f;
     constexpr float gapY = 6.0f;
     constexpr float tileWidth = (totalWidth - 3.0f * gapX) / 4.0f;
@@ -1411,7 +1414,7 @@ void TyrosArrangerEditor::resized() {
 
     // Combined mixer: active MIDI style channels first, then the three solo layers.
     const int activeCount = getActiveStyleTrackCount() + 3;
-    const float mixX = 592.0f, mixY = 112.0f, mixW = 934.0f, mixH = 276.0f;
+    const float mixX = 452.0f, mixY = 112.0f, mixW = 1070.0f, mixH = 276.0f;
     const float colW = mixW / static_cast<float>(juce::jmax(1, activeCount));
     for (int i = 0; i < activeCount; ++i) {
         const int trk = getBoundTrackForSlot(i);
@@ -1460,8 +1463,9 @@ void TyrosArrangerEditor::resized() {
         octaveTransposeSelectors[i].setBounds(toScreen(tx + 5.0f, mixY + 228.0f, colW - 10.0f, 18.0f));
         pluginSelectButtons[i].setVisible(true);
         pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
-        pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + mixH - 30.0f, colW - 6.0f, 22.0f));
-        pluginOpenButtons[i].setVisible(false);
+        pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + mixH - 30.0f, juce::jmax(18.0f, colW - 33.0f), 22.0f));
+        pluginOpenButtons[i].setVisible(true);
+        pluginOpenButtons[i].setBounds(toScreen(tx + colW - 27.0f, mixY + mixH - 29.0f, 22.0f, 20.0f));
     }
 
     // Six-octave keyboard: C2 through B7 (42 white keys), raised toward the upper panel. Widening the window
