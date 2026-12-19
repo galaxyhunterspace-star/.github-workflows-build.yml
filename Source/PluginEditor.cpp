@@ -150,15 +150,35 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
     juce::ColourGradient glass(top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false);
     g.setGradientFill(glass);
     g.fillRoundedRectangle(r, 3.5f);
-    g.setColour(edge.withAlpha(active ? 1.0f : 0.82f));
-    g.drawRoundedRectangle(r, 3.5f, active ? 1.35f : 0.85f);
-    g.setColour(juce::Colours::white.withAlpha(0.075f));
+    juce::ignoreUnused(edge);
+    g.setColour(juce::Colours::white.withAlpha(0.045f));
     g.drawLine(r.getX() + 4.0f, r.getY() + 1.5f, r.getRight() - 4.0f, r.getY() + 1.5f, 0.7f);
     if (active) {
         g.setColour(accent.withAlpha(0.16f));
         g.fillRoundedRectangle(r.reduced(2.0f), 2.5f);
         g.setColour(accent);
         g.fillRoundedRectangle(r.getX() + 5.0f, r.getBottom() - 3.0f, r.getWidth() - 10.0f, 1.2f, 0.6f);
+    }
+}
+
+void Pa1000LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
+                                           bool shouldDrawButtonAsHighlighted,
+                                           bool shouldDrawButtonAsDown) {
+    const auto bounds = button.getLocalBounds().toFloat();
+    const float side = juce::jmin(10.0f, juce::jmin(bounds.getWidth(), bounds.getHeight()));
+    const auto outer = juce::Rectangle<float>(bounds.getCentreX() - side * 0.5f,
+                                               bounds.getCentreY() - side * 0.5f,
+                                               side, side);
+    const bool isMute = button.getTooltip().startsWithIgnoreCase("Mute");
+    const auto activeColour = isMute ? juce::Colour(0xffef4545) : juce::Colour(0xff22c55e);
+    g.setColour(juce::Colour(0xff26313d));
+    g.fillRect(outer);
+    if (button.getToggleState()) {
+        g.setColour(activeColour);
+        g.fillRect(outer.reduced(2.2f));
+    } else if (shouldDrawButtonAsHighlighted || shouldDrawButtonAsDown) {
+        g.setColour(juce::Colour(0xff718096));
+        g.fillRect(outer.reduced(3.2f));
     }
 }
 
@@ -297,9 +317,7 @@ void Pa1000LookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, b
                                juce::Colour(0xff0d0e0f), bounds.getX(), bounds.getBottom(), false);
     g.setGradientFill(glass);
     g.fillRoundedRectangle(bounds, 3.5f);
-    g.setColour(isButtonDown ? juce::Colour(0xffe87536) : juce::Colour(0xff68402d));
-    g.drawRoundedRectangle(bounds, 3.5f, isButtonDown ? 1.35f : 0.85f);
-    g.setColour(juce::Colour(0xffe87536).withAlpha(0.9f));
+    g.setColour(juce::Colour(0xffe87536).withAlpha(isButtonDown ? 1.0f : 0.82f));
     const float cx = static_cast<float>(buttonX) + static_cast<float>(buttonW) * 0.5f;
     const float cy = static_cast<float>(buttonY) + static_cast<float>(buttonH) * 0.5f;
     juce::Path arrow;
@@ -642,17 +660,17 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
       }
 {
 setResizable(true, true);
-    setResizeLimits(760, 334, 1520, 668);
+    setResizeLimits(760, 334, 10000, 4400);
 
-    // Match the editor window to the complete 1600 x 704 hardware panel.
-    setSize(760, 334);
+    // Start 50% wider and taller than the previous compact default.
+    setSize(1140, 501);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
     for (auto* selector : { &startModeSelector, &chordModeSelector }) {
         selector->setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff111315));
         selector->setColour(juce::ComboBox::textColourId, juce::Colours::white);
-        selector->setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff68402d));
+        selector->setColour(juce::ComboBox::outlineColourId, juce::Colours::transparentBlack);
         selector->setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffe87536));
     }
 
@@ -1204,7 +1222,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff111316));
     g.fillRoundedRectangle(10.0f, 8.0f, 1580.0f, 696.0f, 10.0f);
     g.setColour(juce::Colour(0xff34302d));
-    g.drawRoundedRectangle(10.0f, 8.0f, 1580.0f, 696.0f, 10.0f, 1.0f);
 
     const juce::Rectangle<float> upperPanel(54.0f, 14.0f, 1492.0f, 398.0f);
     juce::ColourGradient lcdGlass(juce::Colour(0xff171311), upperPanel.getX(), upperPanel.getY(),
@@ -1212,7 +1229,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setGradientFill(lcdGlass);
     g.fillRoundedRectangle(upperPanel, 4.0f);
     g.setColour(juce::Colour(0xff8c4327).withAlpha(0.72f));
-    g.drawRoundedRectangle(upperPanel, 4.0f, 1.1f);
+
     g.setColour(juce::Colour(0xffff7138).withAlpha(0.045f));
     for (int y = 18; y < 408; y += 4) g.drawHorizontalLine(y, 58.0f, 1542.0f);
 
@@ -1221,7 +1238,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setFont(juce::Font(juce::FontOptions(22.0f).withStyle("Bold")));
     g.drawText("GALAXY HUNTER", 104, 24, 260, 32, juce::Justification::left);
     g.setColour(juce::Colour(0xfff07836));
-    g.drawRoundedRectangle(72.0f, 27.0f, 24.0f, 24.0f, 5.0f, 1.8f);
+
     g.drawLine(76.0f, 39.0f, 92.0f, 39.0f, 1.8f);
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
@@ -1229,7 +1246,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr1, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
-    g.drawRoundedRectangle(scr1, 8.0f, 2.0f);
 
     // Top bar inside Screen 1
     g.setColour(juce::Colour(0xff21130f));
@@ -1247,7 +1263,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setGradientFill(heroGrad);
     g.fillRoundedRectangle(heroCard, 6.0f);
     g.setColour(juce::Colour(0xffb93620).withAlpha(0.7f));
-    g.drawRoundedRectangle(heroCard, 6.0f, 1.0f);
+
     g.setColour(juce::Colours::white);
     g.setFont(juce::Font(juce::FontOptions(17.0f).withStyle("Bold")));
     g.drawText("ARRANGER ENGINE", static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 12.0f), 300, 26, juce::Justification::left);
@@ -1264,7 +1280,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff101316));
     g.fillRoundedRectangle(statusCard, 6.0f);
     g.setColour(juce::Colour(0xff4a3428));
-    g.drawRoundedRectangle(statusCard, 6.0f, 1.0f);
+
     g.setColour(juce::Colour(0xffe87536));
     g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
     g.drawText("ARRANGER STATUS", static_cast<int>(statusCard.getX() + 16.0f), static_cast<int>(statusCard.getY() + 14.0f), 180, 16, juce::Justification::left);
@@ -1286,7 +1302,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr2, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
-    g.drawRoundedRectangle(scr2, 8.0f, 2.0f);
+
     g.setColour(juce::Colour(0xff21130f));
     g.fillRoundedRectangle(scr2.getX() + 4.0f, scr2.getY() + 4.0f, scr2.getWidth() - 8.0f, 28.0f, 5.0f);
 
@@ -1305,7 +1321,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             g.setColour(juce::Colour(0xff111820));
             g.fillRoundedRectangle(tag, 4.0f);
             g.setColour(juce::Colour(0xff80513a));
-            g.drawRoundedRectangle(tag, 4.0f, 1.0f);
+
             g.setColour(juce::Colour(0xffffbd83));
             g.setFont(juce::Font(juce::FontOptions(7.2f).withStyle("Bold")));
             g.drawText(caption, tag.toNearestInt().reduced(3, 0), juce::Justification::centredLeft);
@@ -1317,10 +1333,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         drawParameterTag("PANORAMA", 294);
         drawParameterTag("TRANSPOSE", 324);
         drawParameterTag("INSTRUMENT", 354);
-        // Full-width, understated bronze separators divide every mixer parameter row.
-        g.setColour(juce::Colour(0xff9a6748).withAlpha(0.72f));
-        for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f, 382.0f })
-            g.drawLine(scr2.getX() + 8.0f, y, scr2.getRight() - 8.0f, y, 0.8f);
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
         g.drawText("ARRANGER TRACKS", static_cast<int>(trackStartX), 74, static_cast<int>(arrangerWidth), 20, juce::Justification::left);
         g.drawText("SOLO SOUNDS", static_cast<int>(trackStartX + arrangerWidth), 74,
@@ -1336,7 +1348,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             g.setColour(i >= arrangerCount ? juce::Colour(0xff101c2a) : juce::Colour(0xff0c1624));
             g.fillRoundedRectangle(slot, 5.0f);
             g.setColour(i == arrangerCount ? juce::Colour(0xffff8a3d) : juce::Colour(0xff713b28));
-            g.drawRoundedRectangle(slot, 5.0f, i == arrangerCount ? 1.5f : 1.0f);
+
             // The segmented green/yellow/red LED ladder is the single audio meter.
 
             // 16-segment audio peak meter: driven by the track's measured post-fader audio signal.
@@ -1365,7 +1377,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff12161c));
     g.fillRoundedRectangle(barRect, 5.0f);
     g.setColour(juce::Colour(0xff475569));
-    g.drawRoundedRectangle(barRect, 5.0f, 1.0f);
 
     g.setColour(juce::Colour(0xffcbd5e1));
     g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
@@ -1404,8 +1415,14 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 }
 
 void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
-    juce::ignoreUnused(g);
-
+    const float scaleX = getWidth() / 1600.0f;
+    const float scaleY = getHeight() / 704.0f;
+    const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f;
+    const float oy = (getHeight() - 704.0f * scaleY) * 0.5f;
+    g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
+    g.setColour(juce::Colour(0xffb77a52).withAlpha(0.92f));
+    for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f, 382.0f })
+        g.drawLine(478.0f, y, 1530.0f, y, 1.15f);
 }
 
 void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
@@ -1543,19 +1560,19 @@ void TyrosArrangerEditor::resized() {
         trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 1.0f, colW - 4.0f, 18.0f));
         trackToneLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 19.0f, colW - 4.0f, 16.0f));
         const float buttonHalfWidth = (colW - 10.0f) * 0.5f;
-        const float toggleSize = 18.0f;
+        const float toggleSize = 12.0f;
         const float soloX = tx + 4.0f + (buttonHalfWidth - toggleSize) * 0.5f;
         const float muteX = tx + 6.0f + buttonHalfWidth + (buttonHalfWidth - toggleSize) * 0.5f;
         soloButtons[i].setVisible(true);
         soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
         soloButtons[i].setBounds(toScreen(soloX, mixY + 38.0f, toggleSize, toggleSize));
         soloButtonLabels[i].setVisible(true);
-        soloButtonLabels[i].setBounds(toScreen(soloX, mixY + 57.0f, toggleSize, 12.0f));
+        soloButtonLabels[i].setBounds(toScreen(soloX - 1.0f, mixY + 52.0f, toggleSize + 2.0f, 11.0f));
         muteButtons[i].setVisible(true);
         muteButtons[i].setToggleState(processor.tracks[trk].muted.load(), juce::dontSendNotification);
         muteButtons[i].setBounds(toScreen(muteX, mixY + 38.0f, toggleSize, toggleSize));
         muteButtonLabels[i].setVisible(true);
-        muteButtonLabels[i].setBounds(toScreen(muteX, mixY + 57.0f, toggleSize, 12.0f));
+        muteButtonLabels[i].setBounds(toScreen(muteX - 1.0f, mixY + 52.0f, toggleSize + 2.0f, 11.0f));
         volSliders[i].setVisible(true);
         volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
         volumeValueLabels[i].setVisible(true);
@@ -1579,7 +1596,7 @@ void TyrosArrangerEditor::resized() {
         panValueLabels[i].setText(panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount),
                                   juce::dontSendNotification);
         panValueLabels[i].setVisible(true);
-        panSliders[i].setBounds(toScreen(tx + 4.0f, mixY + 184.0f, colW - 8.0f, 16.0f));
+        panSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 184.0f, colW - 19.0f, 16.0f));
         panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 200.0f, colW - 6.0f, 12.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
