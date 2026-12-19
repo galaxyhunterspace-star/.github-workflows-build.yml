@@ -10,6 +10,13 @@
 #include <memory>
 #include <functional>
 
+enum class ArrangerStartMode {
+    Button = 0,
+    SyncStart = 1,
+    HoldToPlay = 2,
+    PlayUntilStop = 3
+};
+
 struct HostedTrackSlot {
     std::atomic<bool> muted{false};
     std::atomic<bool> solo{false};
@@ -97,7 +104,11 @@ public:
     std::atomic<bool> autoFillIn{true};
     std::atomic<bool> dawSync{false};
     std::atomic<int> arrangerStartMode{0};
+    std::atomic<bool> leftHandStartRequest{false};
     std::atomic<int> masterTranspose{0};
+    // Live performance controls: MIDI pitch wheel (0..16383, centre 8192) and modulation CC1 (0..127).
+    std::atomic<int> pitchBendValue{8192};
+    std::atomic<int> modulationValue{0};
     std::atomic<float> masterVolume{0.9f};
     std::atomic<int> chordMode{0};
     std::atomic<int> preferredVendor{0};
@@ -130,6 +141,9 @@ private:
     double currentBeat = 0.0;
     double recordingTimeSeconds = 0.0;
     int clockTickCounter = 0;
+    int lastSentPitchBend = 8192;
+    int lastSentModulation = 0;
+    double currentSectionStartBeat = 0.0;
 
     std::set<int> heldLeftHandNotes;
     juce::MidiBuffer virtualMidiInput;

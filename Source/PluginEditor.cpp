@@ -533,16 +533,9 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
 setResizable(true, true);
     setResizeLimits(800, 420, 4096, 1800);
 
-    int initialWidth = 1600;
-    if (auto* display = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()) {
-        const auto workArea = display->userArea;
-        if (workArea.getWidth() > 0 && workArea.getHeight() > 0) {
-            const int widthByDesktop = juce::roundToInt(workArea.getWidth() * 0.94f);
-            const int widthByHeight = juce::roundToInt(workArea.getHeight() * 0.92f * (1600.0f / 700.0f));
-            initialWidth = juce::jlimit(800, 2400, juce::jmin(widthByDesktop, widthByHeight));
-        }
-    }
-    setSize(initialWidth, juce::roundToInt(initialWidth * (700.0f / 1600.0f)));
+    // Preferred initial editor frame requested for Galaxy Hunter Arranger.
+    // A DAW may still override this size according to its own window policy.
+    setSize(1920, 832);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
@@ -573,20 +566,59 @@ setResizable(true, true);
     };
     addAndMakeVisible(uiScaleSelector);
 
+    // Functional performance wheels. Their visual wells are painted in paint(),
+    // while these transparent vertical sliders provide mouse/touch interaction.
+    pitchWheelSlider.setRange(-1.0, 1.0, 0.001);
+    pitchWheelSlider.setValue((processor.pitchBendValue.load() - 8192) / 8192.0, juce::dontSendNotification);
+    pitchWheelSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    pitchWheelSlider.setColour(juce::Slider::trackColourId, juce::Colour(0xff38bdf8));
+    pitchWheelSlider.setColour(juce::Slider::thumbColourId, juce::Colour(0xff7dd3fc));
+    pitchWheelSlider.setTooltip("PITCH BEND: centre = neutral, up/down = bend");
+    pitchWheelSlider.onValueChange = [this]() {
+        const int bend = juce::jlimit(0, 16383, 8192 + juce::roundToInt(pitchWheelSlider.getValue() * 8191.0));
+        processor.pitchBendValue.store(bend);
+    };
+    addAndMakeVisible(pitchWheelSlider);
+
+    modulationWheelSlider.setSliderStyle(juce::Slider::LinearVertical);
+    modulationWheelSlider.setRange(0.0, 127.0, 1.0);
+    modulationWheelSlider.setValue(processor.modulationValue.load(), juce::dontSendNotification);
+    modulationWheelSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+    modulationWheelSlider.setColour(juce::Slider::trackColourId, juce::Colour(0xff38bdf8));
+    modulationWheelSlider.setColour(juce::Slider::thumbColourId, juce::Colour(0xff7dd3fc));
+    modulationWheelSlider.setTooltip("MODULATION: MIDI CC1, 0-127");
+    modulationWheelSlider.onValueChange = [this]() {
+        processor.modulationValue.store(juce::jlimit(0, 127, juce::roundToInt(modulationWheelSlider.getValue())));
+    };
+    addAndMakeVisible(modulationWheelSlider);
+
     startModeSelector.addItem("START: BUTTON", 1);
-    startModeSelector.addItem("L-HAND KEY START", 2);
-    startModeSelector.addItem("L-HAND + HOLD", 3);
+    startModeSelector.addItem("SYNC START (LEFT)", 2);
+    startModeSelector.addItem("HOLD TO PLAY (LEFT)", 3);
+    startModeSelector.addItem("PLAY UNTIL STOP", 4);
     startModeSelector.setSelectedId(processor.arrangerStartMode.load() + 1, juce::dontSendNotification);
     startModeSelector.onChange = [this]() { processor.arrangerStartMode.store(startModeSelector.getSelectedId() - 1); };
     addAndMakeVisible(startModeSelector);
+
+    chordModeSelector.addItem("FINGERED", 1);
+    chordModeSelector.addItem("ONE FINGER", 2);
+    chordModeSelector.addItem("FULL KEYBOARD", 3);
+    chordModeSelector.addItem("MULTI FINGER", 4);
+    chordModeSelector.addItem("FINGERED BASS", 5);
+    chordModeSelector.setSelectedId(juce::jlimit(0, 4, processor.chordMode.load()) + 1, juce::dontSendNotification);
+    chordModeSelector.setTooltip("Chord recognition uses only the left-hand zone; Full Keyboard accepts full voicings in that zone.");
+    chordModeSelector.onChange = [this]() { processor.chordMode.store(chordModeSelector.getSelectedId() - 1); };
+    addAndMakeVisible(chordModeSelector);
+
     holdModeBtn.setClickingTogglesState(true);
-    holdModeBtn.setTooltip("Keyboard start + chord Hold (cycles HOLD TO PLAY / PLAY UNTIL STOP)");
+    holdModeBtn.setTooltip("Toggle HOLD TO PLAY: accompaniment runs only while at least one left-hand key is held.");
     holdModeBtn.onClick = [this]() {
-        const int cur = processor.arrangerStartMode.load();
-        const int next = (cur == 2) ? 0 : 2;
+        const int next = (processor.arrangerStartMode.load() == static_cast<int>(ArrangerStartMode::HoldToPlay))
+            ? static_cast<int>(ArrangerStartMode::Button)
+            : static_cast<int>(ArrangerStartMode::HoldToPlay);
         processor.arrangerStartMode.store(next);
         startModeSelector.setSelectedId(next + 1, juce::dontSendNotification);
-        holdModeBtn.setToggleState(next == 2, juce::dontSendNotification);
+        holdModeBtn.setToggleState(next == static_cast<int>(ArrangerStartMode::HoldToPlay), juce::dontSendNotification);
     };
     addAndMakeVisible(holdModeBtn);
 
@@ -999,7 +1031,10 @@ void TyrosArrangerEditor::timerCallback() {
     const int curStartMode = processor.arrangerStartMode.load();
     if (startModeSelector.getSelectedId() != curStartMode + 1)
         startModeSelector.setSelectedId(curStartMode + 1, juce::dontSendNotification);
-    holdModeBtn.setToggleState(curStartMode == 2, juce::dontSendNotification);
+    const int currentChordMode = juce::jlimit(0, 4, processor.chordMode.load());
+    if (chordModeSelector.getSelectedId() != currentChordMode + 1)
+        chordModeSelector.setSelectedId(currentChordMode + 1, juce::dontSendNotification);
+    holdModeBtn.setToggleState(curStartMode == static_cast<int>(ArrangerStartMode::HoldToPlay), juce::dontSendNotification);
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     for (int i = 0; i < kStyleSectionCount; ++i)
         sectionButtons[i].getProperties().set("activeSection", static_cast<int>(processor.currentSection) == i);
@@ -1381,12 +1416,18 @@ void TyrosArrangerEditor::resized() {
     breakBtnRect      = { 548.0f, 430.0f, 56.0f, 34.0f };
     startModeSelector.setVisible(true);
     startModeSelector.setBounds(toScreen(764.0f, 430.0f, 160.0f, 34.0f));
+    chordModeSelector.setVisible(true);
+    chordModeSelector.setBounds(toScreen(610.0f, 430.0f, 144.0f, 34.0f));
     holdModeBtn.setVisible(true);
     holdModeBtn.setBounds(toScreen(936.0f, 430.0f, 86.0f, 34.0f));
     startStopBtn.setBounds(toScreen(1054.0f, 428.0f, 96.0f, 38.0f));
     transportPlayRect = { 1164.0f, 430.0f, 42.0f, 34.0f };
     transportStopRect = { 1212.0f, 430.0f, 42.0f, 34.0f };
     tempoSlider.setBounds(toScreen(1430.0f, 422.0f, 86.0f, 52.0f));
+
+    // Keep the interactive controls aligned with the two painted wheel wells.
+    pitchWheelSlider.setBounds(toScreen(35.0f, 506.0f, 30.0f, 168.0f));
+    modulationWheelSlider.setBounds(toScreen(89.0f, 506.0f, 30.0f, 168.0f));
 
     // Top-right utility buttons
     uiScaleSelector.setBounds(toScreen(944.0f, 24.0f, 76.0f, 26.0f));

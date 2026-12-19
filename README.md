@@ -137,3 +137,36 @@ Build note: a complete JUCE/MSVC build still needs to be run in the user's GitHu
 - VST instrument windows and the VST scan/options window can be resized independently.
 
 Build note: a local CMake configure was attempted, but JUCE 8.0.4 could not be fetched because this environment could not resolve github.com. The updated project therefore still needs a GitHub Actions build to confirm compilation.
+
+
+## Galaxy Hunter Arranger – functional rules update (2026-12-19)
+
+- Corrected start-mode semantics: `START: BUTTON`, `SYNC START (LEFT)`, `HOLD TO PLAY (LEFT)`, and `PLAY UNTIL STOP` are now separate selections.
+- `HOLD TO PLAY` is driven exclusively by held notes in the left-hand/chord zone. Releasing the last left-hand key stops the arranger even when right-hand notes remain held; right-hand melody notes can no longer trigger or hold the arranger.
+- Virtual keyboard left-hand notes now raise the same left-hand start request as physical MIDI input, and the shared left-hand chord state is protected by the processor state lock.
+- Added selectable chord recognition modes: `FINGERED`, `ONE FINGER`, `FULL KEYBOARD`, `MULTI FINGER`, and `FINGERED BASS`. Chord recognition remains confined to the configured left-hand zone; `FULL KEYBOARD` means full voicings within that zone, not that right-hand notes are included.
+- The chord mode and arranger start mode are now saved/restored with the plugin state.
+- `INTRO` sections automatically hand over to the first available `MAIN` variation after one section pass. `ENDING` sections stop playback after one pass. `BREAK` now behaves as a one-shot transition and returns to the prior section when selected during playback; when selected while stopped, it returns to the previously selected section after its first pass.
+- Style Program Change values remain metadata only and are not forwarded to hosted VST instruments; the plugin's assigned VSTi is not changed by Program Change messages in the imported style.
+
+### Verification status
+
+Source-level checks were performed for the changed control flow and UI bindings. A full JUCE/MSVC build was not possible in this environment because the JUCE checkout is fetched by CMake and network access to GitHub is unavailable. The GitHub Actions workflow remains configured to perform the authoritative Windows x64 VST3/Standalone build after the changes are pushed.
+
+### Known scope limits
+
+- `SYNC START` and `PLAY UNTIL STOP` both latch playback on the first left-hand key; they currently share the same playback trigger behavior. A distinct external-clock / beat-quantized sync-start implementation is not yet present.
+- `MULTI FINGER` currently uses the same chord-shape matcher as `FINGERED`; `FINGERED BASS` preserves the detected lowest-note bass/inversion label. Vendor-specific single-finger chord fingering tables and context-aware AI chord inference are not implemented.
+- The project still needs a complete local/GitHub Actions build and runtime MIDI/audio testing in a DAW before it can be considered release-ready.
+
+
+## GALAXY HUNTER – editor frame and performance controllers
+
+- Preferred initial editor size is now **1920 × 832 px**. The editor remains resizable; a DAW host may override the requested initial size according to its own window-management policy.
+- The PITCH wheel is now interactive, spring-returns to centre when released, and sends 14-bit MIDI Pitch Bend (centre 8192) to enabled live keyboard layers. Range is ±2 semitones for the built-in fallback synth; hosted VST instruments receive the standard MIDI pitch-wheel event and use their own configured bend range.
+- The MOD wheel is now interactive and sends MIDI Control Change **CC1 (Modulation)** to enabled live keyboard layers.
+- The built-in fallback synth responds to pitch bend and modulation (vibrato).
+- Pitch-bend and modulation values are saved in the plugin state.
+- The two wheel controls remain dedicated to live keyboard layers; they do not alter the MIDI data of the arranger style tracks.
+
+Build note: a complete JUCE/MSVC build still needs to be run through GitHub Actions or another machine with JUCE 8.0.4 available.

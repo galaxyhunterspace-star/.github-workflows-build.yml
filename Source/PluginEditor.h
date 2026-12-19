@@ -153,6 +153,15 @@ private:
     std::array<bool, 128> livePressedNotes{};
 };
 
+class SpringReturnPitchSlider : public juce::Slider {
+public:
+    SpringReturnPitchSlider() : juce::Slider(juce::Slider::LinearVertical) {}
+    void mouseUp(const juce::MouseEvent& event) override {
+        juce::Slider::mouseUp(event);
+        setValue(0.0, juce::sendNotificationSync);
+    }
+};
+
 class TyrosArrangerEditor : public juce::AudioProcessorEditor,
                             public juce::KeyListener,
                             private juce::Timer {
@@ -191,6 +200,7 @@ private:
     juce::TextButton keyboardToggleBtn{"SHOW KEYBOARD"};
     bool keyboardVisible = false;
     juce::ComboBox startModeSelector;
+    juce::ComboBox chordModeSelector;
     juce::TextButton holdModeBtn{"HOLD"};
     SplitPointMarker splitPointMarker{[this](int chordSplit, int solo1, int solo2) {
         processor.splitPoint.store(chordSplit);
@@ -213,6 +223,8 @@ private:
     std::array<juce::Slider, 19> volSliders;
     std::array<juce::Slider, 19> panSliders;
     juce::Slider tempoSlider;
+    SpringReturnPitchSlider pitchWheelSlider;
+    juce::Slider modulationWheelSlider;
     std::array<juce::ComboBox, 19> octaveTransposeSelectors;
     std::array<juce::TextButton, 19> pluginSelectButtons;
     std::array<juce::DrawableButton, 19> pluginOpenButtons;

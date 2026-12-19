@@ -5,8 +5,10 @@
 
 enum class ChordRecognitionMode {
     Fingered = 0,
-    OneFinger,
-    FullKeyboard
+    OneFinger = 1,
+    FullKeyboard = 2,
+    MultiFinger = 3,
+    FingeredOnBass = 4
 };
 
 struct DetectedChord {
@@ -89,7 +91,10 @@ public:
 
         out.root = best.root;
         out.name = juce::String(names[out.root]) + best.suffix;
-        if (out.bass != out.root && best.score >= 50)
+        // Fingered On Bass explicitly preserves the lowest held note as the slash bass.
+        // Fingered/MultiFinger also display inversions when a non-root bass is detected.
+        if ((mode == ChordRecognitionMode::FingeredOnBass || out.bass != out.root) &&
+            out.bass != out.root && best.score >= 50)
             out.name += "/" + juce::String(names[out.bass]);
 
         return out;

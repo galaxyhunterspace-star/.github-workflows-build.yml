@@ -568,10 +568,19 @@ void TyrosArrangerProcessor::requestSection(SectionType next) {
     }
 
     if (!isPlaying.load()) {
-        currentSection = next;
-        pendingSection = next;
-        sectionChangePending = false;
-        playingFillBeforeNext = false;
+        if (next == SectionType::Break) {
+            // A BREAK selected while stopped plays once after START, then returns to the prior section.
+            postFillSection = currentSection;
+            currentSection = SectionType::Break;
+            pendingSection = postFillSection;
+            sectionChangePending = true;
+            playingFillBeforeNext = false;
+        } else {
+            currentSection = next;
+            pendingSection = next;
+            sectionChangePending = false;
+            playingFillBeforeNext = false;
+        }
         return;
     }
     const bool isMainVariation = (next == SectionType::MainA || next == SectionType::MainB
@@ -598,8 +607,9 @@ void TyrosArrangerProcessor::requestSection(SectionType next) {
         sectionChangePending = true;
     } else {
         const bool isFill = requestedIndex >= 0 && requestedIndex < 4;
-        if (isFill) {
-            // A manual FILL is a one-shot transition and then returns to the current MAIN.
+        const bool isBreak = (next == SectionType::Break);
+        if (isFill || isBreak) {
+            // FILL and BREAK are one-shot transition sections, then return to the prior MAIN.
             postFillSection = currentSection;
             playingFillBeforeNext = true;
             pendingSection = next;
@@ -615,6 +625,7 @@ void TyrosArrangerProcessor::setPlaying(bool play) {
     const bool wasPlaying = isPlaying.exchange(play);
     if (play && !wasPlaying) {
         currentBeat = 0.0;
+        currentSectionStartBeat = 0.0;
         clockTickCounter = 0;
     } else if (!play) {
         currentBeat = 0.0;
@@ -636,8 +647,10 @@ void TyrosArrangerProcessor::handleVirtualKeyNote(int midiNote, bool isDown) {
     const int solo1 = juce::jmax(split + 1, soloSplitPoint1.load());
     const int solo2 = juce::jmax(solo1 + 1, soloSplitPoint2.load());
     if (midiNote < split) {
-        // Left hand plays ONLY style accompaniment / chord recognition (never solo tracks)
+        // Left hand exclusively controls chord recognition and arranger start modes.
+        const juce::ScopedLock stateGuard(stateLock);
         if (isDown) {
+            leftHandStartRequest.store(true);
             heldLeftHandNotes.insert(midiNote);
             currentChord = chordDetector.detect(heldLeftHandNotes, static_cast<ChordRecognitionMode>(chordMode.load()));
         } else {
@@ -726,6 +739,8 @@ void TyrosArrangerProcessor::advanceSectionAtBarBoundary() {
         currentSection = pendingSection;
         sectionChangePending = false;
     }
+    const double beatsPerBar = juce::jmax(1.0, static_cast<double>(styleParser.timeSigNum) * 4.0 / juce::jmax(1, styleParser.timeSigDen));
+    currentSectionStartBeat = std::floor(currentBeat / beatsPerBar) * beatsPerBar;
 }
 
 void TyrosArrangerProcessor::prepareToPlay(double sampleRate, int samplesPerBlock) {
@@ -762,14 +777,15 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 
     const int split = splitPoint.load();
     bool chordChanged = false;
-    bool anyNoteDown = false;
+    bool leftHandNoteOn = leftHandStartRequest.exchange(false);
+    bool leftHandHeld = false;
     {
         const juce::ScopedLock lock(stateLock);
         for (const auto metadata : midiMessages) {
             const auto msg = metadata.getMessage();
             if (msg.isNoteOn() && msg.getVelocity() > 0) {
-                anyNoteDown = true;
                 if (msg.getNoteNumber() < split) {
+                    leftHandNoteOn = true;
                     heldLeftHandNotes.insert(msg.getNoteNumber());
                     chordChanged = true;
                 }
@@ -788,15 +804,19 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 currentChord = DetectedChord{};
             }
         }
+        leftHandHeld = !heldLeftHandNotes.empty();
     }
 
-    const int startMode = arrangerStartMode.load();
-    if (startMode == 1) { // HOLD TO PLAY
-        const bool shouldPlay = !heldLeftHandNotes.empty() || anyNoteDown;
+    const auto startMode = static_cast<ArrangerStartMode>(arrangerStartMode.load());
+    if (startMode == ArrangerStartMode::HoldToPlay) {
+        // HOLD is strictly left-hand only. Right-hand melody notes never keep the arranger running.
+        const bool shouldPlay = leftHandHeld;
         if (shouldPlay != isPlaying.load())
             setPlaying(shouldPlay);
-    } else if (startMode == 2) { // PLAY UNTIL STOP
-        if (anyNoteDown && !isPlaying.load())
+    } else if ((startMode == ArrangerStartMode::SyncStart ||
+                startMode == ArrangerStartMode::PlayUntilStop) && leftHandNoteOn) {
+        // Sync Start / Play Until Stop latch playback on the first left-hand key.
+        if (!isPlaying.load())
             setPlaying(true);
     }
 
@@ -808,6 +828,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const double bpm = juce::jlimit(40.0, 260.0, tempoBPM.load());
     const double beatsPerSample = (bpm / 60.0) / currentSampleRate;
     const double blockSeconds = static_cast<double>(numSamples) / currentSampleRate;
+    bool stopAfterThisBlock = false;
 
     if (isPlaying.load()) {
         const double beatsPerBar = juce::jmax(1.0, static_cast<double>(styleParser.timeSigNum) * 4.0 / juce::jmax(1, styleParser.timeSigDen));
@@ -871,6 +892,28 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             remaining -= step;
             accOffset += step;
         }
+
+        // INTRO sections play once and then enter the first available MAIN variation.
+        const int sectionIndex = static_cast<int>(currentSection);
+        const bool isIntro = sectionIndex >= static_cast<int>(SectionType::Intro1)
+                          && sectionIndex <= static_cast<int>(SectionType::Intro3);
+        const bool isEnding = sectionIndex >= static_cast<int>(SectionType::Outro1)
+                           && sectionIndex <= static_cast<int>(SectionType::Outro3);
+        if (isIntro && (currentBeat - currentSectionStartBeat) >= loopBeats) {
+            SectionType mainSection = SectionType::MainA;
+            bool foundMain = false;
+            for (int i = 0; i < 4; ++i) {
+                const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::MainA) + i);
+                if (styleParser.hasSection(candidate)) { mainSection = candidate; foundMain = true; break; }
+            }
+            if (foundMain) {
+                currentSection = mainSection;
+                currentSectionStartBeat = currentBeat;
+            }
+        }
+        // ENDING sections are one-shot; stop after their final audio block has rendered.
+        if (isEnding && (currentBeat - currentSectionStartBeat) >= loopBeats)
+            stopAfterThisBlock = true;
     }
 
     // Split live MIDI into Left (chords < split) and 3 Solo zones (Main / Instrument 2 / Instrument 3)
@@ -910,6 +953,23 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     zoneMidi[z].addEvent(msg, pos);
             }
         }
+    }
+
+    // Send GUI performance-wheel changes to the three live keyboard layers only.
+    // Pitch bend is 14-bit MIDI; modulation is standard MIDI CC1.
+    const int currentPitchBend = juce::jlimit(0, 16383, pitchBendValue.load());
+    const int currentModulation = juce::jlimit(0, 127, modulationValue.load());
+    if (currentPitchBend != lastSentPitchBend || currentModulation != lastSentModulation) {
+        for (int z = 0; z < 3; ++z) {
+            if (!soloLayerEnabled[static_cast<size_t>(z)].load()) continue;
+            const int channel = juce::jlimit(1, 16, zoneTrack[z] + 1);
+            if (currentPitchBend != lastSentPitchBend)
+                zoneMidi[z].addEvent(juce::MidiMessage::pitchWheel(channel, currentPitchBend), 0);
+            if (currentModulation != lastSentModulation)
+                zoneMidi[z].addEvent(juce::MidiMessage::controllerEvent(channel, 1, currentModulation), 0);
+        }
+        lastSentPitchBend = currentPitchBend;
+        lastSentModulation = currentModulation;
     }
 
     // Record armed live MIDI (including 3 solo tracks: 16=Main, 17=Instrument 2, 18=Instrument 3)
@@ -990,9 +1050,13 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 }
                 for (auto& v : voices) {
                     if (!v.active || v.trackIndex != i) continue;
-                    const double freq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0);
-                    const double inc = juce::MathConstants<double>::twoPi * freq / currentSampleRate;
+                    const double baseFreq = 440.0 * std::pow(2.0, (v.note - 69) / 12.0);
+                    const double bendSemitones = ((static_cast<double>(pitchBendValue.load()) - 8192.0) / 8192.0) * 2.0;
+                    const double bendRatio = std::pow(2.0, bendSemitones / 12.0);
+                    const double modulationDepth = static_cast<double>(modulationValue.load()) / 127.0;
                     for (int s = 0; s < numSamples; ++s) {
+                        const double vibrato = 1.0 + modulationDepth * 0.004 * std::sin(v.phase * 0.07);
+                        const double inc = juce::MathConstants<double>::twoPi * baseFreq * bendRatio * vibrato / currentSampleRate;
                         const float sample = static_cast<float>(std::sin(v.phase) * 0.12 * v.velocity * v.env);
                         trackBuf.addSample(0, s, sample);
                         if (trackBuf.getNumChannels() > 1)
@@ -1018,6 +1082,9 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         tracks[i].outputLevel.store(peak);
     }
 
+    if (stopAfterThisBlock)
+        setPlaying(false);
+
     juce::ignoreUnused(clockTickCounter);
 }
 
@@ -1028,6 +1095,8 @@ juce::AudioProcessorEditor* TyrosArrangerProcessor::createEditor() {
 void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
     juce::XmlElement state("UniversalArrangerState");
     state.setAttribute("tempo", tempoBPM.load());
+    state.setAttribute("arrangerStartMode", arrangerStartMode.load());
+    state.setAttribute("chordMode", chordMode.load());
     state.setAttribute("splitPoint", splitPoint.load());
     state.setAttribute("soloSplitPoint1", soloSplitPoint1.load());
     state.setAttribute("soloSplitPoint2", soloSplitPoint2.load());
@@ -1041,6 +1110,8 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
     state.setAttribute("autoFillIn", autoFillIn.load() ? 1 : 0);
     state.setAttribute("dawSync", dawSync.load() ? 1 : 0);
     state.setAttribute("masterTranspose", masterTranspose.load());
+    state.setAttribute("pitchBendValue", pitchBendValue.load());
+    state.setAttribute("modulationValue", modulationValue.load());
     state.setAttribute("masterVolume", masterVolume.load());
     state.setAttribute("stylePath", loadedStylePath);
     for (int i = 0; i < 19; ++i) {
@@ -1060,6 +1131,8 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     auto state = getXmlFromBinary(data, sizeInBytes);
     if (state == nullptr) return;
     tempoBPM.store(state->getDoubleAttribute("tempo", 120.0));
+    arrangerStartMode.store(juce::jlimit(0, 3, state->getIntAttribute("arrangerStartMode", 0)));
+    chordMode.store(juce::jlimit(0, 4, state->getIntAttribute("chordMode", 0)));
     splitPoint.store(state->getIntAttribute("splitPoint", 60));
     soloSplitPoint1.store(state->getIntAttribute("soloSplitPoint1", 72));
     soloSplitPoint2.store(state->getIntAttribute("soloSplitPoint2", 84));
@@ -1073,6 +1146,8 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     autoFillIn.store(state->getIntAttribute("autoFillIn", 1) != 0);
     dawSync.store(state->getIntAttribute("dawSync", 0) != 0);
     masterTranspose.store(state->getIntAttribute("masterTranspose", 0));
+    pitchBendValue.store(juce::jlimit(0, 16383, state->getIntAttribute("pitchBendValue", 8192)));
+    modulationValue.store(juce::jlimit(0, 127, state->getIntAttribute("modulationValue", 0)));
     masterVolume.store(static_cast<float>(state->getDoubleAttribute("masterVolume", 0.9)));
     const auto stylePath = state->getStringAttribute("stylePath");
     if (stylePath.isNotEmpty()) {
