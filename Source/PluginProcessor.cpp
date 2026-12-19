@@ -943,6 +943,9 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 zoneMidi[z].addEvent(m, pos);
             }
         } else {
+            // Reflect incoming hardware/DAW modulation wheel messages in the on-screen wheel.
+            if (msg.isController() && msg.getControllerNumber() == 1)
+                modulationValue.store(juce::jlimit(0, 127, msg.getControllerValue()));
             for (int z = 0; z < 3; ++z) {
                 if (soloLayerEnabled[static_cast<size_t>(z)].load())
                     zoneMidi[z].addEvent(msg, pos);

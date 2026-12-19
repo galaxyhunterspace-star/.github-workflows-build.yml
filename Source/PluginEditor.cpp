@@ -84,7 +84,32 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
 
 void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height,
                                       float sliderPos, float, float,
-                                      const juce::Slider::SliderStyle, juce::Slider&) {
+                                      const juce::Slider::SliderStyle style, juce::Slider&) {
+    const bool horizontal = style == juce::Slider::LinearHorizontal;
+    if (horizontal) {
+        const float left = static_cast<float>(x) + 5.0f;
+        const float right = static_cast<float>(x + width) - 5.0f;
+        const float trackY = static_cast<float>(y) + static_cast<float>(height) * 0.5f;
+        g.setColour(juce::Colour(0xff070a0e));
+        g.fillRoundedRectangle(left, trackY - 4.0f, right - left, 8.0f, 4.0f);
+        g.setColour(juce::Colour(0xff2b3746));
+        g.drawRoundedRectangle(left, trackY - 4.0f, right - left, 8.0f, 4.0f, 1.0f);
+        const float centre = left + (right - left) * 0.5f;
+        const float thumbX = juce::jlimit(left, right, sliderPos);
+        const float fillLeft = juce::jmin(centre, thumbX);
+        const float fillWidth = std::abs(thumbX - centre);
+        g.setColour(juce::Colour(0xfff07836));
+        g.fillRoundedRectangle(fillLeft, trackY - 1.7f, fillWidth, 3.4f, 1.7f);
+        const auto cap = juce::Rectangle<float>(thumbX - 5.5f, trackY - 8.0f, 11.0f, 16.0f);
+        g.setColour(juce::Colours::black.withAlpha(0.65f));
+        g.fillRoundedRectangle(cap.translated(0.0f, 1.5f), 3.0f);
+        g.setColour(juce::Colour(0xffdce6f0));
+        g.fillRoundedRectangle(cap, 3.0f);
+        g.setColour(juce::Colour(0xff11161d));
+        g.drawRoundedRectangle(cap, 3.0f, 1.0f);
+        return;
+    }
+
     const float trackX = static_cast<float>(x) + static_cast<float>(width) * 0.5f;
     const float top = static_cast<float>(y) + 5.0f;
     const float bottom = static_cast<float>(y + height) - 5.0f;
@@ -92,14 +117,11 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     g.fillRoundedRectangle(trackX - 4.5f, top, 9.0f, bottom - top, 4.0f);
     g.setColour(juce::Colour(0xff2b3746));
     g.drawRoundedRectangle(trackX - 4.5f, top, 9.0f, bottom - top, 4.0f, 1.0f);
-
     const float filledTop = juce::jlimit(top, bottom, sliderPos);
-    const float filledH = bottom - filledTop;
     juce::ColourGradient railGlow(juce::Colour(0xfff07836), trackX, filledTop,
                                   juce::Colour(0xff0ea5e9), trackX, bottom, false);
     g.setGradientFill(railGlow);
-    g.fillRoundedRectangle(trackX - 1.8f, filledTop, 3.6f, juce::jmax(0.0f, filledH), 2.0f);
-
+    g.fillRoundedRectangle(trackX - 1.8f, filledTop, 3.6f, juce::jmax(0.0f, bottom - filledTop), 2.0f);
     const auto cap = juce::Rectangle<float>(trackX - 13.0f, filledTop - 6.5f, 26.0f, 13.0f);
     g.setColour(juce::Colours::black.withAlpha(0.65f));
     g.fillRoundedRectangle(cap.translated(0.0f, 2.0f), 3.5f);
@@ -1095,6 +1117,9 @@ void TyrosArrangerEditor::timerCallback() {
             volumeValueLabels[i].setText(juce::String(volumeValue), juce::dontSendNotification);
         if (!panSliders[i].isMouseButtonDown() && std::abs(panSliders[i].getValue() - processor.tracks[trk].pan.load()) > 0.005)
             panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
+        if (!modulationWheelSlider.isMouseButtonDown()
+            && std::abs(modulationWheelSlider.getValue() - processor.modulationValue.load()) > 0.5)
+            modulationWheelSlider.setValue(processor.modulationValue.load(), juce::dontSendNotification);
         const int shift = juce::jlimit(-2, 2, processor.tracks[trk].octaveTranspose.load());
         const int id = shift + 3;
         if (octaveTransposeSelectors[i].getSelectedId() != id)
@@ -1178,7 +1203,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawLine(76.0f, 39.0f, 92.0f, 39.0f, 1.8f);
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
-    const juce::Rectangle<float> scr1(68.0f, 70.0f, 500.0f, 330.0f);
+    const juce::Rectangle<float> scr1(68.0f, 70.0f, 390.0f, 330.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr1, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1235,7 +1260,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     // Arranger section controls are real JUCE buttons on the transport strip.
 
     // SCREEN 2 (combined arranger + solo mixer)
-    const juce::Rectangle<float> scr2(580.0f, 70.0f, 958.0f, 326.0f);
+    const juce::Rectangle<float> scr2(470.0f, 70.0f, 1068.0f, 326.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr2, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1250,17 +1275,26 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         const float trackAreaWidth = scr2.getRight() - 12.0f - trackStartX;
         const float colW = trackAreaWidth / static_cast<float>(juce::jmax(1, slotCount));
         const float arrangerWidth = colW * static_cast<float>(arrangerCount);
-        g.setColour(juce::Colour(0xffffb16d));
-        g.setFont(juce::Font(juce::FontOptions(7.5f).withStyle("Bold")));
-        const int labelX = static_cast<int>(scr2.getX() + 10.0f);
-        const int labelW = 76;
-        g.drawText("CHANNEL", labelX, 113, labelW, 14, juce::Justification::left);
-        g.drawText("PATCH", labelX, 131, labelW, 14, juce::Justification::left);
-        g.drawText("SOLO / MUTE", labelX, 153, labelW, 14, juce::Justification::left);
-        g.drawText("LEVEL", labelX, 180, labelW, 14, juce::Justification::left);
-        g.drawText("PANORAMA", labelX, 296, labelW, 14, juce::Justification::left);
-        g.drawText("TRANSPOSE", labelX, 327, labelW, 14, juce::Justification::left);
-        g.drawText("INSTRUMENT", labelX, 357, labelW, 14, juce::Justification::left);
+        const int labelX = static_cast<int>(scr2.getX() + 9.0f);
+        const int labelW = 78;
+        auto drawParameterTag = [&](const juce::String& caption, int y, int h = 16) {
+            const juce::Rectangle<float> tag(static_cast<float>(labelX), static_cast<float>(y),
+                                              static_cast<float>(labelW), static_cast<float>(h));
+            g.setColour(juce::Colour(0xff111820));
+            g.fillRoundedRectangle(tag, 4.0f);
+            g.setColour(juce::Colour(0xff80513a));
+            g.drawRoundedRectangle(tag, 4.0f, 1.0f);
+            g.setColour(juce::Colour(0xffffbd83));
+            g.setFont(juce::Font(juce::FontOptions(7.2f).withStyle("Bold")));
+            g.drawText(caption, tag.toNearestInt().reduced(3, 0), juce::Justification::centredLeft);
+        };
+        drawParameterTag("CHANNEL", 112);
+        drawParameterTag("PATCH", 130);
+        drawParameterTag("SOLO / MUTE", 150, 19);
+        drawParameterTag("LEVEL", 178);
+        drawParameterTag("PANORAMA", 294);
+        drawParameterTag("TRANSPOSE", 324);
+        drawParameterTag("INSTRUMENT", 354);
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
         g.drawText("ARRANGER TRACKS", static_cast<int>(trackStartX), 74, static_cast<int>(arrangerWidth), 20, juce::Justification::left);
         g.drawText("SOLO SOUNDS", static_cast<int>(trackStartX + arrangerWidth), 74,
@@ -1447,7 +1481,7 @@ void TyrosArrangerEditor::resized() {
     modulationWheelSlider.setBounds(toScreen(77.0f, 534.0f, 30.0f, 154.0f));
 
     // SELECT STYLE belongs inside the ARRANGER ENGINE card.
-    loadStyBtn.setBounds(toScreen(420.0f, 108.0f, 128.0f, 24.0f));
+    loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Top-right utility buttons
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
     vstOptionsBtn.setBounds(toScreen(1384.0f, 24.0f, 114.0f, 26.0f));
@@ -1461,7 +1495,7 @@ void TyrosArrangerEditor::resized() {
 
     // Combined mixer with a fixed left-hand label rail.
     const int activeCount = getActiveStyleTrackCount() + 3;
-    const float mixX = 674.0f, mixY = 112.0f, mixW = 852.0f, mixH = 276.0f;
+    const float mixX = 564.0f, mixY = 112.0f, mixW = 962.0f, mixH = 276.0f;
     const float colW = mixW / static_cast<float>(juce::jmax(1, activeCount));
     for (int i = 0; i < activeCount; ++i) {
         const int trk = getBoundTrackForSlot(i);
