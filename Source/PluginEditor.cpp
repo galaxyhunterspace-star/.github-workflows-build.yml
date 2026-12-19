@@ -1235,7 +1235,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                 : juce::String("L") + juce::String(i - arrangerCount + 1);
             g.setColour(juce::Colour(0xffe2e8f0));
             g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-            auto labelBounds = slot.removeFromTop(20.0f);
+            auto labelBounds = slot.withHeight(20.0f);
             g.drawFittedText(label, labelBounds.toNearestInt(), juce::Justification::centred, 1);
             const juce::Rectangle<float> meter(slot.getCentreX() - juce::jmin(8.0f, colW * 0.18f), slot.getY() + 26.0f,
                                                 juce::jmin(16.0f, colW * 0.36f), juce::jmax(20.0f, slot.getHeight() - 150.0f));
