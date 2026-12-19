@@ -40,7 +40,7 @@ std::unique_ptr<juce::Drawable> createSynthIconDrawable(juce::Colour colour) {
 }
 
 juce::Font Pa1000LookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHeight) {
-    const float fontHeight = juce::jlimit(7.5f, 12.5f, static_cast<float>(buttonHeight) * 0.48f);
+    const float fontHeight = juce::jlimit(7.0f, 10.5f, static_cast<float>(buttonHeight) * 0.36f);
     return juce::Font(juce::FontOptions(fontHeight).withStyle("Bold"));
 }
 
@@ -90,41 +90,57 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
         const float left = static_cast<float>(x) + 5.0f;
         const float right = static_cast<float>(x + width) - 5.0f;
         const float trackY = static_cast<float>(y) + static_cast<float>(height) * 0.5f;
-        g.setColour(juce::Colour(0xff070a0e));
-        g.fillRoundedRectangle(left, trackY - 4.0f, right - left, 8.0f, 4.0f);
-        g.setColour(juce::Colour(0xff2b3746));
         const float centre = left + (right - left) * 0.5f;
         const float thumbX = juce::jlimit(left, right, sliderPos);
+
+        // Slim pan rail with a clear centre reference and a restrained orange position marker.
+        g.setColour(juce::Colour(0xff080c12));
+        g.fillRoundedRectangle(left, trackY - 1.2f, right - left, 2.4f, 1.2f);
+        g.setColour(juce::Colour(0xff64748b).withAlpha(0.75f));
+        g.drawLine(centre, trackY - 5.0f, centre, trackY + 5.0f, 1.0f);
         const float fillLeft = juce::jmin(centre, thumbX);
         const float fillWidth = std::abs(thumbX - centre);
         g.setColour(juce::Colour(0xfff07836));
-        g.fillRoundedRectangle(fillLeft, trackY - 1.7f, fillWidth, 3.4f, 1.7f);
-        const auto cap = juce::Rectangle<float>(thumbX - 5.5f, trackY - 8.0f, 11.0f, 16.0f);
-        g.setColour(juce::Colours::black.withAlpha(0.65f));
-        g.fillRoundedRectangle(cap.translated(0.0f, 1.5f), 3.0f);
-        g.setColour(juce::Colour(0xffdce6f0));
-        g.fillRoundedRectangle(cap, 3.0f);
-        g.setColour(juce::Colour(0xff11161d));
+        g.fillRoundedRectangle(fillLeft, trackY - 1.0f, fillWidth, 2.0f, 1.0f);
+        g.setColour(juce::Colour(0xfff07836));
+        g.fillRoundedRectangle(thumbX - 3.5f, trackY - 5.0f, 7.0f, 10.0f, 2.0f);
+        g.setColour(juce::Colour(0xffffd6b8).withAlpha(0.9f));
+        g.drawLine(thumbX, trackY - 3.0f, thumbX, trackY + 3.0f, 0.8f);
         return;
     }
 
     const float trackX = static_cast<float>(x) + static_cast<float>(width) * 0.5f;
-    const float top = static_cast<float>(y) + 5.0f;
-    const float bottom = static_cast<float>(y + height) - 5.0f;
-    g.setColour(juce::Colour(0xff070a0e));
-    g.fillRoundedRectangle(trackX - 4.5f, top, 9.0f, bottom - top, 4.0f);
-    g.setColour(juce::Colour(0xff2b3746));
+    const float top = static_cast<float>(y) + 4.0f;
+    const float bottom = static_cast<float>(y + height) - 4.0f;
     const float filledTop = juce::jlimit(top, bottom, sliderPos);
-    juce::ColourGradient railGlow(juce::Colour(0xfff07836), trackX, filledTop,
-                                  juce::Colour(0xff0ea5e9), trackX, bottom, false);
-    g.setGradientFill(railGlow);
-    g.fillRoundedRectangle(trackX - 1.8f, filledTop, 3.6f, juce::jmax(0.0f, bottom - filledTop), 2.0f);
-    const auto cap = juce::Rectangle<float>(trackX - 13.0f, filledTop - 6.5f, 26.0f, 13.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.65f));
-    g.fillRoundedRectangle(cap.translated(0.0f, 2.0f), 3.5f);
-    g.setColour(juce::Colour(0xffdce6f0));
-    g.fillRoundedRectangle(cap, 3.5f);
-    g.setColour(juce::Colour(0xff11161d));
+
+    // Pitch wheel uses a moving thumb and a centre detent; volume faders use a shorter, finer rail.
+    if (slider.getTooltip().startsWithIgnoreCase("PITCH BEND")) {
+        g.setColour(juce::Colour(0xff05080d));
+        g.fillRoundedRectangle(trackX - 1.2f, top, 2.4f, bottom - top, 1.2f);
+        g.setColour(juce::Colour(0xff64748b).withAlpha(0.85f));
+        g.drawLine(trackX - 5.0f, y + height * 0.5f, trackX + 5.0f, y + height * 0.5f, 1.0f);
+        const auto cap = juce::Rectangle<float>(trackX - 14.0f, filledTop - 6.0f, 28.0f, 12.0f);
+        g.setColour(juce::Colour(0xff070a0e).withAlpha(0.8f));
+        g.fillRoundedRectangle(cap.translated(0.0f, 1.5f), 2.5f);
+        g.setColour(juce::Colour(0xfff07836));
+        g.fillRoundedRectangle(cap, 2.5f);
+        g.setColour(juce::Colour(0xffffd6b8));
+        g.drawLine(trackX, cap.getY() + 2.0f, trackX, cap.getBottom() - 2.0f, 1.0f);
+        return;
+    }
+
+    g.setColour(juce::Colour(0xff080c12));
+    g.fillRoundedRectangle(trackX - 1.5f, top, 3.0f, bottom - top, 1.5f);
+    g.setColour(juce::Colour(0xfff07836).withAlpha(0.92f));
+    g.fillRoundedRectangle(trackX - 1.0f, filledTop, 2.0f, juce::jmax(0.0f, bottom - filledTop), 1.0f);
+    const auto cap = juce::Rectangle<float>(trackX - 9.0f, filledTop - 3.5f, 18.0f, 7.0f);
+    g.setColour(juce::Colour(0xff202a36));
+    g.fillRoundedRectangle(cap.translated(0.0f, 1.0f), 2.0f);
+    g.setColour(juce::Colour(0xffc4d2e0));
+    g.fillRoundedRectangle(cap, 2.0f);
+    g.setColour(juce::Colour(0xfff07836));
+    g.fillRoundedRectangle(trackX - 1.0f, filledTop - 2.5f, 2.0f, 5.0f, 1.0f);
 }
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
@@ -1153,6 +1169,10 @@ void TyrosArrangerEditor::timerCallback() {
         const juce::String panText = panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount);
         if (panValueLabels[i].getText() != panText)
             panValueLabels[i].setText(panText, juce::dontSendNotification);
+        const double incomingPitch = (static_cast<double>(processor.pitchBendValue.load()) - 8192.0) / 8191.0;
+        if (!pitchWheelSlider.isMouseButtonDown()
+            && std::abs(pitchWheelSlider.getValue() - incomingPitch) > 0.001)
+            pitchWheelSlider.setValue(juce::jlimit(-1.0, 1.0, incomingPitch), juce::dontSendNotification);
         if (!modulationWheelSlider.isMouseButtonDown()
             && std::abs(modulationWheelSlider.getValue() - processor.modulationValue.load()) > 0.5)
             modulationWheelSlider.setValue(processor.modulationValue.load(), juce::dontSendNotification);
@@ -1220,10 +1240,20 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff34302d));
 
     const juce::Rectangle<float> upperPanel(54.0f, 14.0f, 1492.0f, 398.0f);
-    juce::ColourGradient lcdGlass(juce::Colour(0xff171311), upperPanel.getX(), upperPanel.getY(),
-                                  juce::Colour(0xff090a0b), upperPanel.getRight(), upperPanel.getBottom(), false);
+    // Mirrored glass treatment: warm reflections rise symmetrically from the centre axis.
+    juce::ColourGradient lcdGlass(juce::Colour(0xff090a0b), upperPanel.getX(), upperPanel.getY(),
+                                  juce::Colour(0xff171311), upperPanel.getCentreX(), upperPanel.getY(), false);
+    lcdGlass.addColour(0.5, juce::Colour(0xff171311));
     g.setGradientFill(lcdGlass);
-    g.fillRoundedRectangle(upperPanel, 4.0f);
+    g.fillRoundedRectangle(juce::Rectangle<float>(upperPanel.getX(), upperPanel.getY(),
+                                                   upperPanel.getWidth() * 0.5f, upperPanel.getHeight()), 4.0f);
+    juce::ColourGradient lcdGlassRight(juce::Colour(0xff171311), upperPanel.getCentreX(), upperPanel.getY(),
+                                       juce::Colour(0xff090a0b), upperPanel.getRight(), upperPanel.getY(), false);
+    g.setGradientFill(lcdGlassRight);
+    g.fillRoundedRectangle(juce::Rectangle<float>(upperPanel.getCentreX(), upperPanel.getY(),
+                                                   upperPanel.getWidth() * 0.5f, upperPanel.getHeight()), 4.0f);
+    g.setColour(juce::Colour(0xffffa16b).withAlpha(0.035f));
+    g.drawVerticalLine(static_cast<int>(upperPanel.getCentreX()), upperPanel.getY() + 8.0f, upperPanel.getBottom() - 8.0f);
     g.setColour(juce::Colour(0xff8c4327).withAlpha(0.72f));
 
     g.setColour(juce::Colour(0xffff7138).withAlpha(0.045f));
@@ -1395,8 +1425,9 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         const float wx = 20.0f + w * 54.0f;
         g.setColour(juce::Colour(0xff070a0e));
         g.fillRoundedRectangle(wx, 534.0f, 36.0f, 154.0f, 5.0f);
-        g.setColour(juce::Colour(0xfff07836));
-        g.fillRoundedRectangle(wx + 3.0f, 602.0f, 30.0f, 18.0f, 3.0f);
+        // The moving wheel thumb is drawn by the slider LookAndFeel above this recessed well.
+        g.setColour(juce::Colour(0xff64748b).withAlpha(0.45f));
+        g.drawLine(wx + 18.0f, 540.0f, wx + 18.0f, 682.0f, 0.7f);
         g.setColour(juce::Colour(0xffcbd5e1));
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
         g.drawText(w == 0 ? "PITCH BEND" : "MODULATION", static_cast<int>(wx - 7), 514, 50, 14, juce::Justification::centred);
@@ -1584,7 +1615,7 @@ void TyrosArrangerEditor::resized() {
         } else {
             volSliders[i].setTooltip("Solo layer volume");
         }
-        volSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 82.0f, colW - 19.0f, 92.0f));
+        volSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 94.0f, colW - 19.0f, 68.0f));
         panSliders[i].setVisible(true);
         panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
         const float pan = static_cast<float>(panSliders[i].getValue());
