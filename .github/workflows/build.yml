@@ -3,6 +3,8 @@ name: Build Windows VST3 Plugin
 on:
   push:
     branches: [ main, master, ui-fixes-track-mixer ]
+  pull_request:
+    branches: [ main, master ]
   workflow_dispatch:
 
 jobs:
