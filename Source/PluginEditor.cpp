@@ -84,7 +84,7 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
 
 void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height,
                                       float sliderPos, float, float,
-                                      const juce::Slider::SliderStyle style, juce::Slider&) {
+                                      const juce::Slider::SliderStyle style, juce::Slider& slider) {
     const bool horizontal = style == juce::Slider::LinearHorizontal;
     if (horizontal) {
         const float left = static_cast<float>(x) + 5.0f;
