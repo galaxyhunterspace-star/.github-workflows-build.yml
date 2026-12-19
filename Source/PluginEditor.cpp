@@ -1400,12 +1400,12 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     g.setColour(juce::Colour(0xffcbd5e1));
     g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
-    g.drawText("CHORD MODE", 722, 415, 144, 12, juce::Justification::centred);
-    g.drawText("START MODE", 874, 415, 160, 12, juce::Justification::centred);
-    g.drawText("HOLD", 1042, 415, 86, 12, juce::Justification::centred);
-    g.drawText("START / STOP", 1136, 415, 96, 12, juce::Justification::centred);
-    g.drawText("DAW SYNC", 1240, 415, 100, 12, juce::Justification::centred);
-    g.drawText("TEMPO", 1410, 415, 100, 12, juce::Justification::centred);
+    g.drawText("CHORD MODE", 900, 415, 120, 12, juce::Justification::centred);
+    g.drawText("START MODE", 1026, 415, 130, 12, juce::Justification::centred);
+    g.drawText("HOLD", 1162, 415, 70, 12, juce::Justification::centred);
+    g.drawText("START / STOP", 790, 415, 90, 12, juce::Justification::centred);
+    g.drawText("DAW SYNC", 1238, 415, 90, 12, juce::Justification::centred);
+    g.drawText("TEMPO", 1340, 415, 100, 12, juce::Justification::centred);
 
     // The redundant Fill, arrow and bracket transport mini-buttons were removed.
     // Main START / STOP button remains the single transport control.
@@ -1530,16 +1530,16 @@ void TyrosArrangerEditor::resized() {
 
     breakBtnRect = {};
     chordModeSelector.setVisible(true);
-    chordModeSelector.setBounds(toScreen(780.0f, 428.0f, 120.0f, 36.0f));
+    chordModeSelector.setBounds(toScreen(900.0f, 428.0f, 120.0f, 36.0f));
     startModeSelector.setVisible(true);
-    startModeSelector.setBounds(toScreen(906.0f, 428.0f, 130.0f, 36.0f));
+    startModeSelector.setBounds(toScreen(1026.0f, 428.0f, 130.0f, 36.0f));
     holdModeBtn.setVisible(true);
-    holdModeBtn.setBounds(toScreen(1042.0f, 428.0f, 70.0f, 36.0f));
-    startStopBtn.setBounds(toScreen(1118.0f, 427.0f, 90.0f, 38.0f));
+    holdModeBtn.setBounds(toScreen(1162.0f, 428.0f, 70.0f, 36.0f));
+    startStopBtn.setBounds(toScreen(790.0f, 427.0f, 90.0f, 38.0f));
     transportPlayRect = {};
     transportStopRect = {};
-    dawSyncButton.setBounds(toScreen(1214.0f, 430.0f, 90.0f, 32.0f));
-    tempoSlider.setBounds(toScreen(1312.0f, 422.0f, 90.0f, 52.0f));
+    dawSyncButton.setBounds(toScreen(1238.0f, 430.0f, 90.0f, 32.0f));
+    tempoSlider.setBounds(toScreen(1340.0f, 422.0f, 100.0f, 52.0f));
 
     // Keep the interactive controls aligned with the two painted wheel wells.
     pitchWheelSlider.setBounds(toScreen(23.0f, 534.0f, 30.0f, 154.0f));
