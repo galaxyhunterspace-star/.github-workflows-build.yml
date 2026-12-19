@@ -844,6 +844,14 @@ setResizable(true, true);
         pluginOpenButtons[i].setTooltip("Open VST plugin window on this track");
         pluginOpenButtons[i].onClick = [this, i]() { openPluginEditorForTrack(getBoundTrackForSlot(i)); };
         addAndMakeVisible(pluginOpenButtons[i]);
+
+        midiPlayButtons[i].setButtonText("▶");
+        midiPlayButtons[i].setTooltip("Play / stop MIDI data for this style track only");
+        midiPlayButtons[i].onClick = [this, i]() {
+            const int track = getBoundTrackForSlot(i);
+            if (i < getActiveStyleTrackCount()) processor.setTrackAudition(track);
+        };
+        addAndMakeVisible(midiPlayButtons[i]);
     }
 
     refreshStyleTrackLabels();
@@ -1021,6 +1029,7 @@ void TyrosArrangerEditor::timerCallback() {
         const bool hasPlugin = processor.tracks[trk].pluginInstance != nullptr;
         pluginOpenButtons[i].setEnabled(hasPlugin);
         pluginOpenButtons[i].setAlpha(hasPlugin ? 1.0f : 0.35f);
+        midiPlayButtons[i].setButtonText(processor.trackAuditionIndex.load() == trk ? "■" : "▶");
 
         if (pluginSelectButtons[i].getButtonText() != processor.tracks[trk].hostedPluginName)
             pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
@@ -1370,6 +1379,7 @@ void TyrosArrangerEditor::resized() {
         octaveTransposeSelectors[i].setVisible(false);
         pluginSelectButtons[i].setVisible(false);
         pluginOpenButtons[i].setVisible(false);
+        midiPlayButtons[i].setVisible(false);
     }
 
     // Screen 1 section tiles are rebuilt from the currently loaded style.
@@ -1461,7 +1471,12 @@ void TyrosArrangerEditor::resized() {
         pluginSelectButtons[i].setVisible(true);
         pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
         pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + mixH - 30.0f, colW - 6.0f, 22.0f));
-        pluginOpenButtons[i].setVisible(false);
+        pluginOpenButtons[i].setVisible(isArranger && processor.tracks[trk].pluginInstance != nullptr);
+        pluginOpenButtons[i].setBounds(toScreen(tx + colW - 20.0f, mixY + 1.0f, 18.0f, 18.0f));
+        midiPlayButtons[i].setVisible(isArranger);
+        midiPlayButtons[i].setButtonText(processor.trackAuditionIndex.load() == trk ? "■" : "▶");
+        midiPlayButtons[i].setBounds(toScreen(tx + colW - 40.0f, mixY + 1.0f, 18.0f, 18.0f));
+        trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 1.0f, juce::jmax(12.0f, colW - 44.0f), 18.0f));
     }
 
     // Six-octave keyboard: C2 through B7 (42 white keys), raised toward the upper panel. Widening the window
