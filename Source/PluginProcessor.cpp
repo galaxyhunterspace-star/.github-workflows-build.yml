@@ -306,7 +306,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
     saveKnownPluginsToDisk();
 
     const juce::String prevNote = lastPluginError.startsWith("Last VST2 SEH code") ? (" (" + lastPluginError + ")") : "";
-    lastPluginError = (scanWasCancelled ? "STOPPED BY USER | " : "")
+    lastPluginError = juce::String(scanWasCancelled ? "STOPPED BY USER | " : "")
         + "VST3: " + juce::String(acceptedInstruments) + "/" + juce::String(inspectedModules) + " (err:" + juce::String(failedModules) + ")"
         + " | VST2: " + juce::String(acceptedVst2) + "/" + juce::String(inspectedVst2) + " (err:" + juce::String(failedVst2) + ")"
         + " | fx:" + juce::String(rejectedEffects) + prevNote;
