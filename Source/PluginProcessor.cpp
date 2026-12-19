@@ -602,23 +602,7 @@ void TyrosArrangerProcessor::requestSection(SectionType next) {
     sectionChangePending = true;
 }
 
-void TyrosArrangerProcessor::setTrackAudition(int trackIndex) {
-    if (trackIndex < 8 || trackIndex > 23) return;
-    const int current = trackAuditionIndex.load();
-    if (current == trackIndex) {
-        trackAuditionIndex.store(-1);
-        for (auto& t : tracks) t.pendingMidi.clear();
-        return;
-    }
-    trackAuditionIndex.store(trackIndex);
-    currentBeat = 0.0;
-    currentSectionStartBeat = 0.0;
-    for (auto& t : tracks) t.pendingMidi.clear();
-    for (auto& v : voices) { v.active = false; v.env = 0.0f; }
-}
-
 void TyrosArrangerProcessor::setPlaying(bool play) {
-    if (play) trackAuditionIndex.store(-1);
     const bool wasPlaying = isPlaying.exchange(play);
     if (play && !wasPlaying) {
         currentBeat = 0.0;
@@ -840,8 +824,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const double blockSeconds = static_cast<double>(numSamples) / currentSampleRate;
     bool stopAfterThisBlock = false;
 
-    const int auditionTrack = trackAuditionIndex.load();
-    if (isPlaying.load() || auditionTrack >= 8) {
+    if (isPlaying.load()) {
         const double beatsPerBar = juce::jmax(1.0, static_cast<double>(styleParser.timeSigNum) * 4.0 / juce::jmax(1, styleParser.timeSigDen));
         const double prevBeat = currentBeat;
         const double deltaBeats = juce::jmax(0.0, beatsPerSample * numSamples);
@@ -859,7 +842,6 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         auto dispatchSlice = [&](double sliceStart, double sliceEnd, double sliceOffsetBeats) {
             if (sliceEnd <= sliceStart) return;
             for (const auto& ev : sec.events) {
-                if (auditionTrack >= 8 && (8 + juce::jlimit(0, 15, ev.midiChannel - 1)) != auditionTrack) continue;
                 const double evBeat = std::fmod(ev.beatOffset, loopBeats);
                 const double normEv = evBeat < 0.0 ? (evBeat + loopBeats) : evBeat;
                 if (normEv >= sliceStart && normEv < sliceEnd) {

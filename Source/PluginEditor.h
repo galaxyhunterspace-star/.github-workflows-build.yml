@@ -248,7 +248,6 @@ private:
     std::array<juce::ComboBox, 24> octaveTransposeSelectors;
     std::array<juce::TextButton, 24> pluginSelectButtons;
     std::array<juce::DrawableButton, 24> pluginOpenButtons;
-    std::array<juce::TextButton, 24> midiPlayButtons;
 
 
     int selectedPartSlot = 0;
