@@ -66,18 +66,32 @@ public:
 
         const auto ext = file.getFileExtension().toLowerCase();
         detectedVendor = (preferred != StyleVendor::Auto) ? preferred : detectVendor(ext, raw);
+        const auto* rawBytes = static_cast<const uint8_t*>(raw.getData());
+        const bool isKetronPat = raw.getSize() >= 4
+            && std::memcmp(rawBytes, "KPAT", 4) == 0;
+
+        // Ketron PAT is a native binary style container, not an SMF wrapper.
+        // Do not pass it through the generic embedded-MIDI scanner: doing so
+        // produces a misleading "missing MThd" error for every native PAT.
+        if (isKetronPat) {
+            const juce::String header = juce::String::toHexString(rawBytes, 16, 1).toUpperCase();
+            lastDiagnostic = "Ketron KPAT native style detected (" + juce::String(raw.getSize())
+                + " bytes). Native KPAT decoding is not implemented yet; "
+                  "the file is not a Standard MIDI sequence. Header bytes: " + header;
+            return false;
+        }
+
         juce::MidiFile midiFile;
-        bool parsedSmf = readEmbeddedMidi(raw, midiFile);
+        const bool parsedSmf = readEmbeddedMidi(raw, midiFile);
 
         if (!parsedSmf) {
-            const auto* bytes = static_cast<const uint8_t*>(raw.getData());
             juce::String sig;
             for (size_t i = 0; i < juce::jmin<size_t>(8, raw.getSize()); ++i) {
-                const auto b = bytes[i];
+                const auto b = rawBytes[i];
                 sig += (b >= 32 && b < 127) ? juce::String::charToString(static_cast<juce::juce_wchar>(b)) : ".";
             }
-            lastDiagnostic = "Could not locate a valid embedded Standard MIDI sequence. Header: '" + sig +
-                "'. This file may use an unsupported native style container.";
+            lastDiagnostic = "Could not locate a valid embedded Standard MIDI sequence. Header: '" + sig
+                + "'. This file may use an unsupported native style container.";
             return false;
         }
         return populateFromMidiFile(midiFile, ext);
