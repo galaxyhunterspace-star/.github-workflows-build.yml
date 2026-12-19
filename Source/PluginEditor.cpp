@@ -843,7 +843,15 @@ setResizable(true, true);
         // A symmetric sweep places pan centre at 12 o'clock (straight up).
         panSliders[i].setRotaryParameters(juce::MathConstants<float>::pi,
                                           juce::MathConstants<float>::twoPi, true);
-        panSliders[i].setTextBoxStyle(juce::Slider::TextBoxBelow, false, 42, 16);
+        // No permanent value box: show the pan value only while the knob is being adjusted.
+        panSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
+        panSliders[i].setPopupDisplayEnabled(true, true, this);
+        panSliders[i].setTextFromValueFunction([](double value) {
+            const double pan = juce::jlimit(-1.0, 1.0, value);
+            if (std::abs(pan) < 0.005) return juce::String("CENTER");
+            const int percent = juce::roundToInt(std::abs(pan) * 100.0);
+            return (pan < 0.0 ? juce::String("L ") : juce::String("R ")) + juce::String(percent) + "%";
+        });
         panSliders[i].setRange(-1.0, 1.0, 0.01);
         panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
         panSliders[i].setDoubleClickReturnValue(true, 0.0);
