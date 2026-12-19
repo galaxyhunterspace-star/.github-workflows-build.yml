@@ -130,17 +130,21 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
         return;
     }
 
-    g.setColour(juce::Colour(0xff080c12));
-    g.fillRoundedRectangle(trackX - 1.5f, top, 3.0f, bottom - top, 1.5f);
-    g.setColour(juce::Colour(0xfff07836).withAlpha(0.92f));
-    g.fillRoundedRectangle(trackX - 1.0f, filledTop, 2.0f, juce::jmax(0.0f, bottom - filledTop), 1.0f);
-    const auto cap = juce::Rectangle<float>(trackX - 9.0f, filledTop - 3.5f, 18.0f, 7.0f);
-    g.setColour(juce::Colour(0xff202a36));
-    g.fillRoundedRectangle(cap.translated(0.0f, 1.0f), 2.0f);
-    g.setColour(juce::Colour(0xffc4d2e0));
-    g.fillRoundedRectangle(cap, 2.0f);
-    g.setColour(juce::Colour(0xfff07836));
-    g.fillRoundedRectangle(trackX - 1.0f, filledTop - 2.5f, 2.0f, 5.0f, 1.0f);
+    // Restore the original volume-fader treatment: a fuller recessed rail,
+    // a real colour gradient and the wider illuminated fader cap.
+    g.setColour(juce::Colour(0xff070a0e));
+    g.fillRoundedRectangle(trackX - 4.5f, top, 9.0f, bottom - top, 4.0f);
+    g.setColour(juce::Colour(0xff2b3746));
+    juce::ColourGradient railGlow(juce::Colour(0xfff07836), trackX, filledTop,
+                                  juce::Colour(0xff0ea5e9), trackX, bottom, false);
+    g.setGradientFill(railGlow);
+    g.fillRoundedRectangle(trackX - 1.8f, filledTop, 3.6f, juce::jmax(0.0f, bottom - filledTop), 2.0f);
+    const auto cap = juce::Rectangle<float>(trackX - 13.0f, filledTop - 6.5f, 26.0f, 13.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.65f));
+    g.fillRoundedRectangle(cap.translated(0.0f, 2.0f), 3.5f);
+    g.setColour(juce::Colour(0xffdce6f0));
+    g.fillRoundedRectangle(cap, 3.5f);
+    g.setColour(juce::Colour(0xff11161d));
 }
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
@@ -1240,20 +1244,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff34302d));
 
     const juce::Rectangle<float> upperPanel(54.0f, 14.0f, 1492.0f, 398.0f);
-    // Mirrored glass treatment: warm reflections rise symmetrically from the centre axis.
-    juce::ColourGradient lcdGlass(juce::Colour(0xff090a0b), upperPanel.getX(), upperPanel.getY(),
-                                  juce::Colour(0xff171311), upperPanel.getCentreX(), upperPanel.getY(), false);
-    lcdGlass.addColour(0.5, juce::Colour(0xff171311));
+    juce::ColourGradient lcdGlass(juce::Colour(0xff171311), upperPanel.getX(), upperPanel.getY(),
+                                  juce::Colour(0xff090a0b), upperPanel.getRight(), upperPanel.getBottom(), false);
     g.setGradientFill(lcdGlass);
-    g.fillRoundedRectangle(juce::Rectangle<float>(upperPanel.getX(), upperPanel.getY(),
-                                                   upperPanel.getWidth() * 0.5f, upperPanel.getHeight()), 4.0f);
-    juce::ColourGradient lcdGlassRight(juce::Colour(0xff171311), upperPanel.getCentreX(), upperPanel.getY(),
-                                       juce::Colour(0xff090a0b), upperPanel.getRight(), upperPanel.getY(), false);
-    g.setGradientFill(lcdGlassRight);
-    g.fillRoundedRectangle(juce::Rectangle<float>(upperPanel.getCentreX(), upperPanel.getY(),
-                                                   upperPanel.getWidth() * 0.5f, upperPanel.getHeight()), 4.0f);
-    g.setColour(juce::Colour(0xffffa16b).withAlpha(0.035f));
-    g.drawVerticalLine(static_cast<int>(upperPanel.getCentreX()), upperPanel.getY() + 8.0f, upperPanel.getBottom() - 8.0f);
+    g.fillRoundedRectangle(upperPanel, 4.0f);
     g.setColour(juce::Colour(0xff8c4327).withAlpha(0.72f));
 
     g.setColour(juce::Colour(0xffff7138).withAlpha(0.045f));
@@ -1615,7 +1609,8 @@ void TyrosArrangerEditor::resized() {
         } else {
             volSliders[i].setTooltip("Solo layer volume");
         }
-        volSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 94.0f, colW - 19.0f, 68.0f));
+        // Restore the full-height volume travel alongside the LED meter.
+        volSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 82.0f, colW - 19.0f, 92.0f));
         panSliders[i].setVisible(true);
         panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
         const float pan = static_cast<float>(panSliders[i].getValue());
