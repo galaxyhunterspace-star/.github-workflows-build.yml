@@ -74,9 +74,30 @@ public:
         // Do not pass it through the generic embedded-MIDI scanner: doing so
         // produces a misleading "missing MThd" error for every native PAT.
         if (isKetronPat) {
+            // KPAT files carry a short identifying header before their native
+            // style data. Report the visible fields without assuming that the
+            // version byte or vendor tag have a fully documented meaning.
             const juce::String header = juce::String::toHexString(rawBytes, 16, 1).toUpperCase();
+            const juce::String versionByte = "0x" + juce::String::toHexString(rawBytes[4]).toUpperCase();
+            juce::String headerTag;
+            for (size_t i = 5; i < 8; ++i) {
+                const auto b = rawBytes[i];
+                headerTag += (b >= 32 && b < 127)
+                    ? juce::String::charToString(static_cast<juce::juce_wchar>(b))
+                    : ".";
+            }
+            juce::String styleLabel;
+            for (size_t i = 8; i < juce::jmin<size_t>(40, raw.getSize()); ++i) {
+                const auto b = rawBytes[i];
+                if (b == 0 || b < 32 || b >= 127) break;
+                styleLabel += juce::String::charToString(static_cast<juce::juce_wchar>(b));
+            }
+            styleLabel = styleLabel.trim();
             lastDiagnostic = "Ketron KPAT native style detected (" + juce::String(raw.getSize())
-                + " bytes). Native KPAT decoding is not implemented yet; "
+                + " bytes). Header version byte: " + versionByte
+                + "; header identifier: '" + headerTag + "'"
+                + (styleLabel.isNotEmpty() ? "; style label: '" + styleLabel + "'" : juce::String())
+                + ". Native KPAT decoding is not implemented yet; "
                   "the file is not a Standard MIDI sequence. Header bytes: " + header;
             return false;
         }
