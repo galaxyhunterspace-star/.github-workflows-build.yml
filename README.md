@@ -180,7 +180,6 @@ Build note: a complete JUCE/MSVC build still needs to be run through GitHub Acti
 - Klawisze ekranowe otrzymały kolorowe oznaczenia czterech stref zgodne z zakresem uchwytów Split Point: LEFT, MAIN, INST 2 i INST 3. Kolor stref aktualizuje się po zmianie podziałów.
 - Pełna kompilacja wymaga JUCE 8.0.4 pobieranego przez CMake FetchContent; wynik kompilacji należy zweryfikować w środowisku Windows z dostępem do sieci.
 
+## Rewizja GUI — kompaktowe okno
 
-## Galaxy Hunter — docelowy projekt kompaktowego LCD
-
-Specyfikacja układu, lista wymagań użytkownika i grafika referencyjna znajdują się w plikach `GALAXY_HUNTER_LCD_SPEC_PL.md` oraz `GITHUB_NOTES_PL.md`; grafika: `assets/galaxy_hunter_compact_lcd_concept.png`. Dokumentacja opisuje docelowy wygląd i zachowanie interfejsu; nie oznacza, że nowy layout został już zaimplementowany w kodzie.
+Ostatnia poprawka usuwa pływające okno stref i zbędne kontrolki L1/L2/L3 oraz stare kontrolki VST/track routing. Klawiatura jest stale widoczna, a początkowy rozmiar edytora wynosi 960×291 px. Szczegóły: `CHANGELOG_UI_PL.md`.

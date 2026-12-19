@@ -217,9 +217,6 @@ private:
     juce::ComboBox uiScaleSelector;
     float uiScale = 1.0f;
     int nextFillIndex = 0;
-    juce::TextButton keyboardToggleBtn{"SHOW KEYBOARD"};
-    std::unique_ptr<ZoneRoutingWindow> zoneRoutingWindow;
-    bool keyboardVisible = false;
     juce::ComboBox startModeSelector;
     juce::ComboBox chordModeSelector;
     juce::TextButton holdModeBtn{"HOLD"};
@@ -265,11 +262,6 @@ private:
     bool rightPanelArrangerView = false; // retained for compatibility with the section-view layout
     juce::Rectangle<float> rightViewToggleRect{};
     juce::Rectangle<float> mixerBankSwitchRect{};
-    std::array<juce::ToggleButton, 3> layerEnableButtons;
-    std::array<juce::TextButton, 3> layerPluginButtons;
-    std::array<juce::ComboBox, 3> soloZoneSelectors;
-    std::array<juce::Rectangle<float>, 3> soloZoneBoxes{};
-    std::array<juce::Label, 3> soloZoneRangeLabels;
     std::array<juce::Rectangle<float>, kStyleSectionCount> partTiles{};
     std::array<SectionType, kStyleSectionCount> visibleSectionTypes{};
     int visibleSectionCount = 0;
