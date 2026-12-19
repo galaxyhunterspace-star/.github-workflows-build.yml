@@ -44,7 +44,14 @@ public:
     int timeSigDen = 4;
     std::array<StyleSectionData, kStyleSectionCount> sections;
     std::array<int, 16> channelPrograms{}; // MIDI Program Change, 0-127; -1 when absent
+    std::array<int, 16> channelBankMsb{};
+    std::array<int, 16> channelBankLsb{};
     std::array<int, 16> channelVolumes{};  // MIDI CC7 volume, 0-127; -1 when absent
+    std::array<bool, 16> channelIsPercussion{};
+
+    bool isPercussionChannel(int midiChannel) const {
+        return channelIsPercussion[static_cast<size_t>(juce::jlimit(0, 15, midiChannel - 1))];
+    }
 
     bool hasSection(SectionType section) const {
         const auto index = static_cast<size_t>(section);
@@ -83,7 +90,10 @@ private:
         for (auto& s : sections) { s.events.clear(); s.lengthBars = 1; s.present = false; }
         tempoBPM = 120.0; timeSigNum = 4; timeSigDen = 4;
         channelPrograms.fill(-1);
+        channelBankMsb.fill(0);
+        channelBankLsb.fill(0);
         channelVolumes.fill(-1);
+        channelIsPercussion.fill(false);
         lastDiagnostic.clear();
     }
 
@@ -187,6 +197,8 @@ private:
         std::vector<SectionMarker> markers;
         juce::StringArray markerLabelsSeen;
         std::vector<int> trackSections(static_cast<size_t>(midiFile.getNumTracks()), -1);
+        std::vector<std::array<bool, 16>> trackChannels(static_cast<size_t>(midiFile.getNumTracks()));
+        std::vector<juce::String> trackNames(static_cast<size_t>(midiFile.getNumTracks()));
         int noteCount = 0;
 
         // Read global tempo, meter, track names and Yamaha SFF section markers.
@@ -195,22 +207,30 @@ private:
             if (seq == nullptr) continue;
             for (int i = 0; i < seq->getNumEvents(); ++i) {
                 const auto& msg = seq->getEventPointer(i)->message;
+                if (msg.isNoteOnOrOff() || msg.isProgramChange() || msg.isController()) {
+                    const int ch = juce::jlimit(0, 15, msg.getChannel() - 1);
+                    trackChannels[static_cast<size_t>(t)][static_cast<size_t>(ch)] = true;
+                    if (ch == 9) channelIsPercussion[static_cast<size_t>(ch)] = true;
+                }
                 if (msg.isProgramChange()) {
-                    // Preserve the style's GM Program Change as mixer metadata.
-                    const int channelIndex = juce::jlimit(0, 15, msg.getChannel() - 1);
-                    channelPrograms[static_cast<size_t>(channelIndex)] = msg.getProgramChangeNumber();
-                } else if (msg.isController() && msg.getControllerNumber() == 7) {
-                    // MIDI CC7 is the channel volume stored by the source style.
-                    const int channelIndex = juce::jlimit(0, 15, msg.getChannel() - 1);
-                    auto& initialVolume = channelVolumes[static_cast<size_t>(channelIndex)];
-                    if (initialVolume < 0)
-                        initialVolume = msg.getControllerValue();
+                    const int ch = juce::jlimit(0, 15, msg.getChannel() - 1);
+                    channelPrograms[static_cast<size_t>(ch)] = msg.getProgramChangeNumber();
+                } else if (msg.isController()) {
+                    const int ch = juce::jlimit(0, 15, msg.getChannel() - 1);
+                    const int cc = msg.getControllerNumber();
+                    if (cc == 0) channelBankMsb[static_cast<size_t>(ch)] = msg.getControllerValue();
+                    else if (cc == 32) channelBankLsb[static_cast<size_t>(ch)] = msg.getControllerValue();
+                    else if (cc == 7) {
+                        auto& initialVolume = channelVolumes[static_cast<size_t>(ch)];
+                        if (initialVolume < 0) initialVolume = msg.getControllerValue();
+                    }
                 } else if (msg.isTempoMetaEvent()) {
                     const double spq = msg.getTempoSecondsPerQuarterNote();
                     if (spq > 0.0) tempoBPM = juce::jlimit(20.0, 400.0, 60.0 / spq);
                 } else if (msg.isTimeSignatureMetaEvent()) {
                     msg.getTimeSignatureInfo(timeSigNum, timeSigDen);
                 } else if (msg.isTrackNameEvent()) {
+                    trackNames[static_cast<size_t>(t)] = msg.getTextFromTextMetaEvent().trim();
                     SectionType section;
                     if (sectionFromLabel(msg.getTextFromTextMetaEvent(), section)) {
                         trackSections[static_cast<size_t>(t)] = static_cast<int>(section);
@@ -235,6 +255,18 @@ private:
                     }
                 }
             }
+        }
+
+        // Identify rhythm tracks from source names, including non-standard MIDI channel layouts.
+        for (size_t t = 0; t < trackChannels.size(); ++t) {
+            const auto name = trackNames[t].toLowerCase();
+            const bool rhythm = name.contains("drum") || name.contains("perc") || name.contains("kit")
+                || name.contains("rhy1") || name.contains("rhy2")
+                || name.contains("rhythm 1") || name.contains("rhythm 2");
+            if (rhythm)
+                for (int ch = 0; ch < 16; ++ch)
+                    if (trackChannels[t][static_cast<size_t>(ch)])
+                        channelIsPercussion[static_cast<size_t>(ch)] = true;
         }
 
         std::stable_sort(markers.begin(), markers.end(), [](const auto& a, const auto& b) { return a.tick < b.tick; });

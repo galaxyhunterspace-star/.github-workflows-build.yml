@@ -369,8 +369,13 @@ void PanelMoveGrip::mouseDrag(const juce::MouseEvent& e) { auto d = e.position -
 SplitPointMarker::SplitPointMarker(std::function<void(int, int, int)> changed) : onChanged(std::move(changed)) {
     setMouseCursor(juce::MouseCursor::LeftRightResizeCursor);
 }
+void SplitPointMarker::setKeySpan(int firstMidiNoteIn, int whiteKeyCountIn) {
+    firstMidiNote = juce::jlimit(21, 60, firstMidiNoteIn);
+    whiteKeyCount = juce::jlimit(21, 64, whiteKeyCountIn);
+    repaint();
+}
 void SplitPointMarker::setSplitPoints(int chordSplit, int solo1, int solo2) {
-    chordSplitNote = juce::jlimit(36, 96, chordSplit);
+    chordSplitNote = juce::jlimit(firstMidiNote, 96, chordSplit);
     solo1Note = juce::jlimit(chordSplitNote + 1, 102, solo1);
     solo2Note = juce::jlimit(solo1Note + 1, 108, solo2);
     repaint();
@@ -385,8 +390,8 @@ juce::String SplitPointMarker::noteName(int midiNote) {
 }
 float SplitPointMarker::xForNote(int midiNote) const {
     static constexpr int whiteSemitones[7] = { 0, 2, 4, 5, 7, 9, 11 };
-    const float whiteWidth = getWidth() / 46.0f;
-    const int relative = juce::jlimit(0, 96, midiNote - 36);
+    const float whiteWidth = getWidth() / static_cast<float>(juce::jmax(1, whiteKeyCount));
+    const int relative = juce::jlimit(0, 127, midiNote - firstMidiNote);
     const int octave = relative / 12, semitone = relative % 12;
     for (int i = 0; i < 7; ++i) {
         if (whiteSemitones[i] == semitone) return juce::jlimit(0.0f, static_cast<float>(getWidth()), (octave * 7 + i) * whiteWidth);
@@ -396,16 +401,16 @@ float SplitPointMarker::xForNote(int midiNote) const {
 }
 int SplitPointMarker::noteFromX(float x) const {
     static constexpr int whiteSemitones[7] = { 0, 2, 4, 5, 7, 9, 11 };
-    const float whiteWidth = getWidth() / 46.0f;
-    const float position = juce::jlimit(0.0f, 46.0f, x / juce::jmax(1.0f, whiteWidth));
-    const int whiteBoundary = juce::jlimit(0, 45, static_cast<int>(std::floor(position)));
+    const float whiteWidth = getWidth() / static_cast<float>(juce::jmax(1, whiteKeyCount));
+    const float position = juce::jlimit(0.0f, static_cast<float>(whiteKeyCount), x / juce::jmax(1.0f, whiteWidth));
+    const int whiteBoundary = juce::jlimit(0, whiteKeyCount - 1, static_cast<int>(std::floor(position)));
     const float fraction = position - whiteBoundary;
-    if (fraction >= 0.25f && fraction <= 0.75f && whiteBoundary < 45) {
+    if (fraction >= 0.25f && fraction <= 0.75f && whiteBoundary < whiteKeyCount - 1) {
         const int octave = whiteBoundary / 7, degree = whiteBoundary % 7;
-        if (degree != 2 && degree != 6) return 36 + octave * 12 + whiteSemitones[degree] + 1;
+        if (degree != 2 && degree != 6) return firstMidiNote + octave * 12 + whiteSemitones[degree] + 1;
     }
-    const int nearest = juce::jlimit(0, 45, static_cast<int>(std::round(position)));
-    return juce::jlimit(36, 108, 36 + (nearest / 7) * 12 + whiteSemitones[nearest % 7]);
+    const int nearest = juce::jlimit(0, whiteKeyCount - 1, static_cast<int>(std::round(position)));
+    return juce::jlimit(firstMidiNote, 127, firstMidiNote + (nearest / 7) * 12 + whiteSemitones[nearest % 7]);
 }
 void SplitPointMarker::paint(juce::Graphics& g) {
     const float w = static_cast<float>(getWidth());
@@ -548,10 +553,12 @@ void FiveOctaveKeyboard::paint(juce::Graphics& g) {
         g.setColour(pressed ? juce::Colour(0xffffb35c) : juce::Colour(0xfff0f0eb));
         g.fillRect(key.reduced(0.5f, 0.0f));
         if (!pressed) {
-            g.setColour(zoneColour(note).withAlpha(0.24f));
+            g.setColour(zoneColour(note).withAlpha(0.48f));
             g.fillRect(key.reduced(1.0f, 1.0f));
-            g.setColour(zoneColour(note).darker(0.35f));
-            g.fillRect(key.withY(key.getBottom() - 5.0f).withHeight(5.0f));
+            g.setColour(zoneColour(note).darker(0.12f));
+            g.fillRect(key.withY(key.getBottom() - 7.0f).withHeight(7.0f));
+            g.setColour(zoneColour(note).brighter(0.25f).withAlpha(0.95f));
+            g.drawRect(key.reduced(1.0f, 0.5f), 1.0f);
         }
         g.setColour(juce::Colour(0xff55585d)); g.drawRect(key, 0.7f);
         if (i % 7 == 0) {
@@ -570,8 +577,10 @@ void FiveOctaveKeyboard::paint(juce::Graphics& g) {
         g.setColour(pressed ? juce::Colour(0xfff07836) : juce::Colour(0xff17191d));
         g.fillRoundedRectangle(key, 2.0f);
         if (!pressed) {
-            g.setColour(zoneColour(note).withAlpha(0.78f));
-            g.fillRoundedRectangle(key.withY(key.getBottom() - 4.0f).withHeight(4.0f), 1.5f);
+            g.setColour(zoneColour(note).brighter(0.35f));
+            g.fillRoundedRectangle(key.withY(key.getBottom() - 7.0f).withHeight(7.0f), 1.5f);
+            g.setColour(zoneColour(note).withAlpha(0.95f));
+            g.drawRoundedRectangle(key, 1.8f, 1.0f);
         }
     }
 }
@@ -847,21 +856,21 @@ setResizable(true, true);
         };
         addAndMakeVisible(panSliders[i]);
 
-        for (int semitones = -24; semitones <= 24; ++semitones) {
-            const int itemId = semitones + 25;
-            const juce::String itemText = semitones > 0
-                ? "+" + juce::String(semitones)
-                : juce::String(semitones);
-            octaveTransposeSelectors[i].addItem(itemText, itemId);
+        for (int octaves = -2; octaves <= 2; ++octaves) {
+            const int itemId = octaves + 3;
+            octaveTransposeSelectors[i].addItem(octaves > 0 ? "+" + juce::String(octaves) : juce::String(octaves), itemId);
         }
         octaveTransposeSelectors[i].setSelectedId(
-            juce::jlimit(-24, 24, processor.tracks[i].octaveTranspose.load()) + 25,
-            juce::dontSendNotification);
-        octaveTransposeSelectors[i].setTooltip("TRACK TRANSPOSE: -24 to +24 semitones (two octaves down/up)");
+            juce::jlimit(-2, 2, processor.tracks[i].octaveTranspose.load()) + 3, juce::dontSendNotification);
+        octaveTransposeSelectors[i].setTooltip("TRACK TRANSPOSE: -2 to +2 octaves; rhythm tracks locked");
         octaveTransposeSelectors[i].onChange = [this, i]() {
             const int trk = getBoundTrackForSlot(i);
+            if (i < getActiveStyleTrackCount()) {
+                const int channel = styleTrackIndices[static_cast<size_t>(i)] - 8 + 1;
+                if (processor.styleParser.isPercussionChannel(channel)) return;
+            }
             processor.tracks[trk].octaveTranspose.store(
-                juce::jlimit(-24, 24, octaveTransposeSelectors[i].getSelectedId() - 25));
+                juce::jlimit(-2, 2, octaveTransposeSelectors[i].getSelectedId() - 3));
         };
         addAndMakeVisible(octaveTransposeSelectors[i]);
 
@@ -1020,8 +1029,15 @@ void TyrosArrangerEditor::refreshStyleTrackLabels() {
         if (!seen[static_cast<size_t>(channel)]) continue;
         styleTrackIndices[static_cast<size_t>(slot)] = 8 + channel;
         const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
+        const int bankMsb = processor.styleParser.channelBankMsb[static_cast<size_t>(channel)];
+        const int bankLsb = processor.styleParser.channelBankLsb[static_cast<size_t>(channel)];
         const int volume = processor.styleParser.channelVolumes[static_cast<size_t>(channel)];
-        const juce::String programText = program >= 0 ? gmProgramName(program) : juce::String("Program not set");
+        const bool percussion = processor.styleParser.isPercussionChannel(channel + 1);
+        juce::String programText = percussion
+            ? juce::String("DRUM KIT") + (program >= 0 ? " " + juce::String(program + 1) : juce::String())
+            : (program >= 0 ? gmProgramName(program) : juce::String("Program not set"));
+        if (bankMsb != 0 || bankLsb != 0)
+            programText += "  B" + juce::String(bankMsb) + ":" + juce::String(bankLsb);
         const juce::String volumeText = volume >= 0 ? ("VOL " + juce::String(volume)) : juce::String("VOL --");
         styleTrackLabels[static_cast<size_t>(slot)] = juce::String(defaultNames[channel]) + "\n" + programText + "  " + volumeText;
         ++slot;
@@ -1080,10 +1096,14 @@ void TyrosArrangerEditor::timerCallback() {
             volumeValueLabels[i].setText(juce::String(volumeValue), juce::dontSendNotification);
         if (!panSliders[i].isMouseButtonDown() && std::abs(panSliders[i].getValue() - processor.tracks[trk].pan.load()) > 0.005)
             panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
-        const int shift = juce::jlimit(-24, 24, processor.tracks[trk].octaveTranspose.load());
-        const int id = shift + 25;
+        const int shift = juce::jlimit(-2, 2, processor.tracks[trk].octaveTranspose.load());
+        const int id = shift + 3;
         if (octaveTransposeSelectors[i].getSelectedId() != id)
             octaveTransposeSelectors[i].setSelectedId(id, juce::dontSendNotification);
+        const bool percussion = isArranger
+            && processor.styleParser.isPercussionChannel(styleTrackIndices[static_cast<size_t>(i)] - 8 + 1);
+        octaveTransposeSelectors[i].setEnabled(!percussion);
+        if (percussion) processor.tracks[trk].octaveTranspose.store(0);
 
         const float amp = juce::jmax(0.0f, processor.tracks[trk].outputLevel.load());
         const float db = amp > 0.000001f ? 20.0f * std::log10(amp) : -72.0f;
@@ -1257,18 +1277,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             g.fillRoundedRectangle(slot, 5.0f);
             g.setColour(i == arrangerCount ? juce::Colour(0xffff8a3d) : juce::Colour(0xff713b28));
             g.drawRoundedRectangle(slot, 5.0f, i == arrangerCount ? 1.5f : 1.0f);
-            const juce::Rectangle<float> meter(slot.getCentreX() - juce::jmin(8.0f, colW * 0.18f), slot.getY() + 26.0f,
-                                                juce::jmin(16.0f, colW * 0.36f), juce::jmax(20.0f, slot.getHeight() - 150.0f));
-            g.setColour(juce::Colour(0xff060a10));
-            g.fillRoundedRectangle(meter, 4.0f);
-            const float vol = processor.tracks[trk].volume.load();
-            const float amp = juce::jmax(0.0f, processor.tracks[trk].outputLevel.load());
-            const float meterNorm = juce::jlimit(0.0f, 1.0f, vol * (0.35f + amp * 2.5f));
-            const float fillH = meter.getHeight() * meterNorm;
-            juce::ColourGradient meterGrad(juce::Colour(0xffef4444), meter.getX(), meter.getY(), juce::Colour(0xff22c55e), meter.getX(), meter.getBottom(), false);
-            meterGrad.addColour(0.35, juce::Colour(0xffeab308));
-            g.setGradientFill(meterGrad);
-            g.fillRoundedRectangle(meter.getX() + 2.0f, meter.getBottom() - fillH, juce::jmax(1.0f, meter.getWidth() - 4.0f), fillH, 2.0f);
+            // The segmented green/yellow/red LED ladder is the single audio meter.
 
             // 16-segment audio peak meter: driven by the track's measured post-fader audio signal.
             const float ledX = slot.getRight() - 9.0f;
@@ -1518,12 +1527,13 @@ void TyrosArrangerEditor::resized() {
     // Six-octave keyboard: C2 through B7 (42 white keys), raised toward the upper panel. Widening the window
     // increases key width instead of extending past MIDI 108 and duplicating notes.
     pianoKeyboard.setKeySpan(36, 42);
+    splitPointMarker.setKeySpan(36, 42);
     pianoKeyboard.setZoneSplits(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     const auto kbRect = toScreen(148.0f, 520.0f, 1404.0f, 184.0f);
     pianoKeyboard.setVisible(true);
     splitPointMarker.setVisible(true);
     pianoKeyboard.setBounds(kbRect);
-    splitPointMarker.setBounds(kbRect.getX(), kbRect.getY() - juce::roundToInt(26.0f * scaleY),
-                                kbRect.getWidth(), juce::roundToInt(24.0f * scaleY));
+    splitPointMarker.setBounds(kbRect.getX(), kbRect.getY() - juce::roundToInt(25.0f * scaleY),
+                                kbRect.getWidth(), juce::roundToInt(23.0f * scaleY));
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
 }

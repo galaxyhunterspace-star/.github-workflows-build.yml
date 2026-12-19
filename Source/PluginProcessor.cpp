@@ -696,7 +696,7 @@ void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, i
 }
 
 int TyrosArrangerProcessor::transposeNoteSTT(int note, int channel, int trackIndex) const {
-    if (channel == 10) return note; // Drums stay un-transposed
+    if (styleParser.isPercussionChannel(channel)) return note; // Preserve rhythm parts identified in the loaded style
     const int idx = juce::jlimit(0, 23, trackIndex);
     int chordShift = 0;
     {
@@ -707,7 +707,7 @@ int TyrosArrangerProcessor::transposeNoteSTT(int note, int channel, int trackInd
         }
     }
     return juce::jlimit(0, 127, note + chordShift + masterTranspose.load()
-        + juce::jlimit(-24, 24, tracks[idx].octaveTranspose.load()));
+        + juce::jlimit(-2, 2, tracks[idx].octaveTranspose.load()) * 12);
 }
 
 void TyrosArrangerProcessor::advanceSectionAtBarBoundary() {
@@ -1117,7 +1117,7 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
         t->setAttribute("solo", tracks[i].solo.load() ? 1 : 0);
         t->setAttribute("volume", tracks[i].volume.load());
         t->setAttribute("pan", tracks[i].pan.load());
-        t->setAttribute("octave", tracks[i].octaveTranspose.load());
+        t->setAttribute("transposeOctaves", juce::jlimit(-2, 2, tracks[i].octaveTranspose.load()));
         t->setAttribute("pluginName", tracks[i].hostedPluginName);
     }
     copyXmlToBinary(state, destData);
@@ -1163,6 +1163,9 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
         tracks[idx].solo.store(t->getIntAttribute("solo", 0) != 0);
         tracks[idx].volume.store(static_cast<float>(t->getDoubleAttribute("volume", 0.75)));
         tracks[idx].pan.store(static_cast<float>(t->getDoubleAttribute("pan", 0.0)));
-        tracks[idx].octaveTranspose.store(juce::jlimit(-24, 24, t->getIntAttribute("octave", 0)));
+        const int octaves = t->hasAttribute("transposeOctaves")
+            ? t->getIntAttribute("transposeOctaves", 0)
+            : juce::roundToInt(static_cast<float>(t->getIntAttribute("octave", 0)) / 12.0f);
+        tracks[idx].octaveTranspose.store(juce::jlimit(-2, 2, octaves));
     }
 }

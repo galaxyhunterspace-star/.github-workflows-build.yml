@@ -116,6 +116,7 @@ class SplitPointMarker : public juce::Component {
 public:
     explicit SplitPointMarker(std::function<void(int, int, int)> changed);
     void setSplitPoints(int chordSplit, int solo1, int solo2);
+    void setKeySpan(int firstMidiNote, int whiteKeyCount);
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
@@ -124,6 +125,8 @@ private:
     static juce::String noteName(int midiNote);
     int noteFromX(float x) const;
     float xForNote(int midiNote) const;
+    int firstMidiNote = 36;
+    int whiteKeyCount = 42;
     int chordSplitNote = 60;
     int solo1Note = 72;
     int solo2Note = 84;
