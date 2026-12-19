@@ -172,6 +172,6 @@ private:
     static juce::String getTrackLabel(int trackIndex);
     static juce::String getTyrosTrackLabel(int trackIndex);
     void triggerInternalVoice(int trackIndex, int channel, int note, float velocity, bool noteOn);
-    int transposeNoteSTT(int note, int channel) const;
+    int transposeNoteSTT(int note, int channel, int trackIndex) const;
     void advanceSectionAtBarBoundary();
 };
