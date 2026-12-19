@@ -23,3 +23,8 @@ Kompilacja nie została potwierdzona w tym środowisku: CMake nie mógł pobrać
 - Rozszerzono wewnętrzną pulę śladów, obsługę MIDI, poziomów wyjściowych, ładowania instrumentów i zapisu/odczytu stanu.
 - Puste kanały są widoczne jako wolne ślady, aby można było przypisać do nich instrument i ustawić mikser.
 - Kanały MIDI 13–16 zachowują dotychczasowe przypisanie do pierwszych czterech śladów aranżera; kanały 9–12 otrzymują nowe, niezależne ślady AUX 1–4.
+
+## Poprawka kompilacji – DrawableButton
+- Uzupełniono inicjalizację wszystkich 23 elementów `pluginOpenButtons` w `PluginEditor.cpp`.
+- Przyczyną błędu MSVC C2512 było pozostawienie czterech elementów `std::array<juce::DrawableButton, 23>` bez konstruktora domyślnego.
+- Dodano jawne konstruktory dla przycisków `open19`–`open22`; zachowano istniejące przyciski i logikę obsługi.

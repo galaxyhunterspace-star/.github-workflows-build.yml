@@ -580,7 +580,11 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
           juce::DrawableButton{"open15", juce::DrawableButton::ImageFitted},
           juce::DrawableButton{"open16", juce::DrawableButton::ImageFitted},
           juce::DrawableButton{"open17", juce::DrawableButton::ImageFitted},
-          juce::DrawableButton{"open18", juce::DrawableButton::ImageFitted}
+          juce::DrawableButton{"open18", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open19", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open20", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open21", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open22", juce::DrawableButton::ImageFitted}
       }
 {
 setResizable(true, true);
