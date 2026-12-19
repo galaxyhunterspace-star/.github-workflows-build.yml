@@ -162,6 +162,51 @@ void VstPathsOptionsWindow::ContentComponent::StringListModel::paintListBoxItem(
     g.setColour(juce::Colours::white);
     g.setFont(juce::Font(juce::FontOptions(12.0f)));
     g.drawText(items[rowNumber], 8, 0, width - 16, height, juce::Justification::centredLeft, true);
+
+}
+
+ZoneRoutingWindow::ZoneRoutingWindow(TyrosArrangerProcessor& processor)
+    : juce::DocumentWindow("KEYBOARD ZONES", juce::Colour(0xff101923),
+                           juce::DocumentWindow::closeButton)
+{
+    auto* c = new Content(processor);
+    content = c;
+    setContentOwned(c, true);
+    setResizable(true, true);
+    setResizeLimits(360, 92, 1400, 360);
+    setUsingNativeTitleBar(true);
+    setAlwaysOnTop(false);
+    setSize(660, 116);
+    setVisible(false);
+}
+
+void ZoneRoutingWindow::closeButtonPressed() { setVisible(false); }
+void ZoneRoutingWindow::refresh() { if (content != nullptr) content->repaint(); }
+
+void ZoneRoutingWindow::Content::paint(juce::Graphics& g)
+{
+    g.fillAll(juce::Colour(0xff0b1119));
+    const juce::Colour zoneColours[3] = {
+        juce::Colour(0xfff59e0b), juce::Colour(0xff34d399), juce::Colour(0xffa78bfa)
+    };
+    const float gap = 8.0f;
+    const float w = (getWidth() - 4.0f * gap) / 3.0f;
+    for (int z = 0; z < 3; ++z) {
+        const int trk = juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(z)].load());
+        auto bounds = juce::Rectangle<float>(gap + z * (w + gap), gap, w, getHeight() - 2.0f * gap);
+        g.setColour(juce::Colour(0xff121e2b));
+        g.fillRoundedRectangle(bounds, 7.0f);
+        g.setColour(zoneColours[z]);
+        g.drawRoundedRectangle(bounds, 7.0f, 1.5f);
+        g.setColour(juce::Colour(0xfff8fafc));
+        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(11.0f, 22.0f, getHeight() * 0.19f)).withStyle("Bold")));
+        g.drawText("ZONE " + juce::String(z + 1), bounds.removeFromTop(bounds.getHeight() * 0.42f).toNearestInt(),
+                   juce::Justification::centred);
+        g.setColour(juce::Colour(0xffcbd5e1));
+        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(10.0f, 18.0f, getHeight() * 0.15f))));
+        g.drawText("T" + juce::String(trk + 1) + "  •  " + processor.tracks[trk].hostedPluginName,
+                   bounds.toNearestInt().reduced(3, 0), juce::Justification::centred, true);
+    }
 }
 
 VstPathsOptionsWindow::ContentComponent::ContentComponent(
@@ -564,12 +609,21 @@ setResizable(true, true);
 
     addAndMakeVisible(startStopBtn);
     startStopBtn.onClick = [this]() { processor.setPlaying(!processor.isPlaying.load()); };
+    zoneRoutingWindow = std::make_unique<ZoneRoutingWindow>(processor);
 
     keyboardToggleBtn.onClick = [this]() {
         keyboardVisible = !keyboardVisible;
         keyboardToggleBtn.setButtonText(keyboardVisible ? "HIDE KEYBOARD" : "SHOW KEYBOARD");
         pianoKeyboard.setVisible(keyboardVisible);
         splitPointMarker.setVisible(keyboardVisible);
+        if (zoneRoutingWindow != nullptr) {
+            zoneRoutingWindow->setVisible(keyboardVisible);
+            if (keyboardVisible) {
+                const auto sb = getScreenBounds();
+                zoneRoutingWindow->setTopLeftPosition(sb.getX() + 150, sb.getBottom() - 190);
+                zoneRoutingWindow->toFront(true);
+            }
+        }
         resized(); repaint();
     };
     addAndMakeVisible(keyboardToggleBtn);
@@ -781,9 +835,15 @@ setResizable(true, true);
     for (int i = 0; i < 16; ++i) {
         trackNameLabels[i].setText(trackNames[i], juce::dontSendNotification);
         trackNameLabels[i].setJustificationType(juce::Justification::centred);
-        trackNameLabels[i].setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
+        trackNameLabels[i].setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
         trackNameLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffdce8f5));
+        trackNameLabels[i].setJustificationType(juce::Justification::centred);
         addAndMakeVisible(trackNameLabels[i]);
+
+        trackToneLabels[i].setJustificationType(juce::Justification::centred);
+        trackToneLabels[i].setFont(juce::Font(juce::FontOptions(7.5f)));
+        trackToneLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xff93c5fd));
+        addAndMakeVisible(trackToneLabels[i]);
 
         soloButtons[i].setButtonText("S");
         soloButtons[i].setToggleState(processor.tracks[i].solo.load(), juce::dontSendNotification);
@@ -1030,13 +1090,14 @@ void TyrosArrangerEditor::timerCallback() {
         const juce::String trackTitle = (mixerBankMode == 0)
             ? juce::String(soloNames[juce::jlimit(0, 7, trk)])
             : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
-        const juce::String toneTitle = (processor.tracks[trk].hostedPluginName != "INT")
-            ? processor.tracks[trk].hostedPluginName
-            : ((mixerBankMode == 1)
-                ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
-                : juce::String("Internal Synth"));
-        if (trackNameLabels[i].getText() != trackTitle + "\n" + toneTitle)
-            trackNameLabels[i].setText(trackTitle + "\n" + toneTitle, juce::dontSendNotification);
+        const juce::String toneTitle = (mixerBankMode == 1)
+            ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
+            : ((processor.tracks[trk].hostedPluginName != "INT")
+                ? processor.tracks[trk].hostedPluginName : juce::String("Internal Synth"));
+        if (trackNameLabels[i].getText() != trackTitle)
+            trackNameLabels[i].setText(trackTitle, juce::dontSendNotification);
+        if (trackToneLabels[i].getText() != toneTitle)
+            trackToneLabels[i].setText(toneTitle, juce::dontSendNotification);
         if (muteButtons[i].getToggleState() != processor.tracks[trk].muted.load())
             muteButtons[i].setToggleState(processor.tracks[trk].muted.load(), juce::dontSendNotification);
         if (soloButtons[i].getToggleState() != processor.tracks[trk].solo.load())
@@ -1064,6 +1125,8 @@ void TyrosArrangerEditor::timerCallback() {
     for (int n = 0; n < 128; ++n)
         pressedNotes[static_cast<size_t>(n)] = processor.livePressedNotes[static_cast<size_t>(n)].load();
     pianoKeyboard.setLivePressedNotes(pressedNotes);
+    if (zoneRoutingWindow != nullptr && zoneRoutingWindow->isVisible())
+        zoneRoutingWindow->refresh();
 
     const int curStartMode = processor.arrangerStartMode.load();
     if (startModeSelector.getSelectedId() != curStartMode + 1)
@@ -1283,27 +1346,8 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText("START / STOP", 1054, 415, 96, 12, juce::Justification::centred);
     g.drawText("TEMPO", 1418, 415, 110, 12, juce::Justification::centred);
 
-    bool hasAnyFill = false;
-    for (int i = 0; i < 4; ++i)
-        hasAnyFill = hasAnyFill || processor.styParser.hasSection(static_cast<SectionType>(static_cast<int>(SectionType::FillA) + i));
-    g.setColour(hasAnyFill ? juce::Colour(0xff1d242e) : juce::Colour(0xff11161d));
-    g.fillRoundedRectangle(breakBtnRect, 4.0f);
-    g.setColour(hasAnyFill ? juce::Colour(0xff64748b) : juce::Colour(0xff303846));
-    g.drawRoundedRectangle(breakBtnRect, 4.0f, 1.0f);
-    g.setColour(hasAnyFill ? juce::Colours::white : juce::Colour(0xff64748b));
-    g.drawText(hasAnyFill ? "FILL" : "FILL —", breakBtnRect.toNearestInt(), juce::Justification::centred);
-
-    auto drawMiniCtrl = [&](juce::Rectangle<float> r, const juce::String& t, bool active = false) {
-        g.setColour(active ? juce::Colour(0xff0f3d66) : juce::Colour(0xff181e27));
-        g.fillRoundedRectangle(r, 4.0f);
-        g.setColour(active ? juce::Colour(0xff38bdf8) : juce::Colour(0xff475569));
-        g.drawRoundedRectangle(r, 4.0f, active ? 1.5f : 1.0f);
-        g.setColour(active ? juce::Colour(0xff7dd3fc) : juce::Colour(0xffe2e8f0));
-        g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-        g.drawText(t, r.toNearestInt(), juce::Justification::centred);
-    };
-    drawMiniCtrl(transportPlayRect, ">", processor.isPlaying.load());
-    drawMiniCtrl(transportStopRect, "[]");
+    // The redundant Fill, arrow and bracket transport mini-buttons were removed.
+    // Main START / STOP button remains the single transport control.
 
     // Left pitch & mod wheels beside keyboard
     const juce::Rectangle<float> wheelBay(14.0f, 476.0f, 128.0f, 214.0f);
@@ -1321,20 +1365,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         g.drawText(w == 0 ? "PITCH" : "MOD", static_cast<int>(wx - 4), 486, 44, 14, juce::Justification::centred);
     }
 
-    // Solo Zones routing summary (LEFT = STYLE CHORDS ONLY; Zones 1-3 = T1..T8 only)
-    for (int z = 0; z < 3; ++z) {
-        const auto zb = soloZoneBoxes[static_cast<size_t>(z)];
-        const int trk = juce::jlimit(0, 7, processor.soloZoneTrack[static_cast<size_t>(z)].load());
-        const auto instName = processor.tracks[trk].hostedPluginName;
-        g.setColour(juce::Colour(0xff0d1520));
-        g.fillRoundedRectangle(zb, 5.0f);
-        g.setColour(z == 0 ? juce::Colour(0xfff59e0b) : (z == 1 ? juce::Colour(0xff34d399) : juce::Colour(0xffa78bfa)));
-        g.drawRoundedRectangle(zb, 5.0f, 1.2f);
-        g.setColour(juce::Colour(0xffe2e8f0));
-        g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
-        g.drawText("ZONE " + juce::String(z + 1) + " -> T" + juce::String(trk + 1) + " (" + instName + ")",
-                   zb.toNearestInt().reduced(8, 2), juce::Justification::centredLeft, true);
-    }
+    // Zone 1-3 routing is displayed in its own resizable floating window.
 
     // Chord readout pill above keyboard left corner
     g.setColour(juce::Colour(0xff34d399));
@@ -1376,23 +1407,7 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
             return;
         }
     }
-    if (transportPlayRect.contains(p)) { processor.setPlaying(!processor.isPlaying.load()); repaint(); return; }
-    if (transportStopRect.contains(p)) { processor.setPlaying(false); repaint(); return; }
-    if (breakBtnRect.contains(p)) {
-        std::array<SectionType, 4> fills{};
-        int fillCount = 0;
-        for (int i = 0; i < 4; ++i) {
-            const auto fill = static_cast<SectionType>(static_cast<int>(SectionType::FillA) + i);
-            if (processor.styParser.hasSection(fill)) fills[static_cast<size_t>(fillCount++)] = fill;
-        }
-        if (fillCount > 0) {
-            const auto selectedFill = fills[static_cast<size_t>(nextFillIndex % fillCount)];
-            processor.requestSection(selectedFill);
-            nextFillIndex = (nextFillIndex + 1) % fillCount;
-        }
-        repaint();
-        return;
-    }
+
 }
 
 void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
@@ -1438,6 +1453,7 @@ void TyrosArrangerEditor::resized() {
 
     for (int i = 0; i < 16; ++i) {
         trackNameLabels[i].setVisible(false);
+        trackToneLabels[i].setVisible(false);
         soloButtons[i].setVisible(false);
         muteButtons[i].setVisible(false);
         volSliders[i].setVisible(false);
@@ -1503,16 +1519,18 @@ void TyrosArrangerEditor::resized() {
         const int trk = getBoundTrackForSlot(i);
         const float tx = mixX + i * colW;
         trackNameLabels[i].setVisible(true);
+        trackToneLabels[i].setVisible(true);
         const juce::String lbl = (mixerBankMode == 0)
             ? juce::String(soloNames[juce::jlimit(0, 7, trk)])
             : styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].upToFirstOccurrenceOf("\n", false, false);
-        const juce::String toneName = (processor.tracks[trk].hostedPluginName != "INT")
-            ? processor.tracks[trk].hostedPluginName
-            : ((mixerBankMode == 1)
-                ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
-                : juce::String("Internal Synth"));
-        trackNameLabels[i].setText(lbl + "\n" + toneName, juce::dontSendNotification);
-        trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 1.0f, colW - 4.0f, 34.0f));
+        const juce::String toneName = (mixerBankMode == 1)
+            ? styleTrackLabels[static_cast<size_t>(juce::jlimit(0, 7, i))].fromFirstOccurrenceOf("\n", false, false)
+            : ((processor.tracks[trk].hostedPluginName != "INT")
+                ? processor.tracks[trk].hostedPluginName : juce::String("Internal Synth"));
+        trackNameLabels[i].setText(lbl, juce::dontSendNotification);
+        trackToneLabels[i].setText(toneName, juce::dontSendNotification);
+        trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 1.0f, colW - 4.0f, 18.0f));
+        trackToneLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 19.0f, colW - 4.0f, 16.0f));
         soloButtons[i].setVisible(true);
         soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
         soloButtons[i].setBounds(toScreen(tx + 4.0f, mixY + 38.0f, (colW - 10.0f) * 0.5f, 20.0f));

@@ -164,6 +164,24 @@ public:
     }
 };
 
+
+class ZoneRoutingWindow : public juce::DocumentWindow {
+public:
+    explicit ZoneRoutingWindow(TyrosArrangerProcessor& processor);
+    void closeButtonPressed() override;
+    void refresh();
+
+private:
+    class Content : public juce::Component {
+    public:
+        explicit Content(TyrosArrangerProcessor& p) : processor(p) {}
+        void paint(juce::Graphics& g) override;
+    private:
+        TyrosArrangerProcessor& processor;
+    };
+    Content* content = nullptr;
+};
+
 class TyrosArrangerEditor : public juce::AudioProcessorEditor,
                             public juce::KeyListener,
                             private juce::Timer {
@@ -200,6 +218,7 @@ private:
     float uiScale = 1.0f;
     int nextFillIndex = 0;
     juce::TextButton keyboardToggleBtn{"SHOW KEYBOARD"};
+    std::unique_ptr<ZoneRoutingWindow> zoneRoutingWindow;
     bool keyboardVisible = false;
     juce::ComboBox startModeSelector;
     juce::ComboBox chordModeSelector;
@@ -219,6 +238,7 @@ private:
     std::array<juce::TextButton, kStyleSectionCount> sectionButtons;
 
     std::array<juce::Label, 19> trackNameLabels;
+    std::array<juce::Label, 19> trackToneLabels;
     std::array<juce::ToggleButton, 19> soloButtons;
     std::array<float, 19> meterPeakHold{};
     std::array<juce::ToggleButton, 19> muteButtons;

@@ -193,6 +193,9 @@ private:
             for (int i = 0; i < seq->getNumEvents(); ++i) {
                 const auto& msg = seq->getEventPointer(i)->message;
                 if (msg.isProgramChange()) {
+                    // Program Change is read only as descriptive metadata for the mixer.
+                    // It is intentionally not stored as a playable StyleEvent and is never
+                    // forwarded to hosted instruments; the user's loaded patch stays active.
                     const int channelIndex = juce::jlimit(0, 15, msg.getChannel() - 1);
                     channelPrograms[static_cast<size_t>(channelIndex)] = msg.getProgramChangeNumber();
                 } else if (msg.isTempoMetaEvent()) {
