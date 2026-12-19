@@ -1060,7 +1060,7 @@ void TyrosArrangerEditor::timerCallback() {
         const float amp = juce::jmax(0.0f, processor.tracks[trk].outputLevel.load());
         const float db = amp > 0.000001f ? 20.0f * std::log10(amp) : -72.0f;
         const float level = juce::jlimit(0.0f, 1.0f, (db + 54.0f) / 54.0f);
-        meterPeakHold[static_cast<size_t>(trk)] = juce::jmax(level, meterPeakHold[static_cast<size_t>(trk)] - 0.012f);
+        meterPeakHold[static_cast<size_t>(trk)] = juce::jmax(level, meterPeakHold[static_cast<size_t>(trk)] - 0.045f);
     }
 
     std::array<bool, 128> pressedNotes{};
@@ -1252,15 +1252,17 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             g.setGradientFill(meterGrad);
             g.fillRoundedRectangle(meter.getX() + 2.0f, meter.getBottom() - fillH, juce::jmax(1.0f, meter.getWidth() - 4.0f), fillH, 2.0f);
 
-            // 16-segment volume LED ladder, mapped directly to MIDI CC7 values 0..127.
+            // 16-segment audio peak meter: driven by the track's measured post-fader audio signal.
             const float ledX = slot.getRight() - 9.0f;
             const float ledTop = slot.getY() + 84.0f;
             const float ledHeight = 104.0f;
             constexpr int ledCount = 16;
             constexpr float ledGap = 1.5f;
             const float ledSegmentHeight = (ledHeight - ledGap * (ledCount - 1)) / ledCount;
-            const int volume127 = juce::jlimit(0, 127, juce::roundToInt(volSliders[i].getValue() * 127.0));
-            const int litSegments = juce::roundToInt((volume127 / 127.0f) * ledCount);
+            const float signalLevel = meterPeakHold[static_cast<size_t>(trk)];
+            const int litSegments = signalLevel > 0.0f
+                ? juce::jlimit(1, ledCount, static_cast<int>(std::ceil(signalLevel * ledCount)))
+                : 0;
             for (int led = 0; led < ledCount; ++led) {
                 const float y = ledTop + ledHeight - (led + 1) * (ledSegmentHeight + ledGap) + ledGap;
                 const juce::Colour ledColour = led >= 14 ? juce::Colour(0xffef4444)
