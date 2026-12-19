@@ -580,7 +580,12 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
           juce::DrawableButton{"open15", juce::DrawableButton::ImageFitted},
           juce::DrawableButton{"open16", juce::DrawableButton::ImageFitted},
           juce::DrawableButton{"open17", juce::DrawableButton::ImageFitted},
-          juce::DrawableButton{"open18", juce::DrawableButton::ImageFitted}
+          juce::DrawableButton{"open18", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open19", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open20", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open21", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open22", juce::DrawableButton::ImageFitted},
+          juce::DrawableButton{"open23", juce::DrawableButton::ImageFitted}
       }
 {
 setResizable(true, true);
@@ -1230,7 +1235,8 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                 : juce::String("L") + juce::String(i - arrangerCount + 1);
             g.setColour(juce::Colour(0xffe2e8f0));
             g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-            g.drawFittedText(label, slot.removeFromTop(20.0f).toNearestInt(), juce::Justification::centred, 1);
+            auto labelBounds = slot.removeFromTop(20.0f);
+            g.drawFittedText(label, labelBounds.toNearestInt(), juce::Justification::centred, 1);
             const juce::Rectangle<float> meter(slot.getCentreX() - juce::jmin(8.0f, colW * 0.18f), slot.getY() + 26.0f,
                                                 juce::jmin(16.0f, colW * 0.36f), juce::jmax(20.0f, slot.getHeight() - 150.0f));
             g.setColour(juce::Colour(0xff060a10));
