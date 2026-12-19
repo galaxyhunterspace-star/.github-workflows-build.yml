@@ -778,7 +778,15 @@ setResizable(true, true);
     };
     addAndMakeVisible(loadStyBtn);
 
-    scanPluginsBtn.onClick = [this]() { triggerAsyncScan(); };
+    scanPluginsBtn.onClick = [this]() {
+        if (processor.isScanningPlugins.load()) {
+            processor.requestStopPluginScan();
+            scanPluginsBtn.setButtonText("STOPPING...");
+            scanPluginsBtn.setEnabled(false);
+        } else {
+            triggerAsyncScan();
+        }
+    };
     addAndMakeVisible(scanPluginsBtn);
     vstOptionsBtn.onClick = [this]() { openVstOptionsDialog(); };
     addAndMakeVisible(vstOptionsBtn);
@@ -918,7 +926,7 @@ TyrosArrangerEditor::~TyrosArrangerEditor() {
 }
 
 void TyrosArrangerEditor::triggerAsyncScan() {
-    scanPluginsBtn.setEnabled(false); scanPluginsBtn.setButtonText("SCANNING...");
+    scanPluginsBtn.setEnabled(true); scanPluginsBtn.setButtonText("STOP SCAN");
     juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
     juce::Thread::launch([safeThis]() {
         if (safeThis == nullptr) return;

@@ -111,6 +111,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
     if (isScanningPlugins.exchange(true))
         return;
 
+    stopPluginScanRequested.store(false);
     lastPluginError.clear();
     setCurrentScanningPlugin("Preparing scan...");
     juce::KnownPluginList discoveredInstruments;
@@ -122,6 +123,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
     int inspectedVst2 = 0;
     int acceptedVst2 = 0;
     int failedVst2 = 0;
+    bool scanWasCancelled = false;
 
     try {
         // 1. Skanowanie VST3 (bezpieczne po moduleinfo.json)
@@ -159,6 +161,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
                 ? juce::StringArray{}
                 : vst3Format->searchPathsForPlugins(searchPaths, true, false);
             for (const auto& candidate : candidates) {
+                if (stopPluginScanRequested.load()) { scanWasCancelled = true; break; }
                 ++inspectedModules;
                 setCurrentScanningPlugin("VST3: " + juce::File(candidate).getFileName());
                 try {
@@ -224,8 +227,8 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
         }
 
 #if defined(UNIVERSAL_ARRANGER_HAS_VST2) && UNIVERSAL_ARRANGER_HAS_VST2
-        // 2. Skanowanie VST2 (.dll)
-        if (auto* vst2Format = [&]() -> juce::AudioPluginFormat* {
+        // 2. Skanowanie VST2 (.dll); pomiń tę fazę, jeśli użytkownik zatrzymał skanowanie VST3.
+        if (!stopPluginScanRequested.load()) if (auto* vst2Format = [&]() -> juce::AudioPluginFormat* {
                 for (int i = 0; i < pluginFormatManager.getNumFormats(); ++i) {
                     auto* format = pluginFormatManager.getFormat(i);
                     if (format != nullptr
@@ -246,6 +249,7 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
 
             const auto dllCandidates = vst2Format->searchPathsForPlugins(vst2Paths, true, false);
             for (const auto& candidate : dllCandidates) {
+                if (stopPluginScanRequested.load()) { scanWasCancelled = true; break; }
                 ++inspectedVst2;
                 const auto dllName = juce::File(candidate).getFileName();
                 setCurrentScanningPlugin("VST2: " + dllName);
@@ -291,6 +295,8 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
         lastPluginError = "VST3/VST2 scan aborted due to format or file error.";
     }
 
+    scanWasCancelled = scanWasCancelled || stopPluginScanRequested.load();
+
     {
         const juce::ScopedLock publishLock(pluginLoadLock);
         for (const auto& description : discoveredInstruments.getTypes())
@@ -300,7 +306,8 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins() {
     saveKnownPluginsToDisk();
 
     const juce::String prevNote = lastPluginError.startsWith("Last VST2 SEH code") ? (" (" + lastPluginError + ")") : "";
-    lastPluginError = "VST3: " + juce::String(acceptedInstruments) + "/" + juce::String(inspectedModules) + " (err:" + juce::String(failedModules) + ")"
+    lastPluginError = (scanWasCancelled ? "STOPPED BY USER | " : "")
+        + "VST3: " + juce::String(acceptedInstruments) + "/" + juce::String(inspectedModules) + " (err:" + juce::String(failedModules) + ")"
         + " | VST2: " + juce::String(acceptedVst2) + "/" + juce::String(inspectedVst2) + " (err:" + juce::String(failedVst2) + ")"
         + " | fx:" + juce::String(rejectedEffects) + prevNote;
 

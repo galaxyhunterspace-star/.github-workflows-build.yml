@@ -62,6 +62,8 @@ public:
     juce::AudioPluginFormatManager pluginFormatManager;
     juce::KnownPluginList knownPlugins;
     std::atomic<bool> isScanningPlugins{false};
+    std::atomic<bool> stopPluginScanRequested{false};
+    void requestStopPluginScan() { stopPluginScanRequested.store(true); }
     std::atomic<bool> rememberScannedPlugins{true};
     juce::String lastPluginError;
     juce::String currentScanningPlugin;
