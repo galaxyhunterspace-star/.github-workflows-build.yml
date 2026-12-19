@@ -1121,6 +1121,8 @@ void TyrosArrangerEditor::timerCallback() {
         scanStatusLabel.setText("", juce::dontSendNotification);
     }
     startStopBtn.getProperties().set("activeSection", processor.isPlaying.load());
+    // Refresh the painted arranger-section tiles after a style is loaded or changed.
+    rebuildVisibleSectionTiles();
     repaint();
 }
 
