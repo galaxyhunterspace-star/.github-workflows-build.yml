@@ -950,12 +950,25 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 zoneMidi[z].addEvent(m, pos);
             }
         } else {
-            // Reflect incoming hardware/DAW modulation wheel messages in the on-screen wheel.
+            // Reflect incoming hardware/DAW performance-wheel messages in the on-screen controls.
+            // Pitch Wheel is a 14-bit message (0..16383); CC1 is the 7-bit modulation wheel.
+            if (msg.isPitchWheel()) {
+                const int incomingPitch = juce::jlimit(0, 16383, msg.getPitchWheelValue());
+                pitchBendValue.store(incomingPitch);
+                lastSentPitchBend = incomingPitch;
+            }
             if (msg.isController() && msg.getControllerNumber() == 1)
                 modulationValue.store(juce::jlimit(0, 127, msg.getControllerValue()));
+
             for (int z = 0; z < 3; ++z) {
-                if (soloLayerEnabled[static_cast<size_t>(z)].load())
-                    zoneMidi[z].addEvent(msg, pos);
+                if (!soloLayerEnabled[static_cast<size_t>(z)].load())
+                    continue;
+
+                auto forwarded = msg;
+                // Each live layer may listen on its own configured MIDI channel.
+                if (forwarded.isPitchWheel())
+                    forwarded.setChannel(juce::jlimit(1, 16, zoneTrack[z] + 1));
+                zoneMidi[z].addEvent(forwarded, pos);
             }
         }
     }
