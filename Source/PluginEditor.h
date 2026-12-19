@@ -234,20 +234,20 @@ private:
 
     std::array<juce::TextButton, kStyleSectionCount> sectionButtons;
 
-    std::array<juce::Label, 23> trackNameLabels;
-    std::array<juce::Label, 23> trackToneLabels;
-    std::array<juce::ToggleButton, 23> soloButtons;
-    std::array<float, 23> meterPeakHold{};
-    std::array<juce::ToggleButton, 23> muteButtons;
-    std::array<juce::Slider, 23> volSliders;
-    std::array<juce::Slider, 23> panSliders;
+    std::array<juce::Label, 24> trackNameLabels;
+    std::array<juce::Label, 24> trackToneLabels;
+    std::array<juce::ToggleButton, 24> soloButtons;
+    std::array<float, 24> meterPeakHold{};
+    std::array<juce::ToggleButton, 24> muteButtons;
+    std::array<juce::Slider, 24> volSliders;
+    std::array<juce::Slider, 24> panSliders;
     juce::Slider tempoSlider;
     juce::ToggleButton dawSyncButton{"DAW SYNC"};
     SpringReturnPitchSlider pitchWheelSlider;
     juce::Slider modulationWheelSlider;
-    std::array<juce::ComboBox, 23> octaveTransposeSelectors;
-    std::array<juce::TextButton, 23> pluginSelectButtons;
-    std::array<juce::DrawableButton, 23> pluginOpenButtons;
+    std::array<juce::ComboBox, 24> octaveTransposeSelectors;
+    std::array<juce::TextButton, 24> pluginSelectButtons;
+    std::array<juce::DrawableButton, 24> pluginOpenButtons;
 
     int activeVolPopupTrack = -1;
     juce::Point<float> activeVolPopupPos;
@@ -256,10 +256,8 @@ private:
 
     int selectedPartSlot = 0;
     int selectedVariationSlot = 0;
-    int mixerBankMode = 0; // 0 = three configured solo layers, 1 = active arranger lanes from loaded style
-    std::array<juce::String, 12> styleTrackLabels{{"RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"}};
-    std::array<int, 12> styleTrackIndices{{8,9,10,11,12,13,14,15,19,20,21,22}};
-    bool rightPanelArrangerView = false; // retained for compatibility with the section-view layout
+    std::array<juce::String, 16> styleTrackLabels{{"RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"}};
+    std::array<int, 16> styleTrackIndices{{-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}};
     juce::Rectangle<float> rightViewToggleRect{};
     juce::Rectangle<float> mixerBankSwitchRect{};
     std::array<juce::Rectangle<float>, kStyleSectionCount> partTiles{};
@@ -273,7 +271,7 @@ private:
     std::set<int> pressedKeys;
     std::unique_ptr<juce::FileChooser> fileChooser;
     std::unique_ptr<VstPathsOptionsWindow> optionsWindow;
-    std::array<std::unique_ptr<HostedPluginEditorWindow>, 23> pluginEditorWindows;
+    std::array<std::unique_ptr<HostedPluginEditorWindow>, 24> pluginEditorWindows;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TyrosArrangerEditor)
 };
