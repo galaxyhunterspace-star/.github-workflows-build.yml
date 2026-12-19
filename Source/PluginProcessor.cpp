@@ -696,19 +696,17 @@ void TyrosArrangerProcessor::triggerInternalVoice(int trackIndex, int channel, i
 }
 
 int TyrosArrangerProcessor::transposeNoteSTT(int note, int channel, int trackIndex) const {
+    if (channel == 10) return note; // Drums stay un-transposed
     const int idx = juce::jlimit(0, 18, trackIndex);
     int chordShift = 0;
-    // Percussion channels do not follow chord/master transpose, but their own
-    // track transpose remains available like every other arranger track.
-    if (channel != 10) {
+    {
         const juce::ScopedLock lock(stateLock);
         if (currentChord.valid) {
             chordShift = currentChord.root;
             if (chordShift > 6) chordShift -= 12;
         }
     }
-    const int globalShift = (channel == 10) ? 0 : (chordShift + masterTranspose.load());
-    return juce::jlimit(0, 127, note + globalShift
+    return juce::jlimit(0, 127, note + chordShift + masterTranspose.load()
         + juce::jlimit(-24, 24, tracks[idx].octaveTranspose.load()));
 }
 
@@ -949,25 +947,6 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     zoneMidi[z].addEvent(msg, pos);
             }
         }
-    }
-
-    // Apply each selected live layer track's independent transpose to its keyboard MIDI.
-    // Both NoteOn and NoteOff are shifted identically so hosted instruments and the
-    // internal synth receive a matching note lifecycle. Style-track transpose is handled
-    // separately by transposeNoteSTT() above.
-    for (int z = 0; z < 3; ++z) {
-        const int trk = zoneTrack[z];
-        const int shift = juce::jlimit(-24, 24, tracks[trk].octaveTranspose.load());
-        if (shift == 0 || !soloLayerEnabled[static_cast<size_t>(z)].load())
-            continue;
-        juce::MidiBuffer transposed;
-        for (const auto metadata : zoneMidi[z]) {
-            auto msg = metadata.getMessage();
-            if (msg.isNoteOnOrOff())
-                msg.setNoteNumber(juce::jlimit(0, 127, msg.getNoteNumber() + shift));
-            transposed.addEvent(msg, metadata.samplePosition);
-        }
-        zoneMidi[z].swapWith(transposed);
     }
 
     // Send GUI performance-wheel changes to the three live keyboard layers only.

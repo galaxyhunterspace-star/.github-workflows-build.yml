@@ -776,7 +776,7 @@ setResizable(true, true);
                 repaint();
             }
         };
-        addChildComponent(soloZoneSelectors[static_cast<size_t>(z)]);
+        addAndMakeVisible(soloZoneSelectors[static_cast<size_t>(z)]);
     }
     for (int z = 0; z < 3; ++z) {
         auto& btn = layerEnableButtons[static_cast<size_t>(z)];
@@ -927,7 +927,6 @@ setResizable(true, true);
     }
 
     refreshStyleTrackLabels();
-    resized();
     startTimerHz(15);
 }
 
@@ -1358,27 +1357,20 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     // The redundant Fill, arrow and bracket transport mini-buttons were removed.
     // Main START / STOP button remains the single transport control.
 
-    // Pitch bend and modulation sit beside the lower-left edge of the enlarged keyboard.
-    // In compact mode they retain their original upper-left position.
-    const float wheelPitchY = keyboardVisible ? 666.0f : 506.0f;
-    const float wheelModY   = keyboardVisible ? 684.0f : 506.0f;
-    const float wheelBayY   = keyboardVisible ? 642.0f : 476.0f;
-    const float wheelBayH   = keyboardVisible ? 228.0f : 214.0f;
-    const juce::Rectangle<float> wheelBay(14.0f, wheelBayY, 128.0f, wheelBayH);
+    // Left pitch & mod wheels beside keyboard
+    const juce::Rectangle<float> wheelBay(14.0f, 476.0f, 128.0f, 214.0f);
     juce::ColourGradient wbGrad(juce::Colour(0xff2c3138), wheelBay.getX(), wheelBay.getY(), juce::Colour(0xff11151b), wheelBay.getRight(), wheelBay.getBottom(), false);
     g.setGradientFill(wbGrad);
     g.fillRoundedRectangle(wheelBay, 8.0f);
     for (int w = 0; w < 2; ++w) {
         const float wx = 32.0f + w * 54.0f;
-        const float wy = (w == 0 ? wheelPitchY : wheelModY);
-        const float wh = (w == 0 ? 178.0f : 160.0f);
         g.setColour(juce::Colour(0xff070a0e));
-        g.fillRoundedRectangle(wx, wy, 36.0f, wh, 5.0f);
+        g.fillRoundedRectangle(wx, 506.0f, 36.0f, 168.0f, 5.0f);
         g.setColour(juce::Colour(0xff38bdf8));
-        g.fillRoundedRectangle(wx + 3.0f, wy + wh * 0.44f, 30.0f, 18.0f, 3.0f);
+        g.fillRoundedRectangle(wx + 3.0f, 580.0f, 30.0f, 18.0f, 3.0f);
         g.setColour(juce::Colour(0xffcbd5e1));
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-        g.drawText(w == 0 ? "PITCH" : "MOD", static_cast<int>(wx - 4), static_cast<int>(wy - 19.0f), 44, 14, juce::Justification::centred);
+        g.drawText(w == 0 ? "PITCH" : "MOD", static_cast<int>(wx - 4), 486, 44, 14, juce::Justification::centred);
     }
 
     // Zone 1-3 routing is displayed in its own resizable floating window.
@@ -1467,9 +1459,6 @@ void TyrosArrangerEditor::resized() {
                                     juce::jmax(1, juce::roundToInt(pw * scale)), juce::jmax(1, juce::roundToInt(ph * scale)));
     };
 
-    for (auto& selector : soloZoneSelectors)
-        selector.setVisible(false);
-
     for (int i = 0; i < 16; ++i) {
         trackNameLabels[i].setVisible(false);
         trackToneLabels[i].setVisible(false);
@@ -1502,12 +1491,9 @@ void TyrosArrangerEditor::resized() {
     tempoSlider.setBounds(toScreen(1430.0f, 422.0f, 86.0f, 52.0f));
     dawSyncButton.setBounds(toScreen(1320.0f, 432.0f, 100.0f, 28.0f));
 
-    // When the keyboard is open, place the performance wheels beside its lower edge.
-    // Pitch bend is deliberately a little higher than modulation for easier access.
-    const float wheelPitchY = keyboardVisible ? 666.0f : 506.0f;
-    const float wheelModY   = keyboardVisible ? 684.0f : 506.0f;
-    pitchWheelSlider.setBounds(toScreen(35.0f, wheelPitchY, 30.0f, 178.0f));
-    modulationWheelSlider.setBounds(toScreen(89.0f, wheelModY, 30.0f, 160.0f));
+    // Keep the interactive controls aligned with the two painted wheel wells.
+    pitchWheelSlider.setBounds(toScreen(35.0f, 506.0f, 30.0f, 168.0f));
+    modulationWheelSlider.setBounds(toScreen(89.0f, 506.0f, 30.0f, 168.0f));
 
     // Top-right utility buttons
     uiScaleSelector.setBounds(toScreen(944.0f, 24.0f, 76.0f, 26.0f));
@@ -1528,9 +1514,7 @@ void TyrosArrangerEditor::resized() {
         soloZoneBoxes[static_cast<size_t>(z)] = { zx, zoneY, 484.0f, 44.0f };
         layerEnableButtons[static_cast<size_t>(z)].setBounds(toScreen(zx + 216.0f, zoneY + 8.0f, 62.0f, 28.0f));
         layerPluginButtons[static_cast<size_t>(z)].setBounds(toScreen(zx + 284.0f, zoneY + 8.0f, 54.0f, 28.0f));
-        // The redundant T1/T2/T3 combo boxes above the keyboard are intentionally hidden.
-        // Their routing values remain stored and continue to drive the three live zones.
-        soloZoneSelectors[static_cast<size_t>(z)].setVisible(false);
+        soloZoneSelectors[static_cast<size_t>(z)].setBounds(toScreen(zx + 344.0f, zoneY + 8.0f, 130.0f, 28.0f));
     }
 
     // Mixer lives EXCLUSIVELY on the right side of the display:
@@ -1583,7 +1567,7 @@ void TyrosArrangerEditor::resized() {
     // increases key width instead of extending past MIDI 108 and duplicating notes.
     pianoKeyboard.setKeySpan(36, 42);
     pianoKeyboard.setZoneSplits(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
-    const auto kbRect = toScreen(148.0f, 548.0f, 1404.0f, 362.0f);
+    const auto kbRect = toScreen(148.0f, 728.0f, 1404.0f, 184.0f);
     pianoKeyboard.setVisible(keyboardVisible);
     splitPointMarker.setVisible(keyboardVisible);
     pianoKeyboard.setBounds(kbRect);
