@@ -1223,54 +1223,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText("TEMPO  " + juce::String(juce::roundToInt(processor.tempoBPM.load())) + " BPM",
                static_cast<int>(statusCard.getX() + 250.0f), static_cast<int>(statusCard.getY() + 92.0f), 190, 18, juce::Justification::left);
 
-    // Show only sections actually present in the loaded style.
-    for (int i = 0; i < visibleSectionCount; ++i) {
-        const auto section = visibleSectionTypes[static_cast<size_t>(i)];
-        const auto r = partTiles[static_cast<size_t>(i)];
-        juce::String label;
-        switch (section) {
-            case SectionType::Intro1: label = "INTRO 1"; break;
-            case SectionType::Intro2: label = "INTRO 2"; break;
-            case SectionType::Intro3: label = "INTRO 3"; break;
-            case SectionType::MainA:  label = "VAR 1"; break;
-            case SectionType::MainB:  label = "VAR 2"; break;
-            case SectionType::MainC:  label = "VAR 3"; break;
-            case SectionType::MainD:  label = "VAR 4"; break;
-            case SectionType::FillA:  label = "FILL 1"; break;
-            case SectionType::FillB:  label = "FILL 2"; break;
-            case SectionType::FillC:  label = "FILL 3"; break;
-            case SectionType::FillD:  label = "FILL 4"; break;
-            case SectionType::Outro1: label = "END 1"; break;
-            case SectionType::Outro2: label = "END 2"; break;
-            case SectionType::Outro3: label = "END 3"; break;
-            case SectionType::Outro4: label = "END 4"; break;
-            case SectionType::Break: label = "BREAK"; break;
-        }
-        const bool selected = (processor.currentSection == section);
-        const juce::Colour edge = selected ? juce::Colour(0xffe87536) : juce::Colour(0xff68402d);
-        const juce::Colour top = selected ? juce::Colour(0xff382117) : juce::Colour(0xff24201d);
-        const juce::Colour bottom = selected ? juce::Colour(0xff17100d) : juce::Colour(0xff0d0e0f);
-        juce::ColourGradient tileGlass(top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false);
-        g.setGradientFill(tileGlass);
-        g.fillRoundedRectangle(r, 3.5f);
-        g.setColour(edge);
-        g.drawRoundedRectangle(r, 3.5f, selected ? 1.35f : 0.85f);
-        if (selected) {
-            g.setColour(juce::Colour(0xffe87536).withAlpha(0.16f));
-            g.fillRoundedRectangle(r.reduced(2.0f), 2.5f);
-            g.setColour(juce::Colour(0xffe87536));
-            g.fillRoundedRectangle(r.getX() + 5.0f, r.getBottom() - 3.0f, r.getWidth() - 10.0f, 1.2f, 0.6f);
-        }
-        g.setColour(juce::Colours::white);
-        g.setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
-        g.drawFittedText(label, r.toNearestInt().reduced(1), juce::Justification::centred, 2);
-    }
-    if (visibleSectionCount == 0) {
-        g.setColour(juce::Colour(0xff94a3b8));
-        g.setFont(juce::Font(juce::FontOptions(12.0f)));
-        g.drawFittedText("No style sections detected", juce::Rectangle<int>(scr1.getX() + 12.0f, scr1.getY() + 112.0f,
-                         scr1.getWidth() - 24.0f, 70), juce::Justification::centred, 2);
-    }
+    // Arranger section controls are real JUCE buttons on the transport strip.
 
     // SCREEN 2 (combined arranger + solo mixer)
     const juce::Rectangle<float> scr2(580.0f, 70.0f, 958.0f, 326.0f);
@@ -1453,22 +1406,32 @@ void TyrosArrangerEditor::resized() {
     // Screen 1 section tiles are rebuilt from the currently loaded style.
     rebuildVisibleSectionTiles();
 
-    // Section & Transport buttons above keyboard (including visible startModeSelector & holdModeBtn)
-    for (int i = 0; i < kStyleSectionCount; ++i)
-        sectionButtons[i].setVisible(false);
+    // Full arranger section set on the same transport strip as START / STOP.
+    constexpr float sectionX = 68.0f;
+    constexpr float sectionY = 428.0f;
+    constexpr float sectionW = 42.0f;
+    constexpr float sectionGap = 2.0f;
+    constexpr float sectionH = 36.0f;
+    for (int i = 0; i < kStyleSectionCount; ++i) {
+        sectionButtons[static_cast<size_t>(i)].setVisible(true);
+        sectionButtons[static_cast<size_t>(i)].setBounds(
+            toScreen(sectionX + i * (sectionW + sectionGap), sectionY, sectionW, sectionH));
+        sectionButtons[static_cast<size_t>(i)].getProperties().set(
+            "activeSection", static_cast<int>(processor.currentSection) == i);
+    }
 
     breakBtnRect = {};
     chordModeSelector.setVisible(true);
-    chordModeSelector.setBounds(toScreen(722.0f, 428.0f, 144.0f, 36.0f));
+    chordModeSelector.setBounds(toScreen(780.0f, 428.0f, 120.0f, 36.0f));
     startModeSelector.setVisible(true);
-    startModeSelector.setBounds(toScreen(874.0f, 428.0f, 160.0f, 36.0f));
+    startModeSelector.setBounds(toScreen(906.0f, 428.0f, 130.0f, 36.0f));
     holdModeBtn.setVisible(true);
-    holdModeBtn.setBounds(toScreen(1042.0f, 428.0f, 86.0f, 36.0f));
-    startStopBtn.setBounds(toScreen(1136.0f, 427.0f, 96.0f, 38.0f));
+    holdModeBtn.setBounds(toScreen(1042.0f, 428.0f, 70.0f, 36.0f));
+    startStopBtn.setBounds(toScreen(1118.0f, 427.0f, 90.0f, 38.0f));
     transportPlayRect = {};
     transportStopRect = {};
-    dawSyncButton.setBounds(toScreen(1240.0f, 430.0f, 100.0f, 32.0f));
-    tempoSlider.setBounds(toScreen(1410.0f, 422.0f, 100.0f, 52.0f));
+    dawSyncButton.setBounds(toScreen(1214.0f, 430.0f, 90.0f, 32.0f));
+    tempoSlider.setBounds(toScreen(1312.0f, 422.0f, 90.0f, 52.0f));
 
     // Keep the interactive controls aligned with the two painted wheel wells.
     pitchWheelSlider.setBounds(toScreen(23.0f, 534.0f, 30.0f, 154.0f));
