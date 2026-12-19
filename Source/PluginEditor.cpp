@@ -442,6 +442,12 @@ void FiveOctaveKeyboard::setKeySpan(int firstMidiNote, int whiteKeyCount) {
     numWhiteKeys = juce::jlimit(21, 64, whiteKeyCount);
     repaint();
 }
+void FiveOctaveKeyboard::setZoneSplits(int leftEnd, int mainEnd, int inst2End) {
+    leftZoneEnd = leftEnd;
+    mainZoneEnd = juce::jmax(leftEnd + 1, mainEnd);
+    inst2ZoneEnd = juce::jmax(mainZoneEnd + 1, inst2End);
+    repaint();
+}
 int FiveOctaveKeyboard::getNoteAt(juce::Point<float> pos) const {
     auto area = getLocalBounds().toFloat();
     if (!area.contains(pos) || area.getWidth() <= 0.0f || area.getHeight() <= 0.0f) return -1;
@@ -475,6 +481,12 @@ void FiveOctaveKeyboard::paint(juce::Graphics& g) {
     const float whiteWidth = area.getWidth() / whiteKeyCount, blackWidth = whiteWidth * 0.58f, blackHeight = area.getHeight() * 0.62f;
     static constexpr int whiteSemitones[7] = { 0, 2, 4, 5, 7, 9, 11 };
     static constexpr bool hasBlackAfterWhite[7] = { true, true, false, true, true, true, false };
+    auto zoneColour = [this](int note) {
+        if (note < leftZoneEnd) return juce::Colour(0xff38bdf8); // LEFT / chord input
+        if (note < mainZoneEnd) return juce::Colour(0xfff59e0b); // MAIN
+        if (note < inst2ZoneEnd) return juce::Colour(0xff34d399); // INST 2
+        return juce::Colour(0xffa78bfa); // INST 3
+    };
 
     for (int i = 0; i < whiteKeyCount; ++i) {
         const int note = juce::jlimit(21, 108, firstNote + (i / 7) * 12 + whiteSemitones[i % 7]);
@@ -482,6 +494,12 @@ void FiveOctaveKeyboard::paint(juce::Graphics& g) {
         const bool pressed = livePressedNotes[static_cast<size_t>(juce::jlimit(0, 127, note))] || note == heldNote;
         g.setColour(pressed ? juce::Colour(0xffffb35c) : juce::Colour(0xfff0f0eb));
         g.fillRect(key.reduced(0.5f, 0.0f));
+        if (!pressed) {
+            g.setColour(zoneColour(note).withAlpha(0.24f));
+            g.fillRect(key.reduced(1.0f, 1.0f));
+            g.setColour(zoneColour(note).darker(0.35f));
+            g.fillRect(key.withY(key.getBottom() - 5.0f).withHeight(5.0f));
+        }
         g.setColour(juce::Colour(0xff55585d)); g.drawRect(key, 0.7f);
         if (i % 7 == 0) {
             g.setColour(juce::Colour(0xff64748b));
@@ -498,6 +516,10 @@ void FiveOctaveKeyboard::paint(juce::Graphics& g) {
         const bool pressed = livePressedNotes[static_cast<size_t>(juce::jlimit(0, 127, note))] || note == heldNote;
         g.setColour(pressed ? juce::Colour(0xff38bdf8) : juce::Colour(0xff17191d));
         g.fillRoundedRectangle(key, 2.0f);
+        if (!pressed) {
+            g.setColour(zoneColour(note).withAlpha(0.78f));
+            g.fillRoundedRectangle(key.withY(key.getBottom() - 4.0f).withHeight(4.0f), 1.5f);
+        }
     }
 }
 void FiveOctaveKeyboard::mouseDown(const juce::MouseEvent& e) { updateHeldNote(getNoteAt(e.position)); }
@@ -531,11 +553,11 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
       }
 {
 setResizable(true, true);
-    setResizeLimits(800, 420, 4096, 1800);
+    setResizeLimits(960, 416, 4096, 1800);
 
-    // Preferred initial editor frame requested for Galaxy Hunter Arranger.
-    // A DAW may still override this size according to its own window policy.
-    setSize(1920, 832);
+    // Preferred initial editor frame: compact 960 x 416 window.
+    // Some DAWs may override plug-in editor dimensions from their host UI.
+    setSize(960, 416);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
@@ -637,7 +659,21 @@ setResizable(true, true);
     };
     addAndMakeVisible(tempoSlider);
 
+    dawSyncButton.setClickingTogglesState(true);
+    dawSyncButton.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
+    dawSyncButton.setTooltip("Follow tempo reported by the host DAW");
+    dawSyncButton.onClick = [this]() {
+        processor.dawSync.store(dawSyncButton.getToggleState());
+        tempoSlider.setEnabled(!processor.dawSync.load());
+    };
+    tempoSlider.setEnabled(!processor.dawSync.load());
+    addAndMakeVisible(dawSyncButton);
+
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
+    pianoKeyboard.setZoneSplits(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
+    if (dawSyncButton.getToggleState() != processor.dawSync.load())
+        dawSyncButton.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
+    tempoSlider.setEnabled(!processor.dawSync.load());
     addAndMakeVisible(splitPointMarker);
     loadStyBtn.onClick = [this]() {
         fileChooser = std::make_unique<juce::FileChooser>("Select style (.sty / .prs / .pat / .mid)", juce::File{}, "*.sty;*.prs;*.bcs;*.sst;*.pat;*.mid;*.kar;*.STY;*.PRS;*.BCS;*.SST;*.PAT");
@@ -1037,6 +1073,10 @@ void TyrosArrangerEditor::timerCallback() {
         chordModeSelector.setSelectedId(currentChordMode + 1, juce::dontSendNotification);
     holdModeBtn.setToggleState(curStartMode == static_cast<int>(ArrangerStartMode::HoldToPlay), juce::dontSendNotification);
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
+    pianoKeyboard.setZoneSplits(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
+    if (dawSyncButton.getToggleState() != processor.dawSync.load())
+        dawSyncButton.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
+    tempoSlider.setEnabled(!processor.dawSync.load());
     for (int i = 0; i < kStyleSectionCount; ++i)
         sectionButtons[i].getProperties().set("activeSection", static_cast<int>(processor.currentSection) == i);
     if (processor.isScanningPlugins.load()) {
@@ -1425,6 +1465,7 @@ void TyrosArrangerEditor::resized() {
     transportPlayRect = { 1164.0f, 430.0f, 42.0f, 34.0f };
     transportStopRect = { 1212.0f, 430.0f, 42.0f, 34.0f };
     tempoSlider.setBounds(toScreen(1430.0f, 422.0f, 86.0f, 52.0f));
+    dawSyncButton.setBounds(toScreen(1320.0f, 432.0f, 100.0f, 28.0f));
 
     // Keep the interactive controls aligned with the two painted wheel wells.
     pitchWheelSlider.setBounds(toScreen(35.0f, 506.0f, 30.0f, 168.0f));
@@ -1494,6 +1535,7 @@ void TyrosArrangerEditor::resized() {
     // Six-octave keyboard: C2 through B7 (42 white keys). Widening the window
     // increases key width instead of extending past MIDI 108 and duplicating notes.
     pianoKeyboard.setKeySpan(36, 42);
+    pianoKeyboard.setZoneSplits(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     const auto kbRect = toScreen(148.0f, 728.0f, 1404.0f, 184.0f);
     pianoKeyboard.setVisible(keyboardVisible);
     splitPointMarker.setVisible(keyboardVisible);

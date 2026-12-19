@@ -170,3 +170,12 @@ Source-level checks were performed for the changed control flow and UI bindings.
 - The two wheel controls remain dedicated to live keyboard layers; they do not alter the MIDI data of the arranger style tracks.
 
 Build note: a complete JUCE/MSVC build still needs to be run through GitHub Actions or another machine with JUCE 8.0.4 available.
+
+
+## GALAXY HUNTER – zmiany funkcjonalne i kompaktowy interfejs (2026-12-19)
+- Domyślny rozmiar edytora ustawiony na 960 × 416 px; minimalny rozmiar okna odpowiada temu formatowi. Host DAW może narzucić własne wymiary edytora.
+- Dodano przełącznik DAW SYNC. Po włączeniu aranżer pobiera BPM z pozycji odtwarzania hosta; ręczna regulacja tempa jest wtedy wyłączona.
+- Zmiana VAR 1–4 jest bezpośrednia i oczekuje do najbliższej granicy taktu; automatyczny Fill In nie jest wstawiany przy zmianie wariacji.
+- Wybrana wariacja jest zapamiętywana jako cel po INTRO 1–3. Po odtworzeniu całej sekcji INTRO aranżer przechodzi do wybranej wariacji (z awaryjnym wyborem pierwszej dostępnej, jeśli wybranej brak w stylu).
+- Klawisze ekranowe otrzymały kolorowe oznaczenia czterech stref zgodne z zakresem uchwytów Split Point: LEFT, MAIN, INST 2 i INST 3. Kolor stref aktualizuje się po zmianie podziałów.
+- Pełna kompilacja wymaga JUCE 8.0.4 pobieranego przez CMake FetchContent; wynik kompilacji należy zweryfikować w środowisku Windows z dostępem do sieci.

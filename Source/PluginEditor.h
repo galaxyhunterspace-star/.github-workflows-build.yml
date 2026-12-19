@@ -134,6 +134,7 @@ public:
     void setHighlightedPitchClasses(const std::array<bool, 12>& activePC, int splitNote);
     void setLivePressedNotes(const std::array<bool, 128>& pressed);
     void setKeySpan(int firstMidiNote, int whiteKeyCount);
+    void setZoneSplits(int leftEnd, int mainEnd, int inst2End);
     int getFirstMidiNote() const { return firstNote; }
     int getWhiteKeyCount() const { return numWhiteKeys; }
     void paint(juce::Graphics& g) override;
@@ -149,6 +150,7 @@ private:
     int splitMidiNote = 60;
     int firstNote = 36;
     int numWhiteKeys = 46;
+    int leftZoneEnd = 60, mainZoneEnd = 72, inst2ZoneEnd = 84;
     std::array<bool, 12> chordPitchClasses{};
     std::array<bool, 128> livePressedNotes{};
 };
@@ -223,6 +225,7 @@ private:
     std::array<juce::Slider, 19> volSliders;
     std::array<juce::Slider, 19> panSliders;
     juce::Slider tempoSlider;
+    juce::ToggleButton dawSyncButton{"DAW SYNC"};
     SpringReturnPitchSlider pitchWheelSlider;
     juce::Slider modulationWheelSlider;
     std::array<juce::ComboBox, 19> octaveTransposeSelectors;

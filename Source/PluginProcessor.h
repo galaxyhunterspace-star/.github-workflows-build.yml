@@ -103,6 +103,7 @@ public:
     std::atomic<int> liveInputTrack{0};
     std::atomic<bool> autoFillIn{true};
     std::atomic<bool> dawSync{false};
+    std::atomic<int> preferredMainVariation{static_cast<int>(SectionType::MainA)};
     std::atomic<int> arrangerStartMode{0};
     std::atomic<bool> leftHandStartRequest{false};
     std::atomic<int> masterTranspose{0};

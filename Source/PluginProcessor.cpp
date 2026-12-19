@@ -551,74 +551,55 @@ void TyrosArrangerProcessor::resetSectionSelectionToFirstAvailable() {
 
 void TyrosArrangerProcessor::requestSection(SectionType next) {
     const juce::ScopedLock lock(stateLock);
-    // Never queue a section that is not present in the currently loaded style.
     if (!styleParser.hasSection(next)) return;
 
-    // Keep manual FILL and automatic VAR-change fill rotation in one shared sequence.
-    const int requestedIndex = static_cast<int>(next) - static_cast<int>(SectionType::FillA);
-    if (requestedIndex >= 0 && requestedIndex < 4) {
-        std::array<SectionType, 4> presentFills{};
-        int presentCount = 0;
-        for (int i = 0; i < 4; ++i) {
-            const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::FillA) + i);
-            if (styleParser.hasSection(candidate)) presentFills[static_cast<size_t>(presentCount++)] = candidate;
-        }
-        for (int i = 0; i < presentCount; ++i)
-            if (presentFills[static_cast<size_t>(i)] == next) autoFillRotationIndex = (i + 1) % presentCount;
-    }
+    const int nextIndex = static_cast<int>(next);
+    const bool isMainVariation = nextIndex >= static_cast<int>(SectionType::MainA)
+                              && nextIndex <= static_cast<int>(SectionType::MainD);
+    const bool isIntro = nextIndex >= static_cast<int>(SectionType::Intro1)
+                      && nextIndex <= static_cast<int>(SectionType::Intro3);
+    const bool isFill = nextIndex >= static_cast<int>(SectionType::FillA)
+                     && nextIndex <= static_cast<int>(SectionType::FillD);
+    const bool isBreak = next == SectionType::Break;
+
+    // Selecting VAR 1-4 also stores the destination used after the next INTRO.
+    if (isMainVariation)
+        preferredMainVariation.store(nextIndex);
 
     if (!isPlaying.load()) {
-        if (next == SectionType::Break) {
-            // A BREAK selected while stopped plays once after START, then returns to the prior section.
-            postFillSection = currentSection;
-            currentSection = SectionType::Break;
-            pendingSection = postFillSection;
+        currentSection = next;
+        pendingSection = next;
+        sectionChangePending = false;
+        playingFillBeforeNext = false;
+        if (isFill || isBreak) {
+            postFillSection = static_cast<SectionType>(preferredMainVariation.load());
+            playingFillBeforeNext = true;
             sectionChangePending = true;
-            playingFillBeforeNext = false;
-        } else {
-            currentSection = next;
-            pendingSection = next;
-            sectionChangePending = false;
-            playingFillBeforeNext = false;
         }
         return;
     }
-    const bool isMainVariation = (next == SectionType::MainA || next == SectionType::MainB
-                                  || next == SectionType::MainC || next == SectionType::MainD);
-    if (autoFillIn.load() && isMainVariation && next != currentSection) {
-        std::array<SectionType, 4> availableFills{};
-        int fillCount = 0;
-        for (int i = 0; i < 4; ++i) {
-            const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::FillA) + i);
-            if (styleParser.hasSection(candidate))
-                availableFills[static_cast<size_t>(fillCount++)] = candidate;
-        }
-        if (fillCount > 0) {
-            const int selected = autoFillRotationIndex % fillCount;
-            const auto availableFill = availableFills[static_cast<size_t>(selected)];
-            autoFillRotationIndex = (selected + 1) % fillCount;
-            playingFillBeforeNext = true;
-            postFillSection = next;
-            pendingSection = availableFill;
-        } else {
-            playingFillBeforeNext = false;
-            pendingSection = next;
-        }
+
+    // VARIATIONS and INTROs are queued directly for the next complete bar.
+    // No automatic FILL is inserted when changing variations.
+    if (isMainVariation || isIntro) {
+        pendingSection = next;
+        playingFillBeforeNext = false;
         sectionChangePending = true;
-    } else {
-        const bool isFill = requestedIndex >= 0 && requestedIndex < 4;
-        const bool isBreak = (next == SectionType::Break);
-        if (isFill || isBreak) {
-            // FILL and BREAK are one-shot transition sections, then return to the prior MAIN.
-            postFillSection = currentSection;
-            playingFillBeforeNext = true;
-            pendingSection = next;
-        } else {
-            playingFillBeforeNext = false;
-            pendingSection = next;
-        }
-        sectionChangePending = true;
+        return;
     }
+
+    if (isFill || isBreak) {
+        postFillSection = currentSection;
+        pendingSection = next;
+        playingFillBeforeNext = true;
+        sectionChangePending = true;
+        return;
+    }
+
+    // Endings are one-shot sections; they are also entered on a bar boundary.
+    pendingSection = next;
+    playingFillBeforeNext = false;
+    sectionChangePending = true;
 }
 
 void TyrosArrangerProcessor::setPlaying(bool play) {
@@ -769,6 +750,18 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const int numSamples = buffer.getNumSamples();
     buffer.clear();
 
+    // Follow the DAW's tempo when the user enables DAW SYNC.
+    if (dawSync.load()) {
+        if (auto* playHead = getPlayHead()) {
+            if (const auto position = playHead->getPosition()) {
+                if (const auto hostBpm = position->getBpm()) {
+                    if (std::isfinite(*hostBpm) && *hostBpm > 0.0)
+                        tempoBPM.store(juce::jlimit(40.0, 260.0, *hostBpm));
+                }
+            }
+        }
+    }
+
     {
         const juce::ScopedLock lock(virtualMidiLock);
         midiMessages.addEvents(virtualMidiInput, 0, numSamples, 0);
@@ -893,23 +886,23 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             accOffset += step;
         }
 
-        // INTRO sections play once and then enter the first available MAIN variation.
+        // INTRO sections play once and then enter the previously selected MAIN variation.
         const int sectionIndex = static_cast<int>(currentSection);
         const bool isIntro = sectionIndex >= static_cast<int>(SectionType::Intro1)
                           && sectionIndex <= static_cast<int>(SectionType::Intro3);
         const bool isEnding = sectionIndex >= static_cast<int>(SectionType::Outro1)
                            && sectionIndex <= static_cast<int>(SectionType::Outro3);
         if (isIntro && (currentBeat - currentSectionStartBeat) >= loopBeats) {
-            SectionType mainSection = SectionType::MainA;
-            bool foundMain = false;
-            for (int i = 0; i < 4; ++i) {
-                const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::MainA) + i);
-                if (styleParser.hasSection(candidate)) { mainSection = candidate; foundMain = true; break; }
+            auto mainSection = static_cast<SectionType>(preferredMainVariation.load());
+            if (!styleParser.hasSection(mainSection)) {
+                mainSection = SectionType::MainA;
+                for (int i = 0; i < 4; ++i) {
+                    const auto candidate = static_cast<SectionType>(static_cast<int>(SectionType::MainA) + i);
+                    if (styleParser.hasSection(candidate)) { mainSection = candidate; break; }
+                }
             }
-            if (foundMain) {
-                currentSection = mainSection;
-                currentSectionStartBeat = currentBeat;
-            }
+            currentSection = mainSection;
+            currentSectionStartBeat = currentBeat;
         }
         // ENDING sections are one-shot; stop after their final audio block has rendered.
         if (isEnding && (currentBeat - currentSectionStartBeat) >= loopBeats)
@@ -1109,6 +1102,7 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
     state.setAttribute("liveInputTrack", liveInputTrack.load());
     state.setAttribute("autoFillIn", autoFillIn.load() ? 1 : 0);
     state.setAttribute("dawSync", dawSync.load() ? 1 : 0);
+    state.setAttribute("preferredMainVariation", preferredMainVariation.load());
     state.setAttribute("masterTranspose", masterTranspose.load());
     state.setAttribute("pitchBendValue", pitchBendValue.load());
     state.setAttribute("modulationValue", modulationValue.load());
@@ -1145,6 +1139,7 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     liveInputTrack.store(state->getIntAttribute("liveInputTrack", 0));
     autoFillIn.store(state->getIntAttribute("autoFillIn", 1) != 0);
     dawSync.store(state->getIntAttribute("dawSync", 0) != 0);
+    preferredMainVariation.store(juce::jlimit(static_cast<int>(SectionType::MainA), static_cast<int>(SectionType::MainD), state->getIntAttribute("preferredMainVariation", static_cast<int>(SectionType::MainA))));
     masterTranspose.store(state->getIntAttribute("masterTranspose", 0));
     pitchBendValue.store(juce::jlimit(0, 16383, state->getIntAttribute("pitchBendValue", 8192)));
     modulationValue.store(juce::jlimit(0, 127, state->getIntAttribute("modulationValue", 0)));
