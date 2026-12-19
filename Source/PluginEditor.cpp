@@ -1133,7 +1133,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     }
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
-    const juce::Rectangle<float> scr1(68.0f, 70.0f, 360.0f, 280.0f);
+    const juce::Rectangle<float> scr1(68.0f, 70.0f, 360.0f, 240.0f);
     g.setColour(juce::Colour(0xff08090b));
     g.fillRoundedRectangle(scr1, 8.0f);
     g.setColour(juce::Colour(0xff713b28));
@@ -1335,9 +1335,9 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
     constexpr float gapX = 5.0f;
     constexpr float gapY = 6.0f;
     constexpr float tileWidth = (totalWidth - 3.0f * gapX) / 4.0f;
-    constexpr float maxTileHeight = 42.0f;
+    constexpr float maxTileHeight = 32.0f;
     const int rows = (visibleSectionCount + 3) / 4;
-    const float tileHeight = juce::jmin(maxTileHeight, (166.0f - (rows - 1) * gapY) / rows);
+    const float tileHeight = juce::jmin(maxTileHeight, (136.0f - (rows - 1) * gapY) / rows);
 
     for (int i = 0; i < visibleSectionCount; ++i) {
         const int col = i % 4;
