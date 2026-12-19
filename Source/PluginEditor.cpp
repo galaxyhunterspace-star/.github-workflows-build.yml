@@ -761,7 +761,7 @@ setResizable(true, true);
     pianoKeyboard.setVisible(true);
     splitPointMarker.setVisible(true);
 
-    static const char* secNames[kStyleSectionCount] = {"INTRO A","INTRO B","INTRO C","VAR 1","VAR 2","VAR 3","VAR 4","FILL AA","FILL BB","FILL CC","FILL DD","ENDING A","ENDING B","ENDING C","BREAK"};
+    static const char* secNames[kStyleSectionCount] = {"INTRO 1","INTRO 2","INTRO 3","VAR 1","VAR 2","VAR 3","VAR 4","FILL 1","FILL 2","FILL 3","FILL 4","ENDING 1","ENDING 2","ENDING 3","ENDING 4","BREAK"};
     for (int i = 0; i < kStyleSectionCount; ++i) {
         sectionButtons[i].setButtonText(secNames[i]);
         sectionButtons[i].onClick = [this, i]() { processor.requestSection(static_cast<SectionType>(i)); };
@@ -962,8 +962,8 @@ juce::String TyrosArrangerEditor::getSectionName(SectionType s) const {
         case SectionType::MainC:  return "MAIN C";  case SectionType::MainD:  return "MAIN D";
         case SectionType::FillA:  return "FILL AA"; case SectionType::FillB:  return "FILL BB";
         case SectionType::FillC:  return "FILL CC"; case SectionType::FillD:  return "FILL DD";
-        case SectionType::Outro1: return "ENDING A"; case SectionType::Outro2: return "ENDING B";
-        case SectionType::Outro3: return "ENDING C"; case SectionType::Break: return "BREAK";
+        case SectionType::Outro1: return "ENDING 1"; case SectionType::Outro2: return "ENDING 2";
+        case SectionType::Outro3: return "ENDING 3"; case SectionType::Outro4: return "ENDING 4"; case SectionType::Break: return "BREAK";
         default: return "-";
     }
 }
@@ -1240,9 +1240,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             case SectionType::FillB:  label = "FILL BB"; break;
             case SectionType::FillC:  label = "FILL CC"; break;
             case SectionType::FillD:  label = "FILL DD"; break;
-            case SectionType::Outro1: label = "END\nA"; break;
-            case SectionType::Outro2: label = "END\nB"; break;
-            case SectionType::Outro3: label = "END\nC"; break;
+            case SectionType::Outro1: label = "END 1"; break;
+            case SectionType::Outro2: label = "END 2"; break;
+            case SectionType::Outro3: label = "END 3"; break;
+            case SectionType::Outro4: label = "END 4"; break;
             case SectionType::Break: label = "BREAK"; break;
         }
         const bool selected = (processor.currentSection == section);
@@ -1405,15 +1406,14 @@ void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
 
 void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
     for (auto& tile : partTiles) tile = {};
-    visibleSectionCount = 0;
-    for (int i = 0; i < kStyleSectionCount; ++i) {
-        const auto section = static_cast<SectionType>(i);
-        if (processor.styParser.hasSection(section))
-            visibleSectionTypes[static_cast<size_t>(visibleSectionCount++)] = section;
-    }
 
-    if (visibleSectionCount == 0) return;
-    // All available arranger sections share one compact horizontal strip.
+    // Keep the complete arranger control set visible at all times.
+    // Sections unavailable in the loaded style remain visible but are ignored by requestSection().
+    visibleSectionCount = kStyleSectionCount;
+    for (int i = 0; i < kStyleSectionCount; ++i)
+        visibleSectionTypes[static_cast<size_t>(i)] = static_cast<SectionType>(i);
+
+    // All 16 arranger sections share the transport bar with the playback controls.
     constexpr float x = 68.0f;
     constexpr float y = 428.0f;
     constexpr float totalWidth = 645.0f;
@@ -1421,11 +1421,8 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
     constexpr float tileWidth = (totalWidth - (kStyleSectionCount - 1) * gapX) / kStyleSectionCount;
     constexpr float tileHeight = 36.0f;
 
-    for (int i = 0; i < visibleSectionCount; ++i) {
-        partTiles[static_cast<size_t>(i)] = {
-            x + i * (tileWidth + gapX), y, tileWidth, tileHeight
-        };
-    }
+    for (int i = 0; i < visibleSectionCount; ++i)
+        partTiles[static_cast<size_t>(i)] = { x + i * (tileWidth + gapX), y, tileWidth, tileHeight };
 }
 
 void TyrosArrangerEditor::resized() {

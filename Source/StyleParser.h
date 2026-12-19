@@ -14,11 +14,11 @@ enum class SectionType {
     Intro1 = 0, Intro2, Intro3,
     MainA, MainB, MainC, MainD,
     FillA, FillB, FillC, FillD,
-    Outro1, Outro2, Outro3,
+    Outro1, Outro2, Outro3, Outro4,
     Break
 };
 
-static constexpr int kStyleSectionCount = 15;
+static constexpr int kStyleSectionCount = 16;
 
 struct StyleEvent {
     double beatOffset = 0.0;
@@ -176,6 +176,7 @@ private:
         if (s == "ENDINGA" || s == "OUTROA" || s == "ENDING1" || s == "END1") { out = SectionType::Outro1; return true; }
         if (s == "ENDINGB" || s == "OUTROB" || s == "ENDING2" || s == "END2") { out = SectionType::Outro2; return true; }
         if (s == "ENDINGC" || s == "OUTROC" || s == "ENDING3" || s == "END3") { out = SectionType::Outro3; return true; }
+        if (s == "ENDINGD" || s == "OUTROD" || s == "ENDING4" || s == "END4") { out = SectionType::Outro4; return true; }
         return false;
     }
 
@@ -350,7 +351,7 @@ private:
             case SectionType::Intro1: return "Intro A"; case SectionType::Intro2: return "Intro B"; case SectionType::Intro3: return "Intro C";
             case SectionType::MainA: return "Main A"; case SectionType::MainB: return "Main B"; case SectionType::MainC: return "Main C"; case SectionType::MainD: return "Main D";
             case SectionType::FillA: return "Fill In AA"; case SectionType::FillB: return "Fill In BB"; case SectionType::FillC: return "Fill In CC"; case SectionType::FillD: return "Fill In DD";
-            case SectionType::Outro1: return "Ending A"; case SectionType::Outro2: return "Ending B"; case SectionType::Outro3: return "Ending C";
+            case SectionType::Outro1: return "Ending A"; case SectionType::Outro2: return "Ending B"; case SectionType::Outro3: return "Ending C"; case SectionType::Outro4: return "Ending D";
             case SectionType::Break: return "Break";
         }
         return "Unknown";

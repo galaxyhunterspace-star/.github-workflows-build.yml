@@ -893,7 +893,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         const bool isIntro = sectionIndex >= static_cast<int>(SectionType::Intro1)
                           && sectionIndex <= static_cast<int>(SectionType::Intro3);
         const bool isEnding = sectionIndex >= static_cast<int>(SectionType::Outro1)
-                           && sectionIndex <= static_cast<int>(SectionType::Outro3);
+                           && sectionIndex <= static_cast<int>(SectionType::Outro4);
         if (isIntro && (currentBeat - currentSectionStartBeat) >= loopBeats) {
             auto mainSection = static_cast<SectionType>(preferredMainVariation.load());
             if (!styleParser.hasSection(mainSection)) {
