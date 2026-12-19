@@ -589,11 +589,10 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
       }
 {
 setResizable(true, true);
-    setResizeLimits(960, 291, 4096, 1260);
+    setResizeLimits(760, 442, 1520, 884);
 
-    // Compact editor frame: preserve 960 px width and reduce the previous height by 30%.
-    // Some DAWs may restore their own saved editor dimensions.
-    setSize(960, 291);
+    // Default editor size keeps the complete 1600 x 930 interface visible.
+    setSize(760, 442);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
@@ -601,19 +600,6 @@ setResizable(true, true);
     addAndMakeVisible(startStopBtn);
     startStopBtn.onClick = [this]() { processor.setPlaying(!processor.isPlaying.load()); };
 
-    uiScaleSelector.addItem("60%", 1);
-    uiScaleSelector.addItem("70%", 2);
-    uiScaleSelector.addItem("80%", 3);
-    uiScaleSelector.addItem("90%", 4);
-    uiScaleSelector.addItem("100%", 5);
-    uiScaleSelector.setSelectedId(5, juce::dontSendNotification);
-    uiScaleSelector.setTooltip("Interface scale. 100% uses the largest size that fits the current window.");
-    uiScaleSelector.onChange = [this]() {
-        uiScale = 0.5f + 0.1f * static_cast<float>(uiScaleSelector.getSelectedId());
-        resized();
-        repaint();
-    };
-    addAndMakeVisible(uiScaleSelector);
 
     // Functional performance wheels. Their visual wells are painted in paint(),
     // while these transparent vertical sliders provide mouse/touch interaction.
@@ -768,7 +754,7 @@ setResizable(true, true);
         trackToneLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffffb16d));
         addAndMakeVisible(trackToneLabels[i]);
 
-        soloButtons[i].setButtonText("S");
+        soloButtons[i].setButtonText("");
         soloButtons[i].setTooltip("Solo this track (S)");
         soloButtons[i].setToggleState(processor.tracks[i].solo.load(), juce::dontSendNotification);
         soloButtons[i].onClick = [this, i]() {
@@ -777,7 +763,7 @@ setResizable(true, true);
         };
         addAndMakeVisible(soloButtons[i]);
 
-        muteButtons[i].setButtonText("M");
+        muteButtons[i].setButtonText("");
         muteButtons[i].setTooltip("Mute this track (M)");
         muteButtons[i].setToggleState(processor.tracks[i].muted.load(), juce::dontSendNotification);
         muteButtons[i].onClick = [this, i]() {
@@ -785,6 +771,18 @@ setResizable(true, true);
             processor.tracks[trk].muted.store(muteButtons[i].getToggleState());
         };
         addAndMakeVisible(muteButtons[i]);
+
+        soloButtonLabels[i].setText("S", juce::dontSendNotification);
+        soloButtonLabels[i].setJustificationType(juce::Justification::centred);
+        soloButtonLabels[i].setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+        soloButtonLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffffb347));
+        addAndMakeVisible(soloButtonLabels[i]);
+
+        muteButtonLabels[i].setText("M", juce::dontSendNotification);
+        muteButtonLabels[i].setJustificationType(juce::Justification::centred);
+        muteButtonLabels[i].setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+        muteButtonLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffef4545));
+        addAndMakeVisible(muteButtonLabels[i]);
 
         volSliders[i].setSliderStyle(juce::Slider::LinearVertical);
         volSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
@@ -1091,8 +1089,8 @@ void TyrosArrangerEditor::timerCallback() {
 
 void TyrosArrangerEditor::paint(juce::Graphics& g) {
     const float virtH = 930.0f;
-    const float scaleX = (getWidth() / 1600.0f) * uiScale;
-    const float scaleY = (getHeight() / virtH) * uiScale;
+    const float scaleX = getWidth() / 1600.0f;
+    const float scaleY = getHeight() / virtH;
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
 
@@ -1302,8 +1300,8 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
 
 void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
     const float virtH = 930.0f;
-    const float scaleX = (getWidth() / 1600.0f) * uiScale;
-    const float scaleY = (getHeight() / virtH) * uiScale;
+    const float scaleX = getWidth() / 1600.0f;
+    const float scaleY = getHeight() / virtH;
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
     const juce::Point<float> p((e.position.x - ox) / juce::jmax(0.01f, scaleX),
                                (e.position.y - oy) / juce::jmax(0.01f, scaleY));
@@ -1352,8 +1350,8 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
 
 void TyrosArrangerEditor::resized() {
     const float virtH = 930.0f;
-    const float scaleX = (getWidth() / 1600.0f) * uiScale;
-    const float scaleY = (getHeight() / virtH) * uiScale;
+    const float scaleX = getWidth() / 1600.0f;
+    const float scaleY = getHeight() / virtH;
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
     auto toScreen = [&](float px, float py, float pw, float ph) {
         return juce::Rectangle<int>(juce::roundToInt(ox + px * scaleX), juce::roundToInt(oy + py * scaleY),
@@ -1365,6 +1363,8 @@ void TyrosArrangerEditor::resized() {
         trackToneLabels[i].setVisible(false);
         soloButtons[i].setVisible(false);
         muteButtons[i].setVisible(false);
+        soloButtonLabels[i].setVisible(false);
+        muteButtonLabels[i].setVisible(false);
         volSliders[i].setVisible(false);
         panSliders[i].setVisible(false);
         octaveTransposeSelectors[i].setVisible(false);
@@ -1397,7 +1397,6 @@ void TyrosArrangerEditor::resized() {
     modulationWheelSlider.setBounds(toScreen(77.0f, 534.0f, 30.0f, 154.0f));
 
     // Top-right utility buttons
-    uiScaleSelector.setBounds(toScreen(944.0f, 24.0f, 76.0f, 26.0f));
     loadStyBtn.setBounds(toScreen(1156.0f, 24.0f, 108.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
     vstOptionsBtn.setBounds(toScreen(1384.0f, 24.0f, 114.0f, 26.0f));
@@ -1431,12 +1430,20 @@ void TyrosArrangerEditor::resized() {
         trackToneLabels[i].setText(toneName, juce::dontSendNotification);
         trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 1.0f, colW - 4.0f, 18.0f));
         trackToneLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 19.0f, colW - 4.0f, 16.0f));
+        const float buttonHalfWidth = (colW - 10.0f) * 0.5f;
+        const float toggleSize = 18.0f;
+        const float soloX = tx + 4.0f + (buttonHalfWidth - toggleSize) * 0.5f;
+        const float muteX = tx + 6.0f + buttonHalfWidth + (buttonHalfWidth - toggleSize) * 0.5f;
         soloButtons[i].setVisible(true);
         soloButtons[i].setToggleState(processor.tracks[trk].solo.load(), juce::dontSendNotification);
-        soloButtons[i].setBounds(toScreen(tx + 4.0f, mixY + 38.0f, (colW - 10.0f) * 0.5f, 20.0f));
+        soloButtons[i].setBounds(toScreen(soloX, mixY + 38.0f, toggleSize, toggleSize));
+        soloButtonLabels[i].setVisible(true);
+        soloButtonLabels[i].setBounds(toScreen(soloX, mixY + 57.0f, toggleSize, 12.0f));
         muteButtons[i].setVisible(true);
         muteButtons[i].setToggleState(processor.tracks[trk].muted.load(), juce::dontSendNotification);
-        muteButtons[i].setBounds(toScreen(tx + 6.0f + (colW - 10.0f) * 0.5f, mixY + 38.0f, (colW - 10.0f) * 0.5f, 20.0f));
+        muteButtons[i].setBounds(toScreen(muteX, mixY + 38.0f, toggleSize, toggleSize));
+        muteButtonLabels[i].setVisible(true);
+        muteButtonLabels[i].setBounds(toScreen(muteX, mixY + 57.0f, toggleSize, 12.0f));
         volSliders[i].setVisible(true);
         volSliders[i].setValue(processor.tracks[trk].volume.load(), juce::dontSendNotification);
         if (isArranger) {
@@ -1449,7 +1456,7 @@ void TyrosArrangerEditor::resized() {
         } else {
             volSliders[i].setTooltip("Solo layer volume");
         }
-        volSliders[i].setBounds(toScreen(tx + 12.0f, mixY + 60.0f, colW - 24.0f, 126.0f));
+        volSliders[i].setBounds(toScreen(tx + 12.0f, mixY + 72.0f, colW - 24.0f, 114.0f));
         panSliders[i].setVisible(true);
         panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
         panSliders[i].setBounds(toScreen(tx + (colW - juce::jmin(40.0f, colW - 4.0f)) * 0.5f, mixY + 178.0f, juce::jmin(40.0f, colW - 4.0f), 48.0f));

@@ -214,8 +214,6 @@ private:
     juce::TextButton startStopBtn{"START / STOP"};
     juce::TextButton arrangerMixerBtn{"ARRANGER MIXER"};
     juce::TextButton soloSoundsBtn{"SOLO SOUNDS"};
-    juce::ComboBox uiScaleSelector;
-    float uiScale = 1.0f;
     int nextFillIndex = 0;
     juce::ComboBox startModeSelector;
     juce::ComboBox chordModeSelector;
@@ -239,6 +237,8 @@ private:
     std::array<juce::ToggleButton, 24> soloButtons;
     std::array<float, 24> meterPeakHold{};
     std::array<juce::ToggleButton, 24> muteButtons;
+    std::array<juce::Label, 24> soloButtonLabels;
+    std::array<juce::Label, 24> muteButtonLabels;
     std::array<juce::Slider, 24> volSliders;
     std::array<juce::Slider, 24> panSliders;
     juce::Slider tempoSlider;
