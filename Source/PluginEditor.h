@@ -248,6 +248,7 @@ private:
     std::array<juce::Slider, 24> volSliders;
     std::array<juce::Label, 24> volumeValueLabels;
     std::array<juce::Slider, 24> panSliders;
+    std::array<juce::Label, 24> panValueLabels;
     juce::Slider tempoSlider;
     juce::ToggleButton dawSyncButton{"DAW SYNC"};
     SpringReturnPitchSlider pitchWheelSlider;

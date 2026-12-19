@@ -876,12 +876,21 @@ setResizable(true, true);
         panSliders[i].setDoubleClickReturnValue(true, 0.0);
         panSliders[i].setTextValueSuffix("");
         panSliders[i].setTooltip("Pan: L / Centre / R. Double-click to centre.");
+        panValueLabels[i].setJustificationType(juce::Justification::centred);
+        panValueLabels[i].setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
+        panValueLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffffbd83));
+        panValueLabels[i].setInterceptsMouseClicks(false, false);
         panSliders[i].onValueChange = [this, i]() {
             const int trk = getBoundTrackForSlot(i);
-            processor.tracks[trk].pan.store(static_cast<float>(panSliders[i].getValue()));
+            const float pan = static_cast<float>(panSliders[i].getValue());
+            processor.tracks[trk].pan.store(pan);
+            const int amount = juce::roundToInt(std::abs(pan) * 100.0f);
+            const juce::String position = amount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(amount);
+            panValueLabels[i].setText(position, juce::dontSendNotification);
             repaint();
         };
         addAndMakeVisible(panSliders[i]);
+        addAndMakeVisible(panValueLabels[i]);
 
         for (int octaves = -2; octaves <= 2; ++octaves) {
             const int itemId = octaves + 3;
@@ -1125,6 +1134,11 @@ void TyrosArrangerEditor::timerCallback() {
             volumeValueLabels[i].setText(juce::String(volumeValue), juce::dontSendNotification);
         if (!panSliders[i].isMouseButtonDown() && std::abs(panSliders[i].getValue() - processor.tracks[trk].pan.load()) > 0.005)
             panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
+        const float pan = static_cast<float>(panSliders[i].getValue());
+        const int panAmount = juce::roundToInt(std::abs(pan) * 100.0f);
+        const juce::String panText = panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount);
+        if (panValueLabels[i].getText() != panText)
+            panValueLabels[i].setText(panText, juce::dontSendNotification);
         if (!modulationWheelSlider.isMouseButtonDown()
             && std::abs(modulationWheelSlider.getValue() - processor.modulationValue.load()) > 0.5)
             modulationWheelSlider.setValue(processor.modulationValue.load(), juce::dontSendNotification);
@@ -1303,6 +1317,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         drawParameterTag("PANORAMA", 294);
         drawParameterTag("TRANSPOSE", 324);
         drawParameterTag("INSTRUMENT", 354);
+        // Full-width, understated bronze separators divide every mixer parameter row.
+        g.setColour(juce::Colour(0xff9a6748).withAlpha(0.72f));
+        for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f, 382.0f })
+            g.drawLine(scr2.getX() + 8.0f, y, scr2.getRight() - 8.0f, y, 0.8f);
         g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
         g.drawText("ARRANGER TRACKS", static_cast<int>(trackStartX), 74, static_cast<int>(arrangerWidth), 20, juce::Justification::left);
         g.drawText("SOLO SOUNDS", static_cast<int>(trackStartX + arrangerWidth), 74,
@@ -1324,7 +1342,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             // 16-segment audio peak meter: driven by the track's measured post-fader audio signal.
             const float ledX = slot.getRight() - 9.0f;
             const float ledTop = slot.getY() + 84.0f;
-            const float ledHeight = 104.0f;
+            const float ledHeight = 88.0f;
             constexpr int ledCount = 16;
             constexpr float ledGap = 1.5f;
             const float ledSegmentHeight = (ledHeight - ledGap * (ledCount - 1)) / ledCount;
@@ -1449,6 +1467,7 @@ void TyrosArrangerEditor::resized() {
         volSliders[i].setVisible(false);
         volumeValueLabels[i].setVisible(false);
         panSliders[i].setVisible(false);
+        panValueLabels[i].setVisible(false);
         octaveTransposeSelectors[i].setVisible(false);
         pluginSelectButtons[i].setVisible(false);
         pluginOpenButtons[i].setVisible(false);
@@ -1552,10 +1571,16 @@ void TyrosArrangerEditor::resized() {
         } else {
             volSliders[i].setTooltip("Solo layer volume");
         }
-        volSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 82.0f, colW - 19.0f, 104.0f));
+        volSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 82.0f, colW - 19.0f, 92.0f));
         panSliders[i].setVisible(true);
         panSliders[i].setValue(processor.tracks[trk].pan.load(), juce::dontSendNotification);
-        panSliders[i].setBounds(toScreen(tx + 7.0f, mixY + 185.0f, colW - 14.0f, 16.0f));
+        const float pan = static_cast<float>(panSliders[i].getValue());
+        const int panAmount = juce::roundToInt(std::abs(pan) * 100.0f);
+        panValueLabels[i].setText(panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount),
+                                  juce::dontSendNotification);
+        panValueLabels[i].setVisible(true);
+        panSliders[i].setBounds(toScreen(tx + 4.0f, mixY + 184.0f, colW - 8.0f, 16.0f));
+        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 200.0f, colW - 6.0f, 12.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
             juce::jlimit(-2, 2, processor.tracks[trk].octaveTranspose.load()) + 3,
