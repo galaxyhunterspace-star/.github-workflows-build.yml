@@ -568,6 +568,7 @@ setResizable(true, true);
 
     // Functional performance wheels. Their visual wells are painted in paint(),
     // while these transparent vertical sliders provide mouse/touch interaction.
+    pitchWheelSlider.setSliderStyle(juce::Slider::LinearVertical);
     pitchWheelSlider.setRange(-1.0, 1.0, 0.001);
     pitchWheelSlider.setValue((processor.pitchBendValue.load() - 8192) / 8192.0, juce::dontSendNotification);
     pitchWheelSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);

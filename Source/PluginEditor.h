@@ -155,7 +155,7 @@ private:
 
 class SpringReturnPitchSlider : public juce::Slider {
 public:
-    SpringReturnPitchSlider() : juce::Slider(juce::Slider::LinearVertical) {}
+    SpringReturnPitchSlider() : juce::Slider() {}
     void mouseUp(const juce::MouseEvent& event) override {
         juce::Slider::mouseUp(event);
         setValue(0.0, juce::sendNotificationSync);
