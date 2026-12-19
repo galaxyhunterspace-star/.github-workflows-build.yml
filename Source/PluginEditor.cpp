@@ -769,8 +769,7 @@ setResizable(true, true);
 
         soloButtons[i].setButtonText("S");
         soloButtons[i].setClickingTogglesState(true);
-        soloButtons[i].setColour(juce::TextButton::textColourOffId, juce::Colour(0xffcbd5e1));
-        soloButtons[i].setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffb16d));
+        soloButtons[i].setColour(juce::ToggleButton::textColourId, juce::Colour(0xffcbd5e1));
         soloButtons[i].setTooltip("Solo this track (S)");
         soloButtons[i].setToggleState(processor.tracks[i].solo.load(), juce::dontSendNotification);
         soloButtons[i].onClick = [this, i]() {
@@ -781,8 +780,7 @@ setResizable(true, true);
 
         muteButtons[i].setButtonText("M");
         muteButtons[i].setClickingTogglesState(true);
-        muteButtons[i].setColour(juce::TextButton::textColourOffId, juce::Colour(0xffcbd5e1));
-        muteButtons[i].setColour(juce::TextButton::textColourOnId, juce::Colour(0xffffb16d));
+        muteButtons[i].setColour(juce::ToggleButton::textColourId, juce::Colour(0xffcbd5e1));
         muteButtons[i].setTooltip("Mute this track (M)");
         muteButtons[i].setToggleState(processor.tracks[i].muted.load(), juce::dontSendNotification);
         muteButtons[i].onClick = [this, i]() {
@@ -1458,7 +1456,7 @@ void TyrosArrangerEditor::resized() {
         panSliders[i].setBounds(toScreen(tx + (colW - juce::jmin(40.0f, colW - 4.0f)) * 0.5f, mixY + 178.0f, juce::jmin(40.0f, colW - 4.0f), 48.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
-            juce::jlimit(-24, 24, processor.tracks[trk].octaveTranspose.load()) + 25,
+            juce::jlimit(-2, 2, juce::roundToInt(processor.tracks[trk].octaveTranspose.load() / 12.0f)) + 3,
             juce::dontSendNotification);
         octaveTransposeSelectors[i].setBounds(toScreen(tx + 5.0f, mixY + 228.0f, colW - 10.0f, 18.0f));
         pluginSelectButtons[i].setVisible(true);
