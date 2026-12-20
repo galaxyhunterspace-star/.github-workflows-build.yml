@@ -95,6 +95,7 @@ TyrosArrangerProcessor::TyrosArrangerProcessor()
         tracks[i].recordArmed.store(false);
     }
 
+    loadJadePresetDatabase();
     loadScanFoldersFromDisk();
     const auto rememberSetting = getRememberSettingFile();
     if (rememberSetting.existsAsFile())
@@ -332,10 +333,84 @@ juce::File TyrosArrangerProcessor::getKnownPluginsFile() {
         .getChildFile("known_plugins.xml");
 }
 
+juce::File TyrosArrangerProcessor::getJadePresetFile() {
+    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+        .getChildFile("UniversalArranger").getChildFile("JADE.SYX");
+}
+
 juce::File TyrosArrangerProcessor::getRememberSettingFile() {
     return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
         .getChildFile("UniversalArranger")
         .getChildFile("remember_plugins.txt");
+}
+
+
+void TyrosArrangerProcessor::loadJadePresetDatabase() {
+    jadePresetDatabase.clear();
+    const auto file = getJadePresetFile();
+    if (!file.existsAsFile()) return;
+    juce::MemoryBlock bytes;
+    if (!file.loadFileAsData(bytes)) return;
+    const auto* data = static_cast<const uint8_t*>(bytes.getData());
+    const size_t total = bytes.getSize();
+    size_t pos = 0;
+    JadePreset current;
+    int messageCount = 0;
+    bool collecting = false;
+    while (pos < total) {
+        if (data[pos] != 0xF0) { ++pos; continue; }
+        size_t end = pos + 1;
+        while (end < total && data[end] != 0xF7) ++end;
+        if (end >= total) break;
+        const size_t length = end - pos + 1;
+        if (length == 129 && data[pos + 1] == 0x41 && data[pos + 4] == 0x12) {
+            current = JadePreset{};
+            current.sysex[0].assign(data + pos, data + end + 1);
+            current.name = juce::String::fromUTF8(reinterpret_cast<const char*>(data + pos + 9), 16).trim();
+            messageCount = 1;
+            collecting = true;
+        } else if (collecting && length == 103 && messageCount >= 1 && messageCount < 5
+                   && data[pos + 1] == 0x41 && data[pos + 4] == 0x12) {
+            current.sysex[static_cast<size_t>(messageCount)].assign(data + pos, data + end + 1);
+            ++messageCount;
+            if (messageCount == 5) {
+                if (current.name.isNotEmpty()) jadePresetDatabase.push_back(std::move(current));
+                collecting = false;
+            }
+        }
+        pos = end + 1;
+    }
+}
+
+int TyrosArrangerProcessor::findBestJadePreset(const juce::String& instrumentHint) const {
+    auto normalise = [](juce::String value) {
+        value = value.toLowerCase();
+        value.retainCharacters("abcdefghijklmnopqrstuvwxyz0123456789");
+        return value;
+    };
+    const auto hint = normalise(instrumentHint);
+    if (hint.isEmpty() || jadePresetDatabase.empty()) return -1;
+    juce::StringArray tokens;
+    tokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
+    tokens.removeEmptyStrings();
+    int bestIndex = -1;
+    int bestScore = 0;
+    for (size_t i = 0; i < jadePresetDatabase.size(); ++i) {
+        const auto candidate = normalise(jadePresetDatabase[i].name);
+        if (candidate.isEmpty()) continue;
+        int score = 0;
+        if (candidate == hint) score = 10000;
+        else if (candidate.contains(hint) || hint.contains(candidate))
+            score = 500 + juce::jmin(candidate.length(), hint.length());
+        else {
+            for (const auto& token : tokens) {
+                const auto clean = normalise(token);
+                if (clean.length() >= 3 && candidate.contains(clean)) score += clean.length() * 10;
+            }
+        }
+        if (score > bestScore) { bestScore = score; bestIndex = static_cast<int>(i); }
+    }
+    return bestScore >= 35 ? bestIndex : -1;
 }
 
 juce::String TyrosArrangerProcessor::getTrackLabel(int trackIndex) {
@@ -614,16 +689,29 @@ bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, 
     return true;
 }
 
-bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program) {
+bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program,
+                                                                  const juce::String& instrumentHint) {
     if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size())
         || program < 0 || program > 127)
         return false;
-
     const juce::ScopedLock lock(pluginInstanceLock);
     auto& track = tracks[static_cast<size_t>(trackIndex)];
     if (track.pluginInstance == nullptr || !track.hostedPluginName.containsIgnoreCase("Jade"))
         return false;
 
+    const int presetIndex = findBestJadePreset(instrumentHint);
+    if (presetIndex >= 0) {
+        track.pendingSysEx.clear();
+        const auto& preset = jadePresetDatabase[static_cast<size_t>(presetIndex)];
+        for (const auto& raw : preset.sysex) {
+            if (raw.size() < 2) continue;
+            const auto message = juce::MidiMessage::createSysExMessage(raw.data() + 1,
+                static_cast<int>(raw.size()) - 2);
+            track.pendingSysEx.addEvent(message, 0);
+        }
+        track.pendingProgramChange.store(false);
+        return true;
+    }
     track.pendingProgramBankMsb.store(juce::jlimit(0, 127, bankMsb));
     track.pendingProgramBankLsb.store(juce::jlimit(0, 127, bankLsb));
     track.pendingProgramNumber.store(program);
@@ -1182,6 +1270,9 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     if (i == zoneTrack[z])
                         slotMidi.addEvents(zoneMidi[z], 0, numSamples, 0);
                 }
+
+                slotMidi.addEvents(tracks[i].pendingSysEx, 0, numSamples, 0);
+                tracks[i].pendingSysEx.clear();
 
                 // Apply queued style Program Change messages on channel 1 of each
                 // hosted instrument. Each arranger slot owns its own plugin instance,

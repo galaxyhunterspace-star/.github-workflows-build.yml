@@ -27,6 +27,7 @@ struct HostedTrackSlot {
     juce::String hostedPluginName{"INT"};
     std::unique_ptr<juce::AudioPluginInstance> pluginInstance;
     juce::MidiBuffer pendingMidi;
+    juce::MidiBuffer pendingSysEx;
     std::atomic<int> pendingProgramBankMsb{0};
     std::atomic<int> pendingProgramBankLsb{0};
     std::atomic<int> pendingProgramNumber{-1};
@@ -94,7 +95,7 @@ public:
                             std::function<void(bool, juce::String)> completion = {});
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint);
-    bool queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program);
+    bool queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program, const juce::String& instrumentHint);
     bool isPluginLoadingForTrack(int trackIndex) const;
     void clearPluginForTrack(int trackIndex);
     void clearAllHostedPlugins();
@@ -147,6 +148,11 @@ public:
     juce::String loadedStylePath;
 
 private:
+    struct JadePreset { juce::String name; std::array<std::vector<uint8_t>, 5> sysex; };
+    std::vector<JadePreset> jadePresetDatabase;
+    void loadJadePresetDatabase();
+    int findBestJadePreset(const juce::String& instrumentHint) const;
+    static juce::File getJadePresetFile();
     double currentSampleRate = 44100.0;
     int currentBlockSize = 512;
     double currentBeat = 0.0;

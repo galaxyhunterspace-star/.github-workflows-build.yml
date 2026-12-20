@@ -872,7 +872,7 @@ setResizable(true, true);
 
             const int bankMsb = processor.styleParser.channelBankMsb[static_cast<size_t>(channel)];
             const int bankLsb = processor.styleParser.channelBankLsb[static_cast<size_t>(channel)];
-            if (processor.queueProgramChangeForTrack(sourceIndex, bankMsb, bankLsb, program))
+            if (processor.queueProgramChangeForTrack(sourceIndex, bankMsb, bankLsb, program, gmProgramName(program)))
                 ++sent;
             else
                 ++noPlugin;
