@@ -119,7 +119,7 @@ public:
     }
 
 private:
-    struct SectionMarker { double tick = 0.0; SectionType section = SectionType::MainA; };
+    struct SectionMarker { double tick = 0.0; int sectionIndex = -1; };
 
     void clear() {
         for (auto& s : sections) { s.events.clear(); s.lengthBars = 1; s.present = false; }
@@ -203,6 +203,37 @@ private:
         return label;
     }
 
+    // Ketron Audya Style Compiler exports one MIDI marker for each section
+    // and chord quality. The arranger can transpose the MAJ source pattern;
+    // MIN/SEV variants are retained as boundaries but not merged into it.
+    static bool ketronMarkerFromLabel(const juce::String& rawLabel, SectionType& out, bool& playable) {
+        const auto s = compactLabel(rawLabel);
+        const auto n = s.length();
+        if (n < 6) return false;
+        const auto quality = s.substring(n - 3);
+        if (quality != "MAJ" && quality != "MIN" && quality != "SEV") return false;
+        const auto part = s.substring(0, n - 3);
+        playable = (quality == "MAJ");
+        if (part == "ARRA") out = SectionType::MainA;
+        else if (part == "ARRB") out = SectionType::MainB;
+        else if (part == "ARRC") out = SectionType::MainC;
+        else if (part == "ARRD") out = SectionType::MainD;
+        else if (part == "FILA") out = SectionType::FillA;
+        else if (part == "FILB") out = SectionType::FillB;
+        else if (part == "FILC") out = SectionType::FillC;
+        else if (part == "FILD") out = SectionType::FillD;
+        else if (part == "BRKA") out = SectionType::Break;
+        else if (part == "BRKB" || part == "BRKC" || part == "BRKD") playable = false; // model currently has one Break slot
+        else if (part == "INT1") out = SectionType::Intro1;
+        else if (part == "INT2") out = SectionType::Intro2;
+        else if (part == "INT3") out = SectionType::Intro3;
+        else if (part == "END1") out = SectionType::Outro1;
+        else if (part == "END2") out = SectionType::Outro2;
+        else if (part == "END3") out = SectionType::Outro3;
+        else return false;
+        return true;
+    }
+
     static bool sectionFromLabel(const juce::String& rawLabel, SectionType& out) {
         const auto s = compactLabel(rawLabel);
         if (s == "SFF1" || s == "SFF2" || s == "SINT" || s == "ENDSEC" || s.isEmpty()) return false;
@@ -281,11 +312,22 @@ private:
                         const auto label = msg.getTextFromTextMetaEvent().trim();
                         if (label.isNotEmpty() && !markerLabelsSeen.contains(label)) markerLabelsSeen.add(label);
                         SectionType section;
-                        if (sectionFromLabel(label, section)) {
-                            markers.push_back({ msg.getTimeStamp(), section });
-                            sections[static_cast<size_t>(section)].present = true;
+                        bool ketronPlayable = false;
+                        if (ketronMarkerFromLabel(label, section, ketronPlayable)) {
+                            detectedVendor = StyleVendor::Ketron;
+                            const int sectionIndex = ketronPlayable ? static_cast<int>(section) : -1;
+                            markers.push_back({ msg.getTimeStamp(), sectionIndex });
+                            if (sectionIndex >= 0) {
+                                sections[static_cast<size_t>(sectionIndex)].present = true;
+                                if (metaType == 0x03)
+                                    trackSections[static_cast<size_t>(t)] = sectionIndex;
+                            }
+                        } else if (sectionFromLabel(label, section)) {
+                            const int sectionIndex = static_cast<int>(section);
+                            markers.push_back({ msg.getTimeStamp(), sectionIndex });
+                            sections[static_cast<size_t>(sectionIndex)].present = true;
                             if (metaType == 0x03)
-                                trackSections[static_cast<size_t>(t)] = static_cast<int>(section);
+                                trackSections[static_cast<size_t>(t)] = sectionIndex;
                         }
                     }
                 }
@@ -323,7 +365,8 @@ private:
         for (size_t i = 0; i + 1 < markers.size(); ++i) {
             const double spanTicks = markers[i + 1].tick - markers[i].tick;
             if (spanTicks <= 0.0) continue;
-            auto& part = sections[static_cast<size_t>(markers[i].section)];
+            if (markers[i].sectionIndex < 0 || markers[i].sectionIndex >= kStyleSectionCount) continue;
+            auto& part = sections[static_cast<size_t>(markers[i].sectionIndex)];
             const int bars = juce::jlimit(1, 255, static_cast<int>(std::ceil((spanTicks / static_cast<double>(ppq)) / markerBeatsPerBar - 1.0e-9)));
             part.lengthBars = juce::jmax(part.lengthBars, bars);
         }
@@ -355,7 +398,7 @@ private:
                     while (activeMarker + 1 < static_cast<int>(markers.size()) && markers[static_cast<size_t>(activeMarker + 1)].tick <= tick)
                         ++activeMarker;
                     if (activeMarker >= 0) {
-                        sectionIndex = static_cast<int>(markers[static_cast<size_t>(activeMarker)].section);
+                        sectionIndex = markers[static_cast<size_t>(activeMarker)].sectionIndex;
                         sectionStartTick = markers[static_cast<size_t>(activeMarker)].tick;
                         if (activeMarker + 1 < static_cast<int>(markers.size()))
                             sectionEndTick = markers[static_cast<size_t>(activeMarker + 1)].tick;
@@ -385,6 +428,13 @@ private:
                     section.lengthBars = juce::jmax(section.lengthBars, bars);
                 }
             }
+        }
+
+        if (detectedVendor == StyleVendor::Ketron) {
+            // Audya's documented MIDI layout uses channel 10 for Drum 1
+            // and channel 9 for Drum 2/Groove.
+            channelIsPercussion[8] = true;
+            channelIsPercussion[9] = true;
         }
 
         if (noteCount == 0) {
