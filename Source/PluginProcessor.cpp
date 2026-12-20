@@ -581,6 +581,16 @@ bool TyrosArrangerProcessor::selectProgramByPresetNamesForTrack(int trackIndex, 
         for (auto c : value)
             if (juce::CharacterFunctions::isLetterOrDigit(c))
                 result += juce::String::charToString(c);
+        // JADE internal presets may be displayed with an "I-##" prefix,
+        // while the mapping stores the actual preset name without that prefix.
+        if (result.startsWith("i") && result.length() > 1
+            && juce::CharacterFunctions::isDigit(result[1])) {
+            int prefixEnd = 1;
+            while (prefixEnd < result.length()
+                   && juce::CharacterFunctions::isDigit(result[prefixEnd]))
+                ++prefixEnd;
+            result = result.substring(prefixEnd);
+        }
         while (result.isNotEmpty() && juce::CharacterFunctions::isDigit(result[0]))
             result = result.substring(1);
         return result;
