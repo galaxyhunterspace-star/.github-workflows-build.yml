@@ -17,7 +17,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(JUCE)
 
 juce_add_binary_data(BinaryData
-    SOURCES assets/JADE.SYX
+    SOURCES assets/JADE_SYX.syx
 )
 
 set(VST2_SDK_CANDIDATE "${CMAKE_CURRENT_SOURCE_DIR}/SDKs/VST2_SDK")
