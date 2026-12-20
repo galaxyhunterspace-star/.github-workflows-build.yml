@@ -149,12 +149,16 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
                         || static_cast<bool>(button.getProperties()["activeSection"]);
     const auto caption = button.getButtonText().toUpperCase();
     juce::Colour edge(0xff68402d), accent(0xffe87536);
+    const bool redPulse = static_cast<bool>(button.getProperties()["redPulse"]);
+    const bool redOutline = static_cast<bool>(button.getProperties()["redOutline"]);
+    const bool activeSection = static_cast<bool>(button.getProperties()["activeSection"]);
     juce::Colour top(0xff24201d), bottom(0xff0d0e0f);
-    if (caption.contains("MUTE") || caption == "M") accent = juce::Colour(0xffef4545);
+    if (caption.contains("PANIC")) accent = juce::Colour(0xffff3030);
+    else if (caption.contains("MUTE") || caption == "M") accent = juce::Colour(0xffef4545);
     else if (caption.contains("SOLO") || caption == "S") accent = juce::Colour(0xffffb347);
     else if (caption.contains("FILL")) accent = juce::Colour(0xffffa13b);
     else if (caption.contains("START") || caption.contains("REC")) accent = juce::Colour(0xff55c98a);
-    if (active) { edge = accent; top = juce::Colour(0xff382117); bottom = juce::Colour(0xff17100d); }
+    if (active || redOutline) { edge = accent; top = juce::Colour(0xff382117); bottom = juce::Colour(0xff17100d); }
     if (shouldDrawButtonAsHighlighted) top = top.brighter(0.16f);
     juce::ColourGradient glass(top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false);
     g.setGradientFill(glass);
@@ -167,6 +171,15 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
         g.fillRoundedRectangle(r.reduced(2.0f), 2.5f);
         g.setColour(accent);
         g.fillRoundedRectangle(r.getX() + 5.0f, r.getBottom() - 3.0f, r.getWidth() - 10.0f, 1.2f, 0.6f);
+    }
+    if (redPulse || redOutline || activeSection) {
+        const auto red = juce::Colour(0xffff3030);
+        if (redPulse) {
+            g.setColour(red.withAlpha(0.20f));
+            g.drawRoundedRectangle(r.expanded(1.2f), 4.0f, 4.0f);
+        }
+        g.setColour(red.withAlpha(redPulse ? 1.0f : 0.88f));
+        g.drawRoundedRectangle(r.reduced(1.0f), 3.5f, redPulse ? 2.4f : 1.8f);
     }
 }
 
@@ -687,8 +700,8 @@ TyrosArrangerEditor::TyrosArrangerEditor(TyrosArrangerProcessor& p)
 setResizable(true, true);
     setResizeLimits(760, 334, 10000, 4400);
 
-    // Start 50% wider and taller than the previous compact default.
-    setSize(1140, 501);
+    // Initial window is enlarged by a further 30% for a more readable first launch.
+    setSize(1482, 651);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
@@ -761,13 +774,12 @@ setResizable(true, true);
     addAndMakeVisible(holdModeBtn);
 
     tempoSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-    tempoSlider.setTextBoxStyle(juce::Slider::TextBoxBelow, false, 58, 18);
+    tempoSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
     tempoSlider.setRange(40.0, 260.0, 1.0);
     tempoSlider.setValue(processor.tempoBPM.load(), juce::dontSendNotification);
     tempoSlider.setName("TEMPO");
-    tempoSlider.setTextValueSuffix(" BPM");
     tempoSlider.setDoubleClickReturnValue(true, 120.0);
-    tempoSlider.setTooltip("Tempo: type a BPM value or turn the knob");
+    tempoSlider.setTooltip("Tempo: turn the knob to adjust BPM; current value is shown on the display");
     tempoSlider.onValueChange = [this]() {
         processor.tempoBPM.store(tempoSlider.getValue());
         repaint();
@@ -831,6 +843,12 @@ setResizable(true, true);
             });
     };
     addAndMakeVisible(loadStyBtn);
+    loadStyBtn.getProperties().set("redPulse", true);
+
+    panicBtn.setTooltip("MIDI PANIC: stop playback, release stuck notes and reset sustain/controllers on all hosted instruments");
+    panicBtn.getProperties().set("redOutline", true);
+    panicBtn.onClick = [this]() { processor.requestMidiPanic(); };
+    addAndMakeVisible(panicBtn);
 
     scanPluginsBtn.onClick = [this]() {
         if (processor.isScanningPlugins.load()) {
@@ -1298,7 +1316,10 @@ void TyrosArrangerEditor::refreshStyleTrackLabels() {
         if (bankMsb != 0 || bankLsb != 0)
             programText += "  B" + juce::String(bankMsb) + ":" + juce::String(bankLsb);
         const juce::String volumeText = volume >= 0 ? ("VOL " + juce::String(volume)) : juce::String("VOL --");
-        styleTrackLabels[static_cast<size_t>(slot)] = juce::String(defaultNames[channel]) + "\n" + programText + "  " + volumeText;
+        const auto sourceTrackName = processor.styleParser.channelTrackNames[static_cast<size_t>(channel)].trim();
+        const auto channelLabel = juce::String("CH ") + juce::String(channel + 1)
+            + (sourceTrackName.isNotEmpty() ? (" · " + sourceTrackName) : juce::String());
+        styleTrackLabels[static_cast<size_t>(slot)] = channelLabel + "\n" + programText + "  " + volumeText;
         ++slot;
     }
     for (; slot < 16; ++slot) {
@@ -1343,6 +1364,12 @@ void TyrosArrangerEditor::timerCallback() {
     if (!tempoSlider.isMouseButtonDown()
         && std::abs(tempoSlider.getValue() - processor.tempoBPM.load()) > 0.5)
         tempoSlider.setValue(processor.tempoBPM.load(), juce::dontSendNotification);
+    if (++blinkCounter >= 5) { blinkCounter = 0; blinkPhase = !blinkPhase; }
+    loadStyBtn.getProperties().set("redPulse", processor.loadedStylePath.isEmpty() && blinkPhase);
+    for (int i = 0; i < kStyleSectionCount; ++i) {
+        const bool active = static_cast<int>(processor.currentSection) == i;
+        sectionButtons[static_cast<size_t>(i)].getProperties().set("redPulse", active && blinkPhase);
+    }
     const int activeCount = getActiveStyleTrackCount() + 3;
     for (int i = 0; i < activeCount; ++i) {
         const int trk = getBoundTrackForSlot(i);
@@ -1617,6 +1644,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText("START MODE", 1086, 415, 130, 12, juce::Justification::centred);
     g.drawText("HOLD", 1222, 415, 70, 12, juce::Justification::centred);
     g.drawText("START / STOP", 790, 415, 90, 12, juce::Justification::centred);
+    g.drawText("MIDI PANIC", 884, 415, 68, 12, juce::Justification::centred);
     g.drawText("DAW SYNC", 1298, 415, 90, 12, juce::Justification::centred);
     g.drawText("TEMPO", 1400, 415, 100, 12, juce::Justification::centred);
 
@@ -1652,8 +1680,18 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
     const float oy = (getHeight() - 704.0f * scaleY) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
     g.setColour(juce::Colour(0xffb77a52).withAlpha(0.92f));
-    for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f })
+    for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f, 382.0f })
         g.drawLine(478.0f, y, 1530.0f, y, 1.15f);
+    if (tempoSlider.isMouseButtonDown()) {
+        const auto popup = juce::Rectangle<float>(1410.0f, 393.0f, 82.0f, 24.0f);
+        g.setColour(juce::Colour(0xff080b10));
+        g.fillRoundedRectangle(popup, 4.0f);
+        g.setColour(juce::Colour(0xffff3030));
+        g.drawRoundedRectangle(popup, 4.0f, 1.6f);
+        g.setColour(juce::Colours::white);
+        g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
+        g.drawText(juce::String(juce::roundToInt(tempoSlider.getValue())) + " BPM", popup.toNearestInt(), juce::Justification::centred);
+    }
 }
 
 void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
@@ -1746,6 +1784,7 @@ void TyrosArrangerEditor::resized() {
     holdModeBtn.setVisible(true);
     holdModeBtn.setBounds(toScreen(1222.0f, 428.0f, 70.0f, 36.0f));
     startStopBtn.setBounds(toScreen(790.0f, 427.0f, 90.0f, 38.0f));
+    panicBtn.setBounds(toScreen(884.0f, 428.0f, 68.0f, 36.0f));
     transportPlayRect = {};
     transportStopRect = {};
     dawSyncButton.setBounds(toScreen(1298.0f, 430.0f, 90.0f, 32.0f));
@@ -1816,7 +1855,9 @@ void TyrosArrangerEditor::resized() {
             const int channel = trk - 8;
             const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
             const int styleVolume = processor.styleParser.channelVolumes[static_cast<size_t>(channel)];
+            const auto sourceTrackName = processor.styleParser.channelTrackNames[static_cast<size_t>(channel)];
             volSliders[i].setTooltip("MIDI CH " + juce::String(channel + 1)
+                + (sourceTrackName.isNotEmpty() ? " | Track: " + sourceTrackName : juce::String())
                 + " | Program Change: " + (program >= 0 ? gmProgramName(program) : juce::String("not set"))
                 + " | Style CC7 Volume: " + (styleVolume >= 0 ? juce::String(styleVolume) : juce::String("not set")));
         } else {

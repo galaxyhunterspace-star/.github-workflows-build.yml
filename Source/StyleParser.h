@@ -48,6 +48,7 @@ public:
     std::array<int, 16> channelBankLsb{};
     std::array<int, 16> channelVolumes{};  // MIDI CC7 volume, 0-127; -1 when absent
     std::array<bool, 16> channelIsPercussion{};
+    std::array<juce::String, 16> channelTrackNames{};
 
     bool isPercussionChannel(int midiChannel) const {
         return channelIsPercussion[static_cast<size_t>(juce::jlimit(0, 15, midiChannel - 1))];
@@ -129,6 +130,7 @@ private:
         channelBankLsb.fill(0);
         channelVolumes.fill(-1);
         channelIsPercussion.fill(false);
+        for (auto& name : channelTrackNames) name.clear();
         lastDiagnostic.clear();
     }
 
@@ -331,6 +333,19 @@ private:
                         }
                     }
                 }
+            }
+        }
+
+        // Preserve actual MIDI track names per channel for the arranger display.
+        // Section marker tracks (Intro A, Main A, Fill In AA, etc.) are not instrument names.
+        for (size_t t = 0; t < trackChannels.size(); ++t) {
+            const auto sourceName = trackNames[t].trim();
+            SectionType sectionName;
+            if (sourceName.isEmpty() || sectionFromLabel(sourceName, sectionName)) continue;
+            for (int ch = 0; ch < 16; ++ch) {
+                if (trackChannels[t][static_cast<size_t>(ch)]
+                    && channelTrackNames[static_cast<size_t>(ch)].isEmpty())
+                    channelTrackNames[static_cast<size_t>(ch)] = sourceName;
             }
         }
 

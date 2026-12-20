@@ -866,6 +866,33 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         virtualMidiInput.clear();
     }
 
+    if (panicRequested.exchange(false)) {
+        setPlaying(false);
+        midiMessages.clear();
+        {
+            const juce::ScopedLock lock(stateLock);
+            heldLeftHandNotes.clear();
+            currentChord = DetectedChord{};
+        }
+        leftHandStartRequest.store(false);
+        lastPressedMidiNote.store(-1);
+        for (auto& note : livePressedNotes) note.store(false);
+        pitchBendValue.store(8192);
+        modulationValue.store(0);
+        lastSentPitchBend = 8192;
+        lastSentModulation = 0;
+        // Reset sustain, voices, controllers and pitch on every MIDI channel of every hosted instrument.
+        for (auto& track : tracks) {
+            for (int channel = 1; channel <= 16; ++channel) {
+                track.pendingMidi.addEvent(juce::MidiMessage::controllerEvent(channel, 64, 0), 0);
+                track.pendingMidi.addEvent(juce::MidiMessage::controllerEvent(channel, 120, 0), 0);
+                track.pendingMidi.addEvent(juce::MidiMessage::controllerEvent(channel, 123, 0), 0);
+                track.pendingMidi.addEvent(juce::MidiMessage::controllerEvent(channel, 121, 0), 0);
+                track.pendingMidi.addEvent(juce::MidiMessage::pitchWheel(channel, 8192), 0);
+            }
+        }
+    }
+
     const int split = splitPoint.load();
     bool chordChanged = false;
     bool leftHandNoteOn = leftHandStartRequest.exchange(false);
@@ -1253,7 +1280,7 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     auto state = getXmlFromBinary(data, sizeInBytes);
     if (state == nullptr) return;
     tempoBPM.store(state->getDoubleAttribute("tempo", 120.0));
-    arrangerStartMode.store(juce::jlimit(0, 3, state->getIntAttribute("arrangerStartMode", 0)));
+    arrangerStartMode.store(juce::jlimit(0, 3, state->getIntAttribute("arrangerStartMode", 1)));
     chordMode.store(juce::jlimit(0, 4, state->getIntAttribute("chordMode", 0)));
     splitPoint.store(state->getIntAttribute("splitPoint", 60));
     soloSplitPoint1.store(state->getIntAttribute("soloSplitPoint1", 72));

@@ -225,6 +225,7 @@ private:
     Pa1000LookAndFeel paLookAndFeel;
 
     juce::TextButton startStopBtn{"START / STOP"};
+    juce::TextButton panicBtn{"MIDI PANIC"};
     juce::TextButton arrangerMixerBtn{"ARRANGER MIXER"};
     juce::TextButton soloSoundsBtn{"SOLO SOUNDS"};
     int nextFillIndex = 0;
@@ -270,6 +271,8 @@ private:
 
     int selectedPartSlot = 0;
     int selectedVariationSlot = 0;
+    int blinkCounter = 0;
+    bool blinkPhase = true;
     std::array<juce::String, 16> styleTrackLabels{{"RHY1","RHY2","BASS","CHD1","CHD2","PAD","PHR1","PHR2"}};
     std::array<int, 16> styleTrackIndices{{-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1}};
     juce::Rectangle<float> rightViewToggleRect{};
