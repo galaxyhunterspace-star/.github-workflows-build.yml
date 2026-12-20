@@ -1115,7 +1115,6 @@ void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescri
                 } else {
                     if (error.isNotEmpty())
                         safeThis->scanStatusLabel.setTooltip(error);
-                    safeThis->pluginSelectButtons[target.trackIndex].setButtonText("INT");
                 }
                 ++(*completed);
                 if (*completed == total) {
