@@ -573,7 +573,7 @@ bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bank
 
     const juce::ScopedLock lock(pluginInstanceLock);
     auto& track = tracks[static_cast<size_t>(trackIndex)];
-    if (track.pluginInstance == nullptr)
+    if (track.pluginInstance == nullptr || !track.hostedPluginName.containsIgnoreCase("Jade"))
         return false;
 
     track.pendingProgramBankMsb.store(juce::jlimit(0, 127, bankMsb));
