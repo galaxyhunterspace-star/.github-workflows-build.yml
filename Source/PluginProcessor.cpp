@@ -566,6 +566,45 @@ bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, 
     return false;
 }
 
+
+bool TyrosArrangerProcessor::selectProgramByPresetNamesForTrack(int trackIndex, const juce::StringArray& presetNames) {
+    if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size()) || presetNames.isEmpty())
+        return false;
+    const juce::ScopedLock lock(pluginInstanceLock);
+    auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
+    if (instance == nullptr || !tracks[static_cast<size_t>(trackIndex)].hostedPluginName.containsIgnoreCase("Jade"))
+        return false;
+
+    auto normalise = [](juce::String value) {
+        value = value.toLowerCase();
+        juce::String result;
+        for (auto c : value)
+            if (juce::CharacterFunctions::isLetterOrDigit(c))
+                result += juce::String::charToString(c);
+        while (result.isNotEmpty() && juce::CharacterFunctions::isDigit(result[0]))
+            result = result.substring(1);
+        return result;
+    };
+
+    juce::StringArray wanted;
+    for (const auto& name : presetNames) {
+        const auto key = normalise(name);
+        if (key.isNotEmpty()) wanted.addIfNotAlreadyThere(key);
+    }
+    const int count = instance->getNumPrograms();
+    for (int program = 0; program < count; ++program) {
+        const auto actual = normalise(instance->getProgramName(program));
+        if (actual.isEmpty()) continue;
+        for (const auto& candidate : wanted) {
+            if (actual == candidate) {
+                instance->setCurrentProgram(program);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program) {
     if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size())
         || program < 0 || program > 127)
