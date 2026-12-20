@@ -380,29 +380,72 @@ int TyrosArrangerProcessor::findBestJadePreset(const juce::String& instrumentHin
         value.retainCharacters("abcdefghijklmnopqrstuvwxyz0123456789");
         return value;
     };
-    const auto hint = normalise(instrumentHint);
-    if (hint.isEmpty() || jadePresetDatabase.empty()) return -1;
-    juce::StringArray tokens;
-    tokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
-    tokens.removeEmptyStrings();
+
+    // Treat every meaningful word in the track/instrument name as required.
+    // This prevents a generic "Lead" preset from winning for "Lead Square".
+    juce::StringArray hintTokens;
+    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
+    hintTokens.removeEmptyStrings();
+
+    juce::StringArray requiredTokens;
+    for (const auto& token : hintTokens) {
+        const auto clean = normalise(token);
+        if (clean.length() >= 2 && !requiredTokens.contains(clean))
+            requiredTokens.add(clean);
+    }
+    if (requiredTokens.isEmpty() || jadePresetDatabase.empty())
+        return -1;
+
+    const auto normalisedHint = requiredTokens.joinIntoString(" ");
     int bestIndex = -1;
-    int bestScore = 0;
+    int bestScore = -1;
+
     for (size_t i = 0; i < jadePresetDatabase.size(); ++i) {
-        const auto candidate = normalise(jadePresetDatabase[i].name);
-        if (candidate.isEmpty()) continue;
-        int score = 0;
-        if (candidate == hint) score = 10000;
-        else if (candidate.contains(hint) || hint.contains(candidate))
-            score = 500 + juce::jmin(candidate.length(), hint.length());
-        else {
-            for (const auto& token : tokens) {
-                const auto clean = normalise(token);
-                if (clean.length() >= 3 && candidate.contains(clean)) score += clean.length() * 10;
+        juce::StringArray presetTokens;
+        presetTokens.addTokens(jadePresetDatabase[i].name.toLowerCase(),
+                               " -_/\\()[]{}.,:;'+", "");
+        presetTokens.removeEmptyStrings();
+
+        juce::StringArray cleanPresetTokens;
+        for (const auto& token : presetTokens)
+            cleanPresetTokens.add(normalise(token));
+
+        int matchedCount = 0;
+        int matchedWeight = 0;
+        bool allWordsMatched = true;
+        for (const auto& required : requiredTokens) {
+            if (cleanPresetTokens.contains(required)) {
+                ++matchedCount;
+                matchedWeight += juce::jmin(20, required.length());
+            } else {
+                allWordsMatched = false;
+                break;
             }
         }
-        if (score > bestScore) { bestScore = score; bestIndex = static_cast<int>(i); }
+
+        // A preset is eligible only when every word from the track name exists
+        // as a complete word in the preset name.
+        if (!allWordsMatched)
+            continue;
+
+        int score = 1000 + matchedWeight * 20 + matchedCount * 100;
+        const auto candidatePhrase = cleanPresetTokens.joinIntoString(" ");
+        if (candidatePhrase == normalisedHint)
+            score += 10000;
+        else if (candidatePhrase.contains(normalisedHint))
+            score += 5000;
+
+        // When several presets contain all requested words, prefer the shorter,
+        // more specific name rather than a much longer unrelated variant.
+        score -= juce::jmin(500, juce::jmax(0, candidatePhrase.length()
+                                               - normalisedHint.length()));
+        if (score > bestScore) {
+            bestScore = score;
+            bestIndex = static_cast<int>(i);
+        }
     }
-    return bestScore >= 35 ? bestIndex : -1;
+
+    return bestIndex;
 }
 
 juce::String TyrosArrangerProcessor::getTrackLabel(int trackIndex) {
