@@ -27,6 +27,10 @@ struct HostedTrackSlot {
     juce::String hostedPluginName{"INT"};
     std::unique_ptr<juce::AudioPluginInstance> pluginInstance;
     juce::MidiBuffer pendingMidi;
+    std::atomic<int> pendingProgramBankMsb{0};
+    std::atomic<int> pendingProgramBankLsb{0};
+    std::atomic<int> pendingProgramNumber{-1};
+    std::atomic<bool> pendingProgramChange{false};
     std::atomic<bool> recordArmed{false};
     juce::MidiMessageSequence recordedMidi;
     double recordedMidiOriginSeconds = -1.0;
@@ -90,6 +94,7 @@ public:
                             std::function<void(bool, juce::String)> completion = {});
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint);
+    bool queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program);
     bool isPluginLoadingForTrack(int trackIndex) const;
     void clearPluginForTrack(int trackIndex);
     void clearAllHostedPlugins();
