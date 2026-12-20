@@ -817,6 +817,9 @@ setResizable(true, true);
     addAndMakeVisible(scanPluginsBtn);
     vstOptionsBtn.onClick = [this]() { openVstOptionsDialog(); };
     addAndMakeVisible(vstOptionsBtn);
+    jadeBtn.onClick = [this]() { applyJadeToInstrumentTracks(); };
+    jadeBtn.setTooltip("Load JADE on all non-percussion style tracks and choose the closest matching available program");
+    addAndMakeVisible(jadeBtn);
     scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
     scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff07836));
     scanStatusLabel.setJustificationType(juce::Justification::centredLeft);
@@ -997,6 +1000,92 @@ void TyrosArrangerEditor::openPluginEditorForTrack(int trackIndex) {
     window->toFront(true);
 }
 
+void TyrosArrangerEditor::applyJadeToInstrumentTracks() {
+    if (processor.isScanningPlugins.load()) {
+        scanStatusLabel.setText("Wait for the VSTi scan to finish before loading JADE.", juce::dontSendNotification);
+        return;
+    }
+
+    juce::PluginDescription jadeDescription;
+    bool foundJade = false;
+    for (const auto& desc : processor.knownPlugins.getTypes()) {
+        if (TyrosArrangerProcessor::isInstrumentPlugin(desc) && desc.name.trim().equalsIgnoreCase("JADE")) {
+            jadeDescription = desc;
+            foundJade = true;
+            break;
+        }
+    }
+    if (!foundJade) {
+        scanStatusLabel.setText("JADE not found. Run SCAN VSTi and check the instrument list.", juce::dontSendNotification);
+        return;
+    }
+
+    struct TargetTrack { int trackIndex; juce::String hint; };
+    std::vector<TargetTrack> targets;
+    const int arrangerCount = getActiveStyleTrackCount();
+    for (int slot = 0; slot < arrangerCount; ++slot) {
+        const int mappedTrack = getBoundTrackForSlot(slot);
+        const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
+        bool percussion = false;
+        if (sourceIndex >= 8 && sourceIndex <= 23) {
+            const int midiChannel = sourceIndex - 8 + 1;
+            percussion = processor.styleParser.isPercussionChannel(midiChannel);
+        } else {
+            // Before a style is loaded, the first two default arranger slots are RHY1/RHY2.
+            percussion = slot < 2;
+        }
+        if (percussion) continue;
+
+        juce::String hint;
+        if (slot < static_cast<int>(styleTrackLabels.size()))
+            hint = styleTrackLabels[static_cast<size_t>(slot)].fromFirstOccurrenceOf("\n", false, false)
+                       .upToFirstOccurrenceOf("  VOL", false, false)
+                       .upToFirstOccurrenceOf("  B", false, false).trim();
+        if (hint.isEmpty() || hint == "Program not set")
+            hint = styleTrackLabels[static_cast<size_t>(slot)].upToFirstOccurrenceOf("\n", false, false);
+        targets.push_back({mappedTrack, hint});
+    }
+
+    if (targets.empty()) {
+        scanStatusLabel.setText("No non-percussion style tracks are available.", juce::dontSendNotification);
+        return;
+    }
+
+    jadeBtn.setEnabled(false);
+    jadeBtn.setButtonText("LOADING...");
+    scanStatusLabel.setText("Loading JADE on " + juce::String(static_cast<int>(targets.size()))
+                            + " instrumental tracks...", juce::dontSendNotification);
+    auto completed = std::make_shared<int>(0);
+    auto loaded = std::make_shared<int>(0);
+    auto presetMatched = std::make_shared<int>(0);
+    const int total = static_cast<int>(targets.size());
+    juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
+
+    for (const auto& target : targets) {
+        processor.loadPluginForTrack(target.trackIndex, jadeDescription,
+            [safeThis, target, completed, loaded, presetMatched, total](bool ok, juce::String error) {
+                if (safeThis == nullptr) return;
+                if (ok) {
+                    ++(*loaded);
+                    if (safeThis->processor.selectBestProgramForTrack(target.trackIndex, target.hint))
+                        ++(*presetMatched);
+                    safeThis->pluginSelectButtons[target.trackIndex].setButtonText("JADE");
+                } else if (error.isNotEmpty()) {
+                    safeThis->scanStatusLabel.setTooltip(error);
+                }
+                ++(*completed);
+                if (*completed == total) {
+                    safeThis->jadeBtn.setEnabled(true);
+                    safeThis->jadeBtn.setButtonText("JADE");
+                    safeThis->scanStatusLabel.setText(
+                        "JADE loaded: " + juce::String(*loaded) + "/" + juce::String(total)
+                        + " tracks; matching presets selected: " + juce::String(*presetMatched) + ".",
+                        juce::dontSendNotification);
+                }
+            });
+    }
+}
+
 void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
     if (trackIndex < 0 || trackIndex >= 24) return;
     juce::PopupMenu menu;
@@ -1007,7 +1096,15 @@ void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
     std::vector<juce::PluginDescription> descs;
     for (const auto& desc : processor.knownPlugins.getTypes()) {
         if (!TyrosArrangerProcessor::isInstrumentPlugin(desc)) continue;
-        const int id = 100 + static_cast<int>(descs.size());
+        descs.push_back(desc);
+    }
+    std::stable_sort(descs.begin(), descs.end(), [](const auto& a, const auto& b) {
+        const int byName = a.name.compareIgnoreCase(b.name);
+        return byName == 0 ? a.pluginFormatName.compareIgnoreCase(b.pluginFormatName) < 0 : byName < 0;
+    });
+    for (size_t index = 0; index < descs.size(); ++index) {
+        const auto& desc = descs[index];
+        const int id = 100 + static_cast<int>(index);
         menu.addItem(id, desc.name + " [" + desc.pluginFormatName + "]", true, processor.tracks[trackIndex].hostedPluginName == desc.name && hasPlugin);
         descs.push_back(desc);
     }
@@ -1545,6 +1642,7 @@ void TyrosArrangerEditor::resized() {
     // SELECT STYLE belongs inside the ARRANGER ENGINE card.
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Top-right utility buttons
+    jadeBtn.setBounds(toScreen(1156.0f, 24.0f, 104.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
     vstOptionsBtn.setBounds(toScreen(1384.0f, 24.0f, 114.0f, 26.0f));
     scanStatusLabel.setBounds(toScreen(382.0f, 42.0f, 760.0f, 20.0f));
