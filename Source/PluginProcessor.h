@@ -27,7 +27,6 @@ struct HostedTrackSlot {
     juce::String hostedPluginName{"INT"};
     std::unique_ptr<juce::AudioPluginInstance> pluginInstance;
     juce::MidiBuffer pendingMidi;
-    juce::MidiBuffer pendingSysEx;
     std::atomic<int> pendingProgramBankMsb{0};
     std::atomic<int> pendingProgramBankLsb{0};
     std::atomic<int> pendingProgramNumber{-1};
@@ -148,10 +147,6 @@ public:
     juce::String loadedStylePath;
 
 private:
-    struct JadePreset { juce::String name; std::array<std::vector<uint8_t>, 5> sysex; };
-    std::vector<JadePreset> jadePresetDatabase;
-    void loadJadePresetDatabase();
-    int findBestJadePreset(const juce::String& instrumentHint) const;
     double currentSampleRate = 44100.0;
     int currentBlockSize = 512;
     double currentBeat = 0.0;

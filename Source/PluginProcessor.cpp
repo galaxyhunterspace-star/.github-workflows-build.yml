@@ -1,6 +1,5 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
-#include "BinaryData.h"
 #include <cmath>
 #include <algorithm>
 #include <utility>
@@ -96,7 +95,6 @@ TyrosArrangerProcessor::TyrosArrangerProcessor()
         tracks[i].recordArmed.store(false);
     }
 
-    loadJadePresetDatabase();
     loadScanFoldersFromDisk();
     const auto rememberSetting = getRememberSettingFile();
     if (rememberSetting.existsAsFile())
@@ -341,86 +339,6 @@ juce::File TyrosArrangerProcessor::getRememberSettingFile() {
 }
 
 
-void TyrosArrangerProcessor::loadJadePresetDatabase() {
-    jadePresetDatabase.clear();
-    const auto* data = reinterpret_cast<const uint8_t*>(BinaryData::JADE_SYX_syx);
-    const size_t total = static_cast<size_t>(BinaryData::JADE_SYX_syxSize);
-    size_t pos = 0;
-    JadePreset current;
-    int messageCount = 0;
-    bool collecting = false;
-    while (pos < total) {
-        if (data[pos] != 0xF0) { ++pos; continue; }
-        size_t end = pos + 1;
-        while (end < total && data[end] != 0xF7) ++end;
-        if (end >= total) break;
-        const size_t length = end - pos + 1;
-        if (length == 129 && data[pos + 1] == 0x41 && data[pos + 4] == 0x12) {
-            current = JadePreset{};
-            current.sysex[0].assign(data + pos, data + end + 1);
-            current.name = juce::String::fromUTF8(reinterpret_cast<const char*>(data + pos + 9), 16).trim();
-            messageCount = 1;
-            collecting = true;
-        } else if (collecting && length == 103 && messageCount >= 1 && messageCount < 5
-                   && data[pos + 1] == 0x41 && data[pos + 4] == 0x12) {
-            current.sysex[static_cast<size_t>(messageCount)].assign(data + pos, data + end + 1);
-            ++messageCount;
-            if (messageCount == 5) {
-                if (current.name.isNotEmpty()) jadePresetDatabase.push_back(std::move(current));
-                collecting = false;
-            }
-        }
-        pos = end + 1;
-    }
-}
-
-int TyrosArrangerProcessor::findBestJadePreset(const juce::String& instrumentHint) const {
-    auto normalise = [](juce::String value) {
-        value = value.toLowerCase();
-        value.retainCharacters("abcdefghijklmnopqrstuvwxyz0123456789");
-        return value;
-    };
-
-    juce::StringArray hintParts;
-    hintParts.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
-    hintParts.removeEmptyStrings();
-
-    juce::StringArray hintTokens;
-    for (const auto& part : hintParts) {
-        const auto token = normalise(part);
-        if (token.length() >= 2 && !hintTokens.contains(token))
-            hintTokens.add(token);
-    }
-
-    if (hintTokens.isEmpty() || jadePresetDatabase.empty())
-        return -1;
-
-    // Walk the JADE database in its original order and take the first preset
-    // whose name contains at least one complete word from the track name.
-    // The match is intentionally based on one or two useful words, not the
-    // complete track label, because preset labels often contain extra wording.
-    for (size_t i = 0; i < jadePresetDatabase.size(); ++i) {
-        juce::StringArray presetParts;
-        presetParts.addTokens(jadePresetDatabase[i].name.toLowerCase(),
-                              " -_/\\()[]{}.,:;'+", "");
-        presetParts.removeEmptyStrings();
-
-        int matchedWords = 0;
-        for (const auto& part : presetParts) {
-            const auto presetToken = normalise(part);
-            if (presetToken.isNotEmpty() && hintTokens.contains(presetToken)) {
-                ++matchedWords;
-                if (matchedWords >= 2)
-                    break;
-            }
-        }
-
-        if (matchedWords > 0)
-            return static_cast<int>(i);
-    }
-
-    return -1;
-}
 juce::String TyrosArrangerProcessor::getTrackLabel(int trackIndex) {
     static constexpr const char* labels[24] = {
         "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8",
@@ -699,27 +617,18 @@ bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, 
 
 bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program,
                                                                   const juce::String& instrumentHint) {
+    juce::ignoreUnused(instrumentHint);
     if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size())
         || program < 0 || program > 127)
         return false;
+
     const juce::ScopedLock lock(pluginInstanceLock);
     auto& track = tracks[static_cast<size_t>(trackIndex)];
-    if (track.pluginInstance == nullptr || !track.hostedPluginName.containsIgnoreCase("Jade"))
+    if (track.pluginInstance == nullptr)
         return false;
 
-    const int presetIndex = findBestJadePreset(instrumentHint);
-    if (presetIndex >= 0) {
-        track.pendingSysEx.clear();
-        const auto& preset = jadePresetDatabase[static_cast<size_t>(presetIndex)];
-        for (const auto& raw : preset.sysex) {
-            if (raw.size() < 2) continue;
-            const auto message = juce::MidiMessage::createSysExMessage(raw.data() + 1,
-                static_cast<int>(raw.size()) - 2);
-            track.pendingSysEx.addEvent(message, 0);
-        }
-        track.pendingProgramChange.store(false);
-        return true;
-    }
+    // Send the standard MIDI Bank Select (CC0/CC32) and Program Change
+    // to any hosted instrument, including General MIDI-compatible VSTi.
     track.pendingProgramBankMsb.store(juce::jlimit(0, 127, bankMsb));
     track.pendingProgramBankLsb.store(juce::jlimit(0, 127, bankLsb));
     track.pendingProgramNumber.store(program);
@@ -1278,9 +1187,6 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                     if (i == zoneTrack[z])
                         slotMidi.addEvents(zoneMidi[z], 0, numSamples, 0);
                 }
-
-                slotMidi.addEvents(tracks[i].pendingSysEx, 0, numSamples, 0);
-                tracks[i].pendingSysEx.clear();
 
                 // Apply queued style Program Change messages on channel 1 of each
                 // hosted instrument. Each arranger slot owns its own plugin instance,

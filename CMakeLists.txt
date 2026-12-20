@@ -16,10 +16,6 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(JUCE)
 
-juce_add_binary_data(BinaryData
-    SOURCES assets/JADE_SYX.syx
-)
-
 set(VST2_SDK_CANDIDATE "${CMAKE_CURRENT_SOURCE_DIR}/SDKs/VST2_SDK")
 set(HAS_VST2_SDK OFF)
 if(ENABLE_VST2_HOSTING)
@@ -80,7 +76,6 @@ target_link_libraries(UniversalArrangerVST
         juce::juce_audio_utils
         juce::juce_audio_processors
         juce::juce_dsp
-        BinaryData
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

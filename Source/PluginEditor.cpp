@@ -850,7 +850,7 @@ setResizable(true, true);
     loadDrumsVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(true); };
     loadDrumsVstiBtn.setTooltip("Choose one scanned VST instrument and load it on percussion style tracks");
     addAndMakeVisible(loadDrumsVstiBtn);
-    applyStyleProgramChangeBtn.setTooltip("Send Bank Select MSB/LSB and Program Change from the loaded style to each hosted non-percussion track. Load Jade first.");
+    applyStyleProgramChangeBtn.setTooltip("Send standard MIDI Bank Select MSB/LSB and Program Change from the loaded style to each hosted non-percussion VSTi.");
     applyStyleProgramChangeBtn.onClick = [this]() {
         if (processor.loadedStylePath.isEmpty()) {
             scanStatusLabel.setText("Load a style first.", juce::dontSendNotification);
