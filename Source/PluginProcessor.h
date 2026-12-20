@@ -89,6 +89,7 @@ public:
     bool loadPluginForTrack(int trackIndex, const juce::PluginDescription& desc,
                             std::function<void(bool, juce::String)> completion = {});
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint);
+    bool selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool isPluginLoadingForTrack(int trackIndex) const;
     void clearPluginForTrack(int trackIndex);
     void clearAllHostedPlugins();
