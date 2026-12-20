@@ -580,11 +580,9 @@ bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, 
             presetTokens.removeEmptyStrings();
 
             int matchedWeight = 0;
-            int totalWeight = 0;
             int matchedCount = 0;
             for (const auto& hintToken : uniqueHintTokens) {
                 const int weight = juce::jmin(12, hintToken.length());
-                totalWeight += weight;
                 bool matched = false;
                 for (const auto& presetToken : presetTokens) {
                     if (normalise(presetToken) == hintToken) {
