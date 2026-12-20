@@ -344,7 +344,7 @@ juce::File TyrosArrangerProcessor::getRememberSettingFile() {
 void TyrosArrangerProcessor::loadJadePresetDatabase() {
     jadePresetDatabase.clear();
     const auto* data = reinterpret_cast<const uint8_t*>(BinaryData::JADE_SYX_syx);
-    const size_t total = static_cast<size_t>(BinaryData::JADE_SYX_syx_syxSize);
+    const size_t total = static_cast<size_t>(BinaryData::JADE_SYX_syxSize);
     size_t pos = 0;
     JadePreset current;
     int messageCount = 0;
