@@ -152,12 +152,14 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
     const bool redPulse = static_cast<bool>(button.getProperties()["redPulse"]);
     const bool redOutline = static_cast<bool>(button.getProperties()["redOutline"]);
     const bool activeSection = static_cast<bool>(button.getProperties()["activeSection"]);
+    const bool greenPulse = static_cast<bool>(button.getProperties()["greenPulse"]);
     juce::Colour top(0xff24201d), bottom(0xff0d0e0f);
     if (caption.contains("PANIC")) accent = juce::Colour(0xffff3030);
     else if (caption.contains("MUTE") || caption == "M") accent = juce::Colour(0xffef4545);
     else if (caption.contains("SOLO") || caption == "S") accent = juce::Colour(0xffffb347);
     else if (caption.contains("FILL")) accent = juce::Colour(0xffffa13b);
     else if (caption.contains("START") || caption.contains("REC")) accent = juce::Colour(0xff55c98a);
+    if (activeSection || greenPulse) accent = juce::Colour(0xff32d583);
     if (active || redOutline) { edge = accent; top = juce::Colour(0xff382117); bottom = juce::Colour(0xff17100d); }
     if (shouldDrawButtonAsHighlighted) top = top.brighter(0.16f);
     juce::ColourGradient glass(top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false);
@@ -172,7 +174,7 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
         g.setColour(accent);
         g.fillRoundedRectangle(r.getX() + 5.0f, r.getBottom() - 3.0f, r.getWidth() - 10.0f, 1.2f, 0.6f);
     }
-    if (redPulse || redOutline || activeSection) {
+    if (redPulse || redOutline) {
         const auto red = juce::Colour(0xffff3030);
         if (redPulse) {
             g.setColour(red.withAlpha(0.20f));
@@ -180,6 +182,15 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
         }
         g.setColour(red.withAlpha(redPulse ? 1.0f : 0.88f));
         g.drawRoundedRectangle(r.reduced(1.0f), 3.5f, redPulse ? 2.4f : 1.8f);
+    }
+    if (activeSection || greenPulse) {
+        const auto green = juce::Colour(0xff32d583);
+        if (greenPulse) {
+            g.setColour(green.withAlpha(0.20f));
+            g.drawRoundedRectangle(r.expanded(1.2f), 4.0f, 4.0f);
+        }
+        g.setColour(green.withAlpha(greenPulse ? 1.0f : 0.52f));
+        g.drawRoundedRectangle(r.reduced(1.0f), 3.5f, greenPulse ? 2.4f : 1.6f);
     }
 }
 
@@ -1289,11 +1300,7 @@ int TyrosArrangerEditor::getActiveStyleTrackCount() const {
 }
 
 void TyrosArrangerEditor::refreshStyleTrackLabels() {
-    static const char* defaultNames[16] = {
-        "CH 1", "CH 2", "CH 3", "CH 4", "CH 5", "CH 6", "CH 7", "CH 8",
-        "CH 9", "CH 10", "CH 11", "CH 12", "CH 13", "CH 14", "CH 15", "CH 16"
-    };
-    std::array<bool, 16> seen{};
+     std::array<bool, 16> seen{};
     for (const auto& sec : processor.styleParser.sections) {
         for (const auto& ev : sec.events) {
             const int channel = juce::jlimit(0, 15, ev.midiChannel - 1);
@@ -1316,10 +1323,8 @@ void TyrosArrangerEditor::refreshStyleTrackLabels() {
         if (bankMsb != 0 || bankLsb != 0)
             programText += "  B" + juce::String(bankMsb) + ":" + juce::String(bankLsb);
         const juce::String volumeText = volume >= 0 ? ("VOL " + juce::String(volume)) : juce::String("VOL --");
-        const auto sourceTrackName = processor.styleParser.channelTrackNames[static_cast<size_t>(channel)].trim();
-        const auto channelLabel = juce::String("CH ") + juce::String(channel + 1)
-            + (sourceTrackName.isNotEmpty() ? (" · " + sourceTrackName) : juce::String());
-        styleTrackLabels[static_cast<size_t>(slot)] = channelLabel + "\n" + programText + "  " + volumeText;
+        styleTrackLabels[static_cast<size_t>(slot)] = "CH " + juce::String(channel + 1)
+            + "\n" + programText + "  " + volumeText;
         ++slot;
     }
     for (; slot < 16; ++slot) {
@@ -1342,9 +1347,7 @@ int TyrosArrangerEditor::getBoundTrackForSlot(int slotIndex) const {
 void TyrosArrangerEditor::timerCallback() {
     const int transparency = juce::jlimit(0, 50, processor.windowTransparencyPercent.load());
     setAlpha(1.0f - static_cast<float>(transparency) / 100.0f);
-    const int pulseMs = juce::Time::getMillisecondCounter() % 1200;
-    const float pulse = 0.62f + 0.38f * (0.5f + 0.5f * std::sin(static_cast<float>(pulseMs) * juce::MathConstants<float>::twoPi / 1200.0f));
-    bool melodyReady = processor.loadedStylePath.isNotEmpty();
+     bool melodyReady = processor.loadedStylePath.isNotEmpty();
     bool drumsReady = melodyReady;
     const int guidedCount = getActiveStyleTrackCount();
     bool hasDrumTracks = false;
@@ -1358,17 +1361,21 @@ void TyrosArrangerEditor::timerCallback() {
     }
     drumsReady = drumsReady && hasDrumTracks;
     const bool styleReady = processor.loadedStylePath.isNotEmpty();
-    loadStyBtn.setAlpha(styleReady ? 1.0f : pulse);
-    loadSelectedVstiBtn.setAlpha(styleReady && !melodyReady ? pulse : 1.0f);
-    loadDrumsVstiBtn.setAlpha(styleReady && melodyReady && !drumsReady ? pulse : 1.0f);
+    // Keep opacity steady; the red border alone indicates the next required setup action.
+    loadStyBtn.setAlpha(1.0f);
+    loadSelectedVstiBtn.setAlpha(1.0f);
+    loadDrumsVstiBtn.setAlpha(1.0f);
     if (!tempoSlider.isMouseButtonDown()
         && std::abs(tempoSlider.getValue() - processor.tempoBPM.load()) > 0.5)
         tempoSlider.setValue(processor.tempoBPM.load(), juce::dontSendNotification);
     if (++blinkCounter >= 5) { blinkCounter = 0; blinkPhase = !blinkPhase; }
-    loadStyBtn.getProperties().set("redPulse", processor.loadedStylePath.isEmpty() && blinkPhase);
+    const bool styleReadyNow = processor.loadedStylePath.isNotEmpty();
+    loadStyBtn.getProperties().set("redPulse", !styleReadyNow && blinkPhase);
+    loadSelectedVstiBtn.getProperties().set("redPulse", styleReadyNow && !melodyReady && blinkPhase);
+    loadDrumsVstiBtn.getProperties().set("redPulse", styleReadyNow && melodyReady && hasDrumTracks && !drumsReady && blinkPhase);
     for (int i = 0; i < kStyleSectionCount; ++i) {
         const bool active = static_cast<int>(processor.currentSection) == i;
-        sectionButtons[static_cast<size_t>(i)].getProperties().set("redPulse", active && blinkPhase);
+        sectionButtons[static_cast<size_t>(i)].getProperties().set("greenPulse", active && blinkPhase);
     }
     const int activeCount = getActiveStyleTrackCount() + 3;
     for (int i = 0; i < activeCount; ++i) {
@@ -1550,10 +1557,24 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                static_cast<int>(statusCard.getX() + 16.0f), static_cast<int>(statusCard.getY() + 40.0f), 220, 28, juce::Justification::left);
     g.setColour(juce::Colour(0xffcbd5e1));
     g.setFont(juce::Font(juce::FontOptions(11.0f)));
-    g.drawText("STYLE SECTIONS  " + juce::String(visibleSectionCount),
-               static_cast<int>(statusCard.getX() + 16.0f), static_cast<int>(statusCard.getY() + 92.0f), 190, 18, juce::Justification::left);
+    const int statusLeft = static_cast<int>(statusCard.getX() + 16.0f);
+    const int statusRight = static_cast<int>(statusCard.getX() + 190.0f);
+    const int statusRow1 = static_cast<int>(statusCard.getY() + 92.0f);
+    const int statusRow2 = static_cast<int>(statusCard.getY() + 116.0f);
+    const int statusRow3 = static_cast<int>(statusCard.getY() + 140.0f);
+    g.setFont(juce::Font(juce::FontOptions(10.0f)));
+    g.drawText("PARTS  " + juce::String(visibleSectionCount),
+               statusLeft, statusRow1, 150, 18, juce::Justification::left);
     g.drawText("TEMPO  " + juce::String(juce::roundToInt(processor.tempoBPM.load())) + " BPM",
-               static_cast<int>(statusCard.getX() + 250.0f), static_cast<int>(statusCard.getY() + 92.0f), 190, 18, juce::Justification::left);
+               statusRight, statusRow1, 170, 18, juce::Justification::left);
+    g.drawText(juce::String("SYNC  ") + (processor.dawSync.load() ? "DAW" : "INTERNAL"),
+               statusLeft, statusRow2, 150, 18, juce::Justification::left);
+    g.drawText(juce::String("AUTO FILL  ") + (processor.autoFillIn.load() ? "ON" : "OFF"),
+               statusRight, statusRow2, 170, 18, juce::Justification::left);
+    g.drawText("START  " + startModeSelector.getText().toUpperCase(),
+               statusLeft, statusRow3, 170, 18, juce::Justification::left);
+    g.drawText("CHORD  " + chordModeSelector.getText().toUpperCase(),
+               statusRight, statusRow3, 170, 18, juce::Justification::left);
 
     // Arranger section controls are real JUCE buttons on the transport strip.
 
@@ -1680,7 +1701,7 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
     const float oy = (getHeight() - 704.0f * scaleY) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
     g.setColour(juce::Colour(0xffb77a52).withAlpha(0.92f));
-    for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f, 382.0f })
+    for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f })
         g.drawLine(478.0f, y, 1530.0f, y, 1.15f);
     if (tempoSlider.isMouseButtonDown()) {
         const auto popup = juce::Rectangle<float>(1410.0f, 393.0f, 82.0f, 24.0f);
@@ -1855,9 +1876,7 @@ void TyrosArrangerEditor::resized() {
             const int channel = trk - 8;
             const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
             const int styleVolume = processor.styleParser.channelVolumes[static_cast<size_t>(channel)];
-            const auto sourceTrackName = processor.styleParser.channelTrackNames[static_cast<size_t>(channel)];
             volSliders[i].setTooltip("MIDI CH " + juce::String(channel + 1)
-                + (sourceTrackName.isNotEmpty() ? " | Track: " + sourceTrackName : juce::String())
                 + " | Program Change: " + (program >= 0 ? gmProgramName(program) : juce::String("not set"))
                 + " | Style CC7 Volume: " + (styleVolume >= 0 ? juce::String(styleVolume) : juce::String("not set")));
         } else {
