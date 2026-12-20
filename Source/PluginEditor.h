@@ -57,6 +57,8 @@ private:
         juce::ListBox vst2ListBox;
 
         juce::ToggleButton rememberPluginsBtn{"REMEMBER SCANNED INSTRUMENTS"};
+        juce::Label transparencyLabel{"transparencyLabel", "WINDOW TRANSPARENCY"};
+        juce::Slider transparencySlider;
         juce::TextButton scanNowBtn{"SCAN NOW"};
         juce::TextButton closeBtn{"CLOSE"};
 
@@ -210,8 +212,8 @@ private:
     void triggerAsyncScan();
     void openVstOptionsDialog();
     void openPluginMenuForTrack(int trackIndex);
-    void openPluginBatchSelectionMenu();
-    void applyPluginToInstrumentTracks(const juce::PluginDescription& selectedDescription);
+    void openPluginBatchSelectionMenu(bool drums = false);
+    void applyPluginToInstrumentTracks(const juce::PluginDescription& selectedDescription, bool drums);
     void openPluginEditorForTrack(int trackIndex);
     void refreshStyleTrackLabels();
     int getBoundTrackForSlot(int slotIndex) const;
@@ -236,8 +238,9 @@ private:
     }};
     juce::TextButton loadStyBtn{"SELECT STYLE"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
-    juce::TextButton vstOptionsBtn{"VST OPTIONS"};
-    juce::TextButton loadSelectedVstiBtn{"Load Selected VSTi"};
+    juce::TextButton vstOptionsBtn{"OPTIONS"};
+    juce::TextButton loadSelectedVstiBtn{"LOAD VSTi INSTRUMENTS"};
+    juce::TextButton loadDrumsVstiBtn{"LOAD VSTi DRUMS"};
     juce::TextButton applyStyleProgramChangeBtn{"APPLY STYLE PROGRAM CHANGE"};
     juce::Label scanStatusLabel{"scanStatusLabel", ""};
     FiveOctaveKeyboard pianoKeyboard;

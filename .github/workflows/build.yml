@@ -2,7 +2,7 @@ name: Build Windows VST3 Plugin
 
 on:
   push:
-    branches: [ main, master ]
+    branches: [ main, master, ui-guidance-transparency ]
   workflow_dispatch:
 
 jobs:

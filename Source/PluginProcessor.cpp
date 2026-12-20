@@ -1234,6 +1234,7 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
     state.setAttribute("pitchBendValue", pitchBendValue.load());
     state.setAttribute("modulationValue", modulationValue.load());
     state.setAttribute("masterVolume", masterVolume.load());
+    state.setAttribute("windowTransparencyPercent", juce::jlimit(0, 50, windowTransparencyPercent.load()));
     state.setAttribute("stylePath", loadedStylePath);
     for (int i = 0; i < 24; ++i) {
         auto* t = state.createNewChildElement("Track");
@@ -1271,6 +1272,7 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
     pitchBendValue.store(juce::jlimit(0, 16383, state->getIntAttribute("pitchBendValue", 8192)));
     modulationValue.store(juce::jlimit(0, 127, state->getIntAttribute("modulationValue", 0)));
     masterVolume.store(static_cast<float>(state->getDoubleAttribute("masterVolume", 0.9)));
+    windowTransparencyPercent.store(juce::jlimit(0, 50, state->getIntAttribute("windowTransparencyPercent", 30)));
     const auto stylePath = state->getStringAttribute("stylePath");
     if (stylePath.isNotEmpty()) {
         juce::File f(stylePath);

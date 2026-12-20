@@ -133,11 +133,11 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     // Volume faders: retain the full travel, but use a restrained dark rail
     // and a thin horizontal orange position line instead of the white block cap.
     g.setColour(juce::Colour(0xff070a0e));
-    g.fillRoundedRectangle(trackX - 1.1f, top, 2.2f, bottom - top, 1.1f);
+    g.fillRoundedRectangle(trackX - 3.8f, top, 7.6f, bottom - top, 3.0f);
     g.setColour(juce::Colour(0xfff07836));
-    g.drawLine(trackX - 10.0f, filledTop, trackX + 10.0f, filledTop, 2.0f);
-    g.setColour(juce::Colour(0xffffd6b8).withAlpha(0.85f));
-    g.drawLine(trackX - 6.0f, filledTop, trackX + 6.0f, filledTop, 0.8f);
+    g.fillRoundedRectangle(trackX - 11.0f, filledTop - 3.5f, 22.0f, 7.0f, 2.5f);
+    g.setColour(juce::Colour(0xffffd6b8).withAlpha(0.9f));
+    g.drawLine(trackX - 7.0f, filledTop, trackX + 7.0f, filledTop, 1.0f);
 }
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
@@ -250,7 +250,7 @@ VstPathsOptionsWindow::ContentComponent::ContentComponent(
     TyrosArrangerProcessor& proc, VstPathsOptionsWindow& owner, std::function<void()> onScanRequested)
     : processor(proc), ownerWindow(owner), scanCallback(std::move(onScanRequested))
 {
-    setSize(620, 466);
+    setSize(620, 510);
     vst3ListBox.setModel(&vst3Model);
     vst2ListBox.setModel(&vst2Model);
     addAndMakeVisible(addVst3Btn); addAndMakeVisible(removeVst3Btn); addAndMakeVisible(vst3ListBox);
@@ -264,6 +264,17 @@ VstPathsOptionsWindow::ContentComponent::ContentComponent(
     rememberPluginsBtn.setToggleState(processor.isRememberingScannedPlugins(), juce::dontSendNotification);
     rememberPluginsBtn.onClick = [this]() { processor.setRememberScannedPlugins(rememberPluginsBtn.getToggleState()); };
     addAndMakeVisible(rememberPluginsBtn);
+    transparencyLabel.setColour(juce::Label::textColourId, juce::Colour(0xffcbd5e1));
+    transparencyLabel.setFont(juce::Font(juce::FontOptions(11.0f).withStyle("Bold")));
+    addAndMakeVisible(transparencyLabel);
+    transparencySlider.setSliderStyle(juce::Slider::LinearHorizontal);
+    transparencySlider.setTextBoxStyle(juce::Slider::TextBoxRight, false, 52, 22);
+    transparencySlider.setRange(0.0, 50.0, 1.0);
+    transparencySlider.setValue(processor.windowTransparencyPercent.load(), juce::dontSendNotification);
+    transparencySlider.setTextValueSuffix(" %");
+    transparencySlider.setTooltip("Requested editor-window transparency. The DAW host and operating system must support alpha-composited plug-in windows.");
+    transparencySlider.onValueChange = [this]() { processor.windowTransparencyPercent.store(juce::jlimit(0, 50, juce::roundToInt(transparencySlider.getValue()))); };
+    addAndMakeVisible(transparencySlider);
     addAndMakeVisible(scanNowBtn);
     addAndMakeVisible(closeBtn);
 
@@ -309,12 +320,17 @@ void VstPathsOptionsWindow::ContentComponent::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xff273241));
     g.drawRect(16, 36, 588, 120);
     g.drawRect(16, 222, 588, 120);
+    g.setColour(juce::Colour(0xff64748b));
+    g.drawText("0% = opaque   •   50% = maximum requested transparency", 16, 412, 588, 18, juce::Justification::left);
 }
 
 void VstPathsOptionsWindow::ContentComponent::resized() {
     addVst3Btn.setBounds(16, 162, 195, 26); removeVst3Btn.setBounds(218, 162, 195, 26); vst3ListBox.setBounds(17, 37, 586, 118);
     addVst2Btn.setBounds(16, 348, 215, 26); removeVst2Btn.setBounds(238, 348, 195, 26); vst2ListBox.setBounds(17, 223, 586, 118);
-    rememberPluginsBtn.setBounds(16, 382, 330, 28); scanNowBtn.setBounds(360, 420, 120, 30); closeBtn.setBounds(488, 420, 116, 30);
+    rememberPluginsBtn.setBounds(16, 382, 330, 26);
+    transparencyLabel.setBounds(16, 418, 180, 24);
+    transparencySlider.setBounds(198, 416, 406, 28);
+    scanNowBtn.setBounds(360, 466, 120, 30); closeBtn.setBounds(488, 466, 116, 30);
 }
 
 void Pa1000LookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool isButtonDown,
@@ -828,9 +844,12 @@ setResizable(true, true);
     addAndMakeVisible(scanPluginsBtn);
     vstOptionsBtn.onClick = [this]() { openVstOptionsDialog(); };
     addAndMakeVisible(vstOptionsBtn);
-    loadSelectedVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(); };
+    loadSelectedVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(false); };
     loadSelectedVstiBtn.setTooltip("Choose one scanned VST instrument and load it on every non-percussion style track");
     addAndMakeVisible(loadSelectedVstiBtn);
+    loadDrumsVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(true); };
+    loadDrumsVstiBtn.setTooltip("Choose one scanned VST instrument and load it on percussion style tracks");
+    addAndMakeVisible(loadDrumsVstiBtn);
     applyStyleProgramChangeBtn.setTooltip("Send Bank Select MSB/LSB and Program Change from the loaded style to each hosted non-percussion track. Load Jade first.");
     applyStyleProgramChangeBtn.onClick = [this]() {
         if (processor.loadedStylePath.isEmpty()) {
@@ -1046,7 +1065,7 @@ void TyrosArrangerEditor::openPluginEditorForTrack(int trackIndex) {
     window->toFront(true);
 }
 
-void TyrosArrangerEditor::openPluginBatchSelectionMenu() {
+void TyrosArrangerEditor::openPluginBatchSelectionMenu(bool drums) {
     if (processor.isScanningPlugins.load()) {
         scanStatusLabel.setText("Wait for the VSTi scan to finish before selecting an instrument.", juce::dontSendNotification);
         return;
@@ -1074,16 +1093,17 @@ void TyrosArrangerEditor::openPluginBatchSelectionMenu() {
     }
 
     juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&loadSelectedVstiBtn),
-        [safeThis, descriptions = std::move(descriptions)](int result) {
+    auto& targetButton = drums ? loadDrumsVstiBtn : loadSelectedVstiBtn;
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&targetButton),
+        [safeThis, descriptions = std::move(descriptions), drums](int result) {
             if (safeThis == nullptr || result < 100
                 || result - 100 >= static_cast<int>(descriptions.size()))
                 return;
-            safeThis->applyPluginToInstrumentTracks(descriptions[static_cast<size_t>(result - 100)]);
+            safeThis->applyPluginToInstrumentTracks(descriptions[static_cast<size_t>(result - 100)], drums);
         });
 }
 
-void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescription& selectedDescription) {
+void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescription& selectedDescription, bool drums) {
     if (processor.isScanningPlugins.load()) {
         scanStatusLabel.setText("Wait for the VSTi scan to finish before loading the instrument.", juce::dontSendNotification);
         return;
@@ -1103,7 +1123,7 @@ void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescri
             // Before a style is loaded, the first two default arranger slots are RHY1/RHY2.
             percussion = slot < 2;
         }
-        if (percussion) continue;
+        if (percussion != drums) continue;
 
         juce::String hint;
         if (slot < static_cast<int>(styleTrackLabels.size()))
@@ -1116,13 +1136,14 @@ void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescri
     }
 
     if (targets.empty()) {
-        scanStatusLabel.setText("No non-percussion style tracks are available.", juce::dontSendNotification);
+        scanStatusLabel.setText(drums ? "No percussion style tracks are available." : "No instrumental style tracks are available.", juce::dontSendNotification);
         return;
     }
 
-    loadSelectedVstiBtn.setEnabled(false);
-    loadSelectedVstiBtn.setButtonText("LOADING...");
-    scanStatusLabel.setText("Loading " + selectedDescription.name + " on "
+    auto& activeLoadButton = drums ? loadDrumsVstiBtn : loadSelectedVstiBtn;
+    activeLoadButton.setEnabled(false);
+    activeLoadButton.setButtonText("LOADING...");
+    scanStatusLabel.setText("Loading " + selectedDescription.name + " on 
                             + juce::String(static_cast<int>(targets.size()))
                             + " instrumental tracks...", juce::dontSendNotification);
     auto completed = std::make_shared<int>(0);
@@ -1134,7 +1155,7 @@ void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescri
 
     for (const auto& target : targets) {
         processor.loadPluginForTrack(target.trackIndex, selectedDescription,
-            [safeThis, target, completed, loaded, presetMatched, total, selectedName](bool ok, juce::String error) {
+            [safeThis, target, completed, loaded, presetMatched, total, selectedName, drums](bool ok, juce::String error) {
                 if (safeThis == nullptr) return;
                 if (ok) {
                     ++(*loaded);
@@ -1147,11 +1168,12 @@ void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescri
                 }
                 ++(*completed);
                 if (*completed == total) {
-                    safeThis->loadSelectedVstiBtn.setEnabled(true);
-                    safeThis->loadSelectedVstiBtn.setButtonText("Load Selected VSTi");
+                    auto& completedButton = drums ? safeThis->loadDrumsVstiBtn : safeThis->loadSelectedVstiBtn;
+                    completedButton.setEnabled(true);
+                    completedButton.setButtonText(drums ? "LOAD VSTi DRUMS" : "LOAD VSTi INSTRUMENTS");
                     safeThis->scanStatusLabel.setText(
                         selectedName + " loaded: " + juce::String(*loaded) + "/" + juce::String(total)
-                        + " instrumental tracks; matching presets selected: " + juce::String(*presetMatched) + ".",
+                        + (drums ? " percussion tracks; matching presets selected: " : " instrumental tracks; matching presets selected: ") + juce::String(*presetMatched) + ".",
                         juce::dontSendNotification);
                 }
             });
@@ -1297,6 +1319,27 @@ int TyrosArrangerEditor::getBoundTrackForSlot(int slotIndex) const {
 }
 
 void TyrosArrangerEditor::timerCallback() {
+    const int transparency = juce::jlimit(0, 50, processor.windowTransparencyPercent.load());
+    setAlpha(1.0f - static_cast<float>(transparency) / 100.0f);
+    const int pulseMs = juce::Time::getMillisecondCounter() % 1200;
+    const float pulse = 0.62f + 0.38f * (0.5f + 0.5f * std::sin(static_cast<float>(pulseMs) * juce::MathConstants<float>::twoPi / 1200.0f));
+    bool melodyReady = processor.loadedStylePath.isNotEmpty();
+    bool drumsReady = melodyReady;
+    const int guidedCount = getActiveStyleTrackCount();
+    bool hasDrumTracks = false;
+    for (int slot = 0; slot < guidedCount; ++slot) {
+        const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
+        const bool percussion = sourceIndex >= 8 && sourceIndex <= 23
+            ? processor.styleParser.isPercussionChannel(sourceIndex - 8 + 1) : slot < 2;
+        const int track = getBoundTrackForSlot(slot);
+        if (percussion) { hasDrumTracks = true; if (processor.tracks[track].pluginInstance == nullptr) drumsReady = false; }
+        else if (processor.tracks[track].pluginInstance == nullptr) melodyReady = false;
+    }
+    drumsReady = drumsReady && hasDrumTracks;
+    const bool styleReady = processor.loadedStylePath.isNotEmpty();
+    loadStyBtn.setAlpha(styleReady ? 1.0f : pulse);
+    loadSelectedVstiBtn.setAlpha(styleReady && !melodyReady ? pulse : 1.0f);
+    loadDrumsVstiBtn.setAlpha(styleReady && melodyReady && !drumsReady ? pulse : 1.0f);
     if (!tempoSlider.isMouseButtonDown()
         && std::abs(tempoSlider.getValue() - processor.tempoBPM.load()) > 0.5)
         tempoSlider.setValue(processor.tempoBPM.load(), juce::dontSendNotification);
@@ -1458,7 +1501,12 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.setColour(juce::Colour(0xffff9a52));
     g.setFont(juce::Font(juce::FontOptions(23.0f).withStyle("Bold")));
     g.drawText(getSectionName(processor.currentSection).toUpperCase(),
-               static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 64.0f), 440, 30, juce::Justification::left, true);
+               static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 64.0f), 250, 30, juce::Justification::left, true);
+    g.setColour(juce::Colour(0xff34d399));
+    g.setFont(juce::Font(juce::FontOptions(14.0f).withStyle("Bold")));
+    g.drawText("CHORD: " + processor.currentChord.name,
+               static_cast<int>(heroCard.getRight() - 190.0f), static_cast<int>(heroCard.getY() + 66.0f), 174, 24,
+               juce::Justification::centredRight, true);
 
     // Enlarged display status area beneath the current-section card.
     const juce::Rectangle<float> statusCard(scr1.getX() + 10.0f, scr1.getY() + 150.0f, scr1.getWidth() - 20.0f, 166.0f);
@@ -1594,10 +1642,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // Live zone routing remains internal; the obsolete floating zone window is not shown.
 
-    // Chord readout pill above keyboard left corner
-    g.setColour(juce::Colour(0xff34d399));
-    g.setFont(juce::Font(juce::FontOptions(12.0f).withStyle("Bold")));
-    g.drawText("CHORD: " + processor.currentChord.name, 148, 478, 220, 14, juce::Justification::left);
+
 }
 
 void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
@@ -1607,7 +1652,7 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
     const float oy = (getHeight() - 704.0f * scaleY) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
     g.setColour(juce::Colour(0xffb77a52).withAlpha(0.92f));
-    for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f, 382.0f })
+    for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f })
         g.drawLine(478.0f, y, 1530.0f, y, 1.15f);
 }
 
@@ -1715,9 +1760,10 @@ void TyrosArrangerEditor::resized() {
     // Top-right utility buttons
     applyStyleProgramChangeBtn.setBounds(toScreen(886.0f, 24.0f, 196.0f, 26.0f));
     loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 24.0f, 168.0f, 26.0f));
+    loadDrumsVstiBtn.setBounds(toScreen(1092.0f, 54.0f, 168.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
     vstOptionsBtn.setBounds(toScreen(1384.0f, 24.0f, 114.0f, 26.0f));
-    scanStatusLabel.setBounds(toScreen(382.0f, 42.0f, 760.0f, 20.0f));
+    scanStatusLabel.setBounds(toScreen(382.0f, 42.0f, 650.0f, 20.0f));
 
     // Single combined mixer; the former bank-switch buttons are no longer displayed.
     arrangerMixerBtn.setVisible(false);
@@ -1796,7 +1842,7 @@ void TyrosArrangerEditor::resized() {
         pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
         pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + 239.0f, colW - 6.0f, 20.0f));
         pluginOpenButtons[i].setVisible(true);
-        pluginOpenButtons[i].setBounds(toScreen(tx + (colW - 14.0f) * 0.5f, mixY + 260.0f, 14.0f, 14.0f));
+        pluginOpenButtons[i].setBounds(toScreen(tx + (colW - 22.0f) * 0.5f, mixY + 256.0f, 22.0f, 20.0f));
     }
 
     // Six-octave keyboard: C2 through B7 (42 white keys), raised toward the upper panel. Widening the window
