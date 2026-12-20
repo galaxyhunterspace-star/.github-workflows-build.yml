@@ -584,6 +584,16 @@ bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bank
 }
 
 
+bool TyrosArrangerProcessor::queueGmProgramForTrack(int trackIndex, int gmProgram) {
+    if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size())
+        || gmProgram < 0 || gmProgram >= static_cast<int>(kGMProgramMap.size()))
+        return false;
+    auto& track = tracks[static_cast<size_t>(trackIndex)];
+    track.selectedGmProgram.store(gmProgram);
+    track.pendingGmProgramChange.store(true);
+    return true;
+}
+
 bool TyrosArrangerProcessor::isPluginLoadingForTrack(int trackIndex) const {
     if (trackIndex < 0 || trackIndex >= 24) return false;
     return pluginLoading[static_cast<size_t>(trackIndex)].load();
@@ -1202,6 +1212,17 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         tracks[i].outputLevel.store(peak);
     }
 
+    // Emit queued JD-990 preset-selection SysEx messages through the plugin MIDI output.
+    // These are selector messages from the verified GM map, not patch dumps.
+    for (auto& track : tracks) {
+        if (!track.pendingGmProgramChange.exchange(false))
+            continue;
+        const int program = juce::jlimit(0, 127, track.selectedGmProgram.load());
+        const auto& bytes = kGMProgramMap[static_cast<size_t>(program)].sysex;
+        midiMessages.addEvent(
+            juce::MidiMessage::createSysExMessage(bytes.data(), static_cast<int>(bytes.size())), 0);
+    }
+
     if (stopAfterThisBlock)
         setPlaying(false);
 
@@ -1244,6 +1265,7 @@ void TyrosArrangerProcessor::getStateInformation(juce::MemoryBlock& destData) {
         t->setAttribute("pan", tracks[i].pan.load());
         t->setAttribute("transposeOctaves", juce::jlimit(-2, 2, tracks[i].octaveTranspose.load()));
         t->setAttribute("pluginName", tracks[i].hostedPluginName);
+        t->setAttribute("gmProgram", tracks[i].selectedGmProgram.load());
     }
     copyXmlToBinary(state, destData);
 }
@@ -1292,5 +1314,6 @@ void TyrosArrangerProcessor::setStateInformation(const void* data, int sizeInByt
             ? t->getIntAttribute("transposeOctaves", 0)
             : juce::roundToInt(static_cast<float>(t->getIntAttribute("octave", 0)) / 12.0f);
         tracks[idx].octaveTranspose.store(juce::jlimit(-2, 2, octaves));
+        tracks[idx].selectedGmProgram.store(juce::jlimit(0, 127, t->getIntAttribute("gmProgram", 0)));
     }
 }

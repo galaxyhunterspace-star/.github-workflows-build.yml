@@ -50,6 +50,7 @@ target_sources(UniversalArrangerVST PRIVATE
     Source/ChordDetector.h
     Source/StyleParser.h
     Source/StyParser.h
+    Source/GMProgramMap.h
     Source/PluginProcessor.h
     Source/PluginProcessor.cpp
     Source/PluginEditor.h
