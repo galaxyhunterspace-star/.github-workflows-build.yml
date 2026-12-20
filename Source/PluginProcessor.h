@@ -152,7 +152,6 @@ private:
     std::vector<JadePreset> jadePresetDatabase;
     void loadJadePresetDatabase();
     int findBestJadePreset(const juce::String& instrumentHint) const;
-    static juce::File getJadePresetFile();
     double currentSampleRate = 44100.0;
     int currentBlockSize = 512;
     double currentBeat = 0.0;

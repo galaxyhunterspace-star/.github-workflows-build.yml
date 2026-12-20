@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "BinaryData.h"
 #include <cmath>
 #include <algorithm>
 #include <utility>
@@ -333,11 +334,6 @@ juce::File TyrosArrangerProcessor::getKnownPluginsFile() {
         .getChildFile("known_plugins.xml");
 }
 
-juce::File TyrosArrangerProcessor::getJadePresetFile() {
-    return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-        .getChildFile("UniversalArranger").getChildFile("JADE.SYX");
-}
-
 juce::File TyrosArrangerProcessor::getRememberSettingFile() {
     return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
         .getChildFile("UniversalArranger")
@@ -347,12 +343,8 @@ juce::File TyrosArrangerProcessor::getRememberSettingFile() {
 
 void TyrosArrangerProcessor::loadJadePresetDatabase() {
     jadePresetDatabase.clear();
-    const auto file = getJadePresetFile();
-    if (!file.existsAsFile()) return;
-    juce::MemoryBlock bytes;
-    if (!file.loadFileAsData(bytes)) return;
-    const auto* data = static_cast<const uint8_t*>(bytes.getData());
-    const size_t total = bytes.getSize();
+    const auto* data = reinterpret_cast<const uint8_t*>(BinaryData::JADE);
+    const size_t total = static_cast<size_t>(BinaryData::JADESize);
     size_t pos = 0;
     JadePreset current;
     int messageCount = 0;
