@@ -210,6 +210,7 @@ private:
     void triggerAsyncScan();
     void openVstOptionsDialog();
     void openPluginMenuForTrack(int trackIndex);
+    void applyJadeToInstrumentTracks();
     void openPluginEditorForTrack(int trackIndex);
     void refreshStyleTrackLabels();
     int getBoundTrackForSlot(int slotIndex) const;
@@ -235,6 +236,7 @@ private:
     juce::TextButton loadStyBtn{"SELECT STYLE"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"VST OPTIONS"};
+    juce::TextButton jadeBtn{"JADE"};
     juce::Label scanStatusLabel{"scanStatusLabel", ""};
     FiveOctaveKeyboard pianoKeyboard;
 
