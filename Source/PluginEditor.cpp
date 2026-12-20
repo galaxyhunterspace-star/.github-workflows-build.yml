@@ -1105,7 +1105,6 @@ void TyrosArrangerEditor::openPluginMenuForTrack(int trackIndex) {
         const auto& desc = descs[index];
         const int id = 100 + static_cast<int>(index);
         menu.addItem(id, desc.name + " [" + desc.pluginFormatName + "]", true, processor.tracks[trackIndex].hostedPluginName == desc.name && hasPlugin);
-        descs.push_back(desc);
     }
     menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&pluginSelectButtons[trackIndex]),
         [this, trackIndex, descs = std::move(descs)](int result) {
