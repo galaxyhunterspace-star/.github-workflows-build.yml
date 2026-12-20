@@ -1037,7 +1037,7 @@ setResizable(true, true);
         scanStatusLabel.setText(summary, juce::dontSendNotification);
         scanStatusLabel.setTooltip("Full JADE mapping diagnostics are shown in the report window.");
         juce::AlertWindow::showMessageBoxAsync(
-            juce::MessageBoxIconType::Info,
+            juce::MessageBoxIconType::InfoIcon,
             "JADE mapping diagnostics",
             summary + "\n\nPer-track details:\n" + diagnostics,
             "Close");
