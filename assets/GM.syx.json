@@ -1,49 +1,1199 @@
 {
   "patches": {
     "prog|3|hash|27471be86d8d6d4ed83ee9f0a2a39b23": {
-      "tags": {
-      },
+      "tags": {},
       "name": "004 Euro Classic"
     },
     "prog|1|hash|c725a0a0b36b4849c28a22a33e025c39": {
-      "tags": {
-      },
+      "tags": {},
       "name": "002 9ft.Grand 1"
     },
     "prog|2|hash|0d6d7305b4d211595a80f6d6b3fd7d76": {
-      "tags": {
-      },
+      "tags": {},
       "name": "003 E.Grand 1"
     },
     "prog|6|hash|68d124ecec18b5fbc63855a8d9fc79a9": {
-      "tags": {
-      },
+      "tags": {},
       "name": "007 Harpsichord1"
     },
     "prog|8|hash|807d1a83f3430843efef0435a173f548": {
-      "tags": {
-      },
+      "tags": {},
       "name": "009 Celeste"
     },
     "prog|7|hash|a63b81c24c680a0c574fd6322010fe28": {
-      "tags": {
-      },
+      "tags": {},
       "name": "008 Clav 1 x4"
     },
     "prog|4|hash|ce01d029f032e526f3e0e244f8bcd39b": {
-      "tags": {
-      },
+      "tags": {},
       "name": "005 Dyna Rhodes"
     },
     "prog|5|hash|25aa850cd08d9e5df820de1d2d287cec": {
-      "tags": {
-      },
+      "tags": {},
       "name": "006 LA Session"
     },
     "prog|0|hash|6120bef0ebe2ebc4476e484bb25864b6": {
-      "tags": {
-      },
+      "tags": {},
       "name": "001 St.Concert"
     }
+  },
+  "gm_programs": [
+    {
+      "program": 1,
+      "name": "Acoustic Grand Piano",
+      "jade_preset": "I-A 11 Ac. Piano 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 11 Ac. Piano 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 00 67 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 2,
+      "name": "Bright Acoustic Piano",
+      "jade_preset": "I-A 12 Ac. Piano 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 12 Ac. Piano 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 01 66 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 3,
+      "name": "Electric Grand Piano",
+      "jade_preset": "I-A 13 Mellow Piano",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 13 Mellow Piano",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 02 65 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 4,
+      "name": "Honky-tonk Piano",
+      "jade_preset": "I-A 14 Pop Piano",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 14 Pop Piano",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 03 64 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 5,
+      "name": "Electric Piano 1",
+      "jade_preset": "I-A 15 E.Piano 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 15 E.Piano 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 04 63 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 6,
+      "name": "Electric Piano 2",
+      "jade_preset": "I-A 16 E.Piano 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 16 E.Piano 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 05 62 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 7,
+      "name": "Harpsichord",
+      "jade_preset": "I-B 63 Crystal Rhodes 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 63 Crystal Rhodes 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2A 3C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 8,
+      "name": "Clavi",
+      "jade_preset": "I-A 17 Clav 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 17 Clav 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 06 61 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 9,
+      "name": "Celesta",
+      "jade_preset": "I-B 64 Crystal Rhodes 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 64 Crystal Rhodes 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2B 3B F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 10,
+      "name": "Glockenspiel",
+      "jade_preset": "I-A 56 Bell Tree",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 56 Bell Tree",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 25 42 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 11,
+      "name": "Music Box",
+      "jade_preset": "I-B 61 Music Box",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 61 Music Box",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 28 3E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 12,
+      "name": "Vibraphone",
+      "jade_preset": "I-A 51 Vibraphone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 51 Vibraphone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 20 47 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 13,
+      "name": "Marimba",
+      "jade_preset": "I-A 52 Marimba",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 52 Marimba",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 21 46 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 14,
+      "name": "Xylophone",
+      "jade_preset": "I-A 53 Xylophone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 53 Xylophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 22 45 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 15,
+      "name": "Tubular Bells",
+      "jade_preset": "I-A 55 Tubular Bells",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 55 Tubular Bells",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 24 43 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 16,
+      "name": "Dulcimer",
+      "jade_preset": "I-A 54 Kalimba",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 54 Kalimba",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 23 44 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 17,
+      "name": "Drawbar Organ",
+      "jade_preset": "I-A 21 B3 Organ 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 21 B3 Organ 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 08 5F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 18,
+      "name": "Percussive Organ",
+      "jade_preset": "I-A 22 B3 Organ 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 22 B3 Organ 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 09 5E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 19,
+      "name": "Rock Organ",
+      "jade_preset": "I-A 23 Rock Organ",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 23 Rock Organ",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0A 5D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 20,
+      "name": "Church Organ",
+      "jade_preset": "I-A 25 Pipe Organ 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 25 Pipe Organ 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0C 5B F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 21,
+      "name": "Reed Organ",
+      "jade_preset": "I-A 26 Pipe Organ 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 26 Pipe Organ 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0D 5A F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 22,
+      "name": "Accordion",
+      "jade_preset": "I-A 27 Accordion",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 27 Accordion",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0E 59 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 23,
+      "name": "Harmonica",
+      "jade_preset": "I-A 28 Harmonica",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 28 Harmonica",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0F 58 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 24,
+      "name": "Tango Accordion",
+      "jade_preset": "I-A 24 Jazz Organ",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 24 Jazz Organ",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0B 5C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 25,
+      "name": "Acoustic Guitar (nylon)",
+      "jade_preset": "I-A 31 Nylon Guitar",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 31 Nylon Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 10 57 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 26,
+      "name": "Acoustic Guitar (steel)",
+      "jade_preset": "I-A 32 Steel Guitar",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 32 Steel Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 11 56 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 27,
+      "name": "Electric Guitar (jazz)",
+      "jade_preset": "I-A 33 Jazz Guitar",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 33 Jazz Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 12 55 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 28,
+      "name": "Electric Guitar (clean)",
+      "jade_preset": "I-A 34 Clean Guitar",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 34 Clean Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 13 54 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 29,
+      "name": "Electric Guitar (muted)",
+      "jade_preset": "I-A 35 Mute Guitar",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 35 Mute Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 14 53 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 30,
+      "name": "Overdriven Guitar",
+      "jade_preset": "I-A 36 Overdrive Gtr",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 36 Overdrive Gtr",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 15 52 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 31,
+      "name": "Distortion Guitar",
+      "jade_preset": "I-A 37 Distortion Gtr",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 37 Distortion Gtr",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 16 51 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 32,
+      "name": "Guitar Harmonics",
+      "jade_preset": "I-A 38 Gtr Harmonics",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 38 Gtr Harmonics",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 17 50 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 33,
+      "name": "Acoustic Bass",
+      "jade_preset": "I-A 41 Ac. Bass",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 41 Ac. Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 18 4F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 34,
+      "name": "Electric Bass (finger)",
+      "jade_preset": "I-A 42 Finger Bass",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 42 Finger Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 19 4E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 35,
+      "name": "Electric Bass (pick)",
+      "jade_preset": "I-A 43 Pick Bass",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 43 Pick Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1A 4D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 36,
+      "name": "Fretless Bass",
+      "jade_preset": "I-A 44 Fretless Bass",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 44 Fretless Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1B 4C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 37,
+      "name": "Slap Bass 1",
+      "jade_preset": "I-A 45 Slap Bass 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 45 Slap Bass 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1C 4B F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 38,
+      "name": "Slap Bass 2",
+      "jade_preset": "I-A 46 Slap Bass 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 46 Slap Bass 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1D 4A F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 39,
+      "name": "Synth Bass 1",
+      "jade_preset": "I-A 47 Synth Bass 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 47 Synth Bass 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1E 49 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 40,
+      "name": "Synth Bass 2",
+      "jade_preset": "I-A 48 Synth Bass 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 48 Synth Bass 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1F 48 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 41,
+      "name": "Violin",
+      "jade_preset": "I-A 63 Solo Strings",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 42,
+      "name": "Viola",
+      "jade_preset": "I-A 63 Solo Strings",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 43,
+      "name": "Cello",
+      "jade_preset": "I-A 63 Solo Strings",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 44,
+      "name": "Contrabass",
+      "jade_preset": "I-A 41 Ac. Bass",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 41 Ac. Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 18 4F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 45,
+      "name": "Tremolo Strings",
+      "jade_preset": "I-A 64 Tremolo Str",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 64 Tremolo Str",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2B 3C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 46,
+      "name": "Pizzicato Strings",
+      "jade_preset": "I-A 65 Pizzicato Str",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 65 Pizzicato Str",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2C 3B F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 47,
+      "name": "Orchestral Harp",
+      "jade_preset": "I-A 57 Harp",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 57 Harp",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 26 41 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 48,
+      "name": "Timpani",
+      "jade_preset": "I-A 58 Timpani",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 58 Timpani",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 27 40 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 49,
+      "name": "String Ensemble 1",
+      "jade_preset": "I-A 61 Silky Strings",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 61 Silky Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 28 3F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 50,
+      "name": "String Ensemble 2",
+      "jade_preset": "I-A 62 Warm Strings",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 62 Warm Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 29 3E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 51,
+      "name": "Synth Strings 1",
+      "jade_preset": "I-A 66 Synth Strings 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 66 Synth Strings 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2D 3A F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 52,
+      "name": "Synth Strings 2",
+      "jade_preset": "I-A 67 Synth Strings 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 67 Synth Strings 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2E 39 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 53,
+      "name": "Choir Aahs",
+      "jade_preset": "I-B 11 Lovely Vox Pad",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 11 Lovely Vox Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 00 66 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 54,
+      "name": "Voice Oohs",
+      "jade_preset": "I-B 12 Choir Aahs",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 12 Choir Aahs",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 01 65 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 55,
+      "name": "Synth Voice",
+      "jade_preset": "I-B 13 Synth Vox",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 13 Synth Vox",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 02 64 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 56,
+      "name": "Orchestra Hit",
+      "jade_preset": "I-A 68 Orch Hit",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 68 Orch Hit",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2F 38 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 57,
+      "name": "Trumpet",
+      "jade_preset": "I-A 71 Trumpet",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 71 Trumpet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 30 37 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 58,
+      "name": "Trombone",
+      "jade_preset": "I-A 72 Trombone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 72 Trombone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 31 36 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 59,
+      "name": "Tuba",
+      "jade_preset": "I-A 73 French Horn",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 73 French Horn",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 32 35 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 60,
+      "name": "Muted Trumpet",
+      "jade_preset": "I-A 71 Trumpet",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 71 Trumpet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 30 37 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 61,
+      "name": "French Horn",
+      "jade_preset": "I-A 73 French Horn",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 73 French Horn",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 32 35 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 62,
+      "name": "Brass Section",
+      "jade_preset": "I-A 74 Brass Sect",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 74 Brass Sect",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 33 34 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 63,
+      "name": "Synth Brass 1",
+      "jade_preset": "I-A 75 Synth Brass 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 75 Synth Brass 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 34 33 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 64,
+      "name": "Synth Brass 2",
+      "jade_preset": "I-A 76 Synth Brass 2",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 76 Synth Brass 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 35 32 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 65,
+      "name": "Soprano Sax",
+      "jade_preset": "I-A 81 Saxophone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 66,
+      "name": "Alto Sax",
+      "jade_preset": "I-A 81 Saxophone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 67,
+      "name": "Tenor Sax",
+      "jade_preset": "I-A 81 Saxophone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 68,
+      "name": "Baritone Sax",
+      "jade_preset": "I-A 81 Saxophone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 69,
+      "name": "Oboe",
+      "jade_preset": "I-A 82 Oboe / Clarinet",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 70,
+      "name": "English Horn",
+      "jade_preset": "I-A 82 Oboe / Clarinet",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 71,
+      "name": "Bassoon",
+      "jade_preset": "I-A 82 Oboe / Clarinet",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 72,
+      "name": "Clarinet",
+      "jade_preset": "I-A 82 Oboe / Clarinet",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 73,
+      "name": "Piccolo",
+      "jade_preset": "I-A 83 Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 74,
+      "name": "Flute",
+      "jade_preset": "I-A 83 Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 75,
+      "name": "Recorder",
+      "jade_preset": "I-A 83 Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 76,
+      "name": "Pan Flute",
+      "jade_preset": "I-A 84 Pan Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 77,
+      "name": "Blown Bottle",
+      "jade_preset": "I-A 84 Pan Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 78,
+      "name": "Shakuhachi",
+      "jade_preset": "I-A 84 Pan Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 79,
+      "name": "Whistle",
+      "jade_preset": "I-A 83 Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 80,
+      "name": "Ocarina",
+      "jade_preset": "I-A 84 Pan Flute",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 81,
+      "name": "Lead 1 (square)",
+      "jade_preset": "I-B 21 Square Lead",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 21 Square Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 08 5E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 82,
+      "name": "Lead 2 (sawtooth)",
+      "jade_preset": "I-B 22 Saw Lead",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 22 Saw Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 09 5D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 83,
+      "name": "Lead 3 (calliope)",
+      "jade_preset": "I-B 23 Lead 3",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 23 Lead 3",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 0A 5C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 84,
+      "name": "Lead 4 (chiff)",
+      "jade_preset": "I-B 24 Lead 4",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 24 Lead 4",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 0B 5B F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 85,
+      "name": "Lead 5 (charang)",
+      "jade_preset": "I-B 25 Lead 5",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 25 Lead 5",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 0C 5A F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 86,
+      "name": "Lead 6 (voice)",
+      "jade_preset": "I-B 14 Vox Lead",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 14 Vox Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 03 63 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 87,
+      "name": "Lead 7 (fifths)",
+      "jade_preset": "I-B 87 Analog 5th Lead",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 87 Analog 5th Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 3E 28 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 88,
+      "name": "Lead 8 (bass + lead)",
+      "jade_preset": "I-B 26 Bass + Lead",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 26 Bass + Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 0D 59 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 89,
+      "name": "Pad 1 (new age)",
+      "jade_preset": "I-B 18 Fantasia 990",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 18 Fantasia 990",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 07 5F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 90,
+      "name": "Pad 2 (warm)",
+      "jade_preset": "I-B 31 Warm Pad",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 31 Warm Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 10 56 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 91,
+      "name": "Pad 3 (polysynth)",
+      "jade_preset": "I-B 32 Poly Pad",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 32 Poly Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 11 55 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 92,
+      "name": "Pad 4 (choir)",
+      "jade_preset": "I-B 15 Choir Pad",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 15 Choir Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 04 62 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 93,
+      "name": "Pad 5 (bowed)",
+      "jade_preset": "I-B 33 Bowed Pad",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 33 Bowed Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 12 54 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 94,
+      "name": "Pad 6 (metallic)",
+      "jade_preset": "I-B 34 Metallic Pad",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 34 Metallic Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 13 53 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 95,
+      "name": "Pad 7 (halo)",
+      "jade_preset": "I-B 35 Halo Pad",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 35 Halo Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 14 52 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 96,
+      "name": "Pad 8 (sweep)",
+      "jade_preset": "I-B 42 Dawn Sweep",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 42 Dawn Sweep",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 19 4D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 97,
+      "name": "FX 1 (rain)",
+      "jade_preset": "I-B 51 Rain FX",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 51 Rain FX",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 20 46 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 98,
+      "name": "FX 2 (soundtrack)",
+      "jade_preset": "I-B 41 Soundtrack",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 41 Soundtrack",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 18 4E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 99,
+      "name": "FX 3 (crystal)",
+      "jade_preset": "I-B 63 Crystal Rhodes 1",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 63 Crystal Rhodes 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2A 3C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 100,
+      "name": "FX 4 (atmosphere)",
+      "jade_preset": "I-B 43 Atmosphere",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 43 Atmosphere",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 1A 4C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 101,
+      "name": "FX 5 (brightness)",
+      "jade_preset": "I-B 62 Brightness",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 62 Brightness",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 29 3D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 102,
+      "name": "FX 6 (goblins)",
+      "jade_preset": "I-B 66 Ghosts",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 66 Ghosts",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2D 39 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 103,
+      "name": "FX 7 (echoes)",
+      "jade_preset": "I-B 52 Golden Sands",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 52 Golden Sands",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 21 45 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 104,
+      "name": "FX 8 (sci-fi)",
+      "jade_preset": "I-B 53 Sci-Fi FX",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 53 Sci-Fi FX",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 22 44 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 105,
+      "name": "Sitar",
+      "jade_preset": "I-B 71 Sitar",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 71 Sitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 106,
+      "name": "Banjo",
+      "jade_preset": "I-B 72 Banjo",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 72 Banjo",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 31 35 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 107,
+      "name": "Shamisen",
+      "jade_preset": "I-B 73 Shamisen",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 73 Shamisen",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 32 34 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 108,
+      "name": "Koto",
+      "jade_preset": "I-B 74 Koto",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 74 Koto",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 33 33 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 109,
+      "name": "Kalimba",
+      "jade_preset": "I-A 54 Kalimba",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 54 Kalimba",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 23 44 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 110,
+      "name": "Bag pipe",
+      "jade_preset": "I-B 75 Ethnic Wind",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 75 Ethnic Wind",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 34 32 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 111,
+      "name": "Fiddle",
+      "jade_preset": "I-A 63 Solo Strings",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 112,
+      "name": "Shanai",
+      "jade_preset": "I-B 76 Ethnic Reed",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 76 Ethnic Reed",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 35 31 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 113,
+      "name": "Tinkle Bell",
+      "jade_preset": "I-A 56 Bell Tree",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 56 Bell Tree",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 25 42 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 114,
+      "name": "Agogo",
+      "jade_preset": "I-B 77 Ethnic Perc",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 77 Ethnic Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 36 30 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 115,
+      "name": "Steel Drums",
+      "jade_preset": "I-B 78 Steel Drums",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 78 Steel Drums",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 37 2F F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 116,
+      "name": "Woodblock",
+      "jade_preset": "I-A 53 Xylophone",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 53 Xylophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 22 45 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 117,
+      "name": "Taiko Drum",
+      "jade_preset": "I-A 58 Timpani",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 58 Timpani",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 27 40 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 118,
+      "name": "Melodic Tom",
+      "jade_preset": "I-B 81 Melodic Tom",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 81 Melodic Tom",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 119,
+      "name": "Synth Drum",
+      "jade_preset": "I-B 82 Synth Drum",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 82 Synth Drum",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 39 2D F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 120,
+      "name": "Reverse Cymbal",
+      "jade_preset": "I-B 83 Rev Cymbal",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 83 Rev Cymbal",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 3A 2C F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 121,
+      "name": "Guitar Fret Noise",
+      "jade_preset": "I-A 38 Gtr Harmonics",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-A 38 Gtr Harmonics",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 17 50 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 122,
+      "name": "Breath Noise",
+      "jade_preset": "I-B 84 Breath FX",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 84 Breath FX",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 3B 2B F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 123,
+      "name": "Seashore",
+      "jade_preset": "I-B 85 Seashore FX",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 85 Seashore FX",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 3C 2A F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 124,
+      "name": "Bird Tweet",
+      "jade_preset": "I-B 86 Bird FX",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 86 Bird FX",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 3D 29 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 125,
+      "name": "Telephone Ring",
+      "jade_preset": "I-B 65 Bell Ring",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 65 Bell Ring",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2C 3A F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 126,
+      "name": "Helicopter",
+      "jade_preset": "I-B 88 Heli / Noise FX",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 88 Heli / Noise FX",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 3F 27 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 127,
+      "name": "Applause",
+      "jade_preset": "I-B 54 Applause / Noise",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 54 Applause / Noise",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 23 43 F7",
+      "sysex_checksum_verified": true
+    },
+    {
+      "program": 128,
+      "name": "Gunshot",
+      "jade_preset": "I-B 55 Impact / Shot",
+      "source": "JD-990 Internal",
+      "internal_preset": "I-B 55 Impact / Shot",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 24 42 F7",
+      "sysex_checksum_verified": true
+    }
+  ],
+  "gm_mapping": {
+    "source": "assets/GM-128-mapping.json",
+    "program_count": 128,
+    "note": "These are GM program assignments and JD-990 preset-selection messages. They do not add patch data to assets/GM.syx; the existing patches index remains tied to presets actually present in that bank."
   }
 }
