@@ -549,9 +549,16 @@ bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, 
 
         for (int program = 0; program < programCount; ++program) {
             const auto programName = instance->getProgramName(program).trim().toLowerCase();
-            if (programName.isNotEmpty() && programName.contains(token)) {
-                instance->setCurrentProgram(program);
-                return true;
+            if (programName.isEmpty()) continue;
+
+            juce::StringArray programTokens;
+            programTokens.addTokens(programName, " -_/\\()[]{}.,:", "");
+            programTokens.removeEmptyStrings();
+            for (const auto& programToken : programTokens) {
+                if (programToken == token) {
+                    instance->setCurrentProgram(program);
+                    return true;
+                }
             }
         }
     }
