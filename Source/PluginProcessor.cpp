@@ -526,6 +526,39 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
     return true;
 }
 
+bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint) {
+    if (trackIndex < 0 || trackIndex >= 24) return false;
+    const juce::ScopedLock lock(pluginInstanceLock);
+    auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
+    if (instance == nullptr) return false;
+
+    const int programCount = instance->getNumPrograms();
+    if (programCount < 1) return false;
+
+    juce::StringArray hintTokens;
+    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:", "");
+    hintTokens.removeEmptyStrings();
+
+    // The final meaningful word usually identifies the instrument family:
+    // e.g. "Synth Bass" -> "Bass", "Acoustic Piano" -> "Piano".
+    // Try those words from right to left, and for each word choose the first
+    // matching program in the synthesizer's own program order.
+    for (int tokenIndex = hintTokens.size(); --tokenIndex >= 0;) {
+        const auto token = hintTokens[tokenIndex].trim();
+        if (token.length() < 3) continue;
+
+        for (int program = 0; program < programCount; ++program) {
+            const auto programName = instance->getProgramName(program).trim().toLowerCase();
+            if (programName.isNotEmpty() && programName.contains(token)) {
+                instance->setCurrentProgram(program);
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 bool TyrosArrangerProcessor::isPluginLoadingForTrack(int trackIndex) const {
     if (trackIndex < 0 || trackIndex >= 24) return false;
     return pluginLoading[static_cast<size_t>(trackIndex)].load();
