@@ -74,6 +74,23 @@ public:
         // Do not pass it through the generic embedded-MIDI scanner: doing so
         // produces a misleading "missing MThd" error for every native PAT.
         if (isKetronPat) {
+            // The official Ketron Audya Style Compiler can export a native PAT
+            // to a Standard MIDI file in the same folder. If that companion
+            // export exists, load it while keeping Ketron marker interpretation.
+            // This does not attempt to decode the proprietary KPAT container.
+            auto companionMidi = file.withFileExtension(".mid");
+            if (companionMidi.existsAsFile()) {
+                if (loadFromFile(companionMidi, StyleVendor::Ketron)) {
+                    lastDiagnostic = "Loaded Ketron PAT using its companion MIDI export: "
+                        + companionMidi.getFileName();
+                    return true;
+                }
+                const auto midiError = lastDiagnostic;
+                lastDiagnostic = "A companion MIDI export was found for this Ketron PAT, "
+                    "but it could not be imported: " + midiError;
+                return false;
+            }
+
             // KPAT files carry a short identifying header before their native
             // style data. Report the visible fields without assuming that the
             // version byte or vendor tag have a fully documented meaning.
