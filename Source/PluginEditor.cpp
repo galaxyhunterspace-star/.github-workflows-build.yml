@@ -793,6 +793,29 @@ setResizable(true, true);
                         processor.resetSectionSelectionToFirstAvailable();
                         nextFillIndex = 0;
                         refreshStyleTrackLabels();
+
+                        // Apply the style's initial Program Change automatically
+                        // to any JADE instances already loaded on arranger tracks.
+                        // Drums/percussion tracks are deliberately left untouched.
+                        int autoMappedPrograms = 0;
+                        for (int channel = 0; channel < 16; ++channel) {
+                            if (processor.styleParser.isPercussionChannel(channel + 1))
+                                continue;
+                            const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
+                            if (program < 0)
+                                continue;
+                            if (processor.queueProgramChangeForTrack(
+                                    8 + channel,
+                                    processor.styleParser.channelBankMsb[static_cast<size_t>(channel)],
+                                    processor.styleParser.channelBankLsb[static_cast<size_t>(channel)],
+                                    program))
+                                ++autoMappedPrograms;
+                        }
+                        if (autoMappedPrograms > 0)
+                            scanStatusLabel.setText("JADE GM mapping applied automatically to "
+                                + juce::String(autoMappedPrograms) + " style tracks.",
+                                juce::dontSendNotification);
+
                         resized();
                         repaint();
                     } else {
