@@ -494,6 +494,38 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
     return true;
 }
 
+bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint) {
+    if (trackIndex < 0 || trackIndex >= 24) return false;
+    const juce::ScopedLock lock(pluginInstanceLock);
+    auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
+    if (instance == nullptr) return false;
+
+    const int programCount = instance->getNumPrograms();
+    if (programCount < 2) return false;
+
+    juce::StringArray hintTokens;
+    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:", "");
+    hintTokens.removeEmptyStrings();
+    int bestProgram = -1;
+    int bestScore = 0;
+    for (int program = 0; program < programCount; ++program) {
+        const auto programName = instance->getProgramName(program).toLowerCase();
+        if (programName.isEmpty()) continue;
+        int score = 0;
+        for (const auto& token : hintTokens) {
+            if (token.length() >= 3 && programName.contains(token))
+                score += token.length() >= 6 ? 3 : 1;
+        }
+        if (score > bestScore) {
+            bestScore = score;
+            bestProgram = program;
+        }
+    }
+    if (bestProgram < 0) return false;
+    instance->setCurrentProgram(bestProgram);
+    return true;
+}
+
 bool TyrosArrangerProcessor::isPluginLoadingForTrack(int trackIndex) const {
     if (trackIndex < 0 || trackIndex >= 24) return false;
     return pluginLoading[static_cast<size_t>(trackIndex)].load();
