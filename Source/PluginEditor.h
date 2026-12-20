@@ -238,6 +238,7 @@ private:
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"VST OPTIONS"};
     juce::TextButton loadSelectedVstiBtn{"Load Selected VSTi"};
+    juce::TextButton applyStyleProgramChangeBtn{"APPLY STYLE PROGRAM CHANGE"};
     juce::Label scanStatusLabel{"scanStatusLabel", ""};
     FiveOctaveKeyboard pianoKeyboard;
 
