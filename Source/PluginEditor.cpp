@@ -999,6 +999,7 @@ setResizable(true, true);
             return;
         }
         int matched = 0, noPreset = 0, noPlugin = 0, noProgram = 0;
+        juce::String diagnostics;
         const int arrangerCount = getActiveStyleTrackCount();
         for (int slot = 0; slot < arrangerCount; ++slot) {
             const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
@@ -1006,24 +1007,40 @@ setResizable(true, true);
             const int channel = sourceIndex - 8;
             if (processor.styleParser.isPercussionChannel(channel + 1)) continue;
             const int gmProgram = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
-            if (gmProgram < 0 || gmProgram > 127) { ++noProgram; continue; }
+            const auto trackLabel = "MIDI " + juce::String(channel + 1);
+            if (gmProgram < 0 || gmProgram > 127) {
+                ++noProgram;
+                diagnostics += trackLabel + ": GM program missing.\n";
+                continue;
+            }
+            const auto gmName = gmProgramName(gmProgram);
             if (!processor.tracks[static_cast<size_t>(sourceIndex)].hostedPluginName.containsIgnoreCase("Jade")
                 || processor.tracks[static_cast<size_t>(sourceIndex)].pluginInstance == nullptr) {
                 ++noPlugin;
+                diagnostics += trackLabel + " | GM " + juce::String(gmProgram + 1) + " " + gmName
+                    + " | JADE not loaded on this track.\n";
                 continue;
             }
             const auto candidates = jadePresetCandidatesForGM(gmProgram);
-            if (processor.selectProgramByPresetNamesForTrack(sourceIndex, candidates))
-                ++matched;
-            else
-                ++noPreset;
+            const bool didMatch = processor.selectProgramByPresetNamesForTrack(sourceIndex, candidates);
+            if (didMatch) ++matched; else ++noPreset;
+            diagnostics += trackLabel + " | GM " + juce::String(gmProgram + 1) + " " + gmName
+                + " | candidates: " + candidates.joinIntoString(" / ")
+                + " | " + processor.getProgramDiagnosticsForTrack(sourceIndex)
+                + (didMatch ? " | MATCHED\n" : " | NOT FOUND\n");
         }
-        scanStatusLabel.setText(
+        const auto summary =
             "GM → JADE presets matched: " + juce::String(matched)
             + "; preset not found: " + juce::String(noPreset)
             + "; JADE not loaded: " + juce::String(noPlugin)
-            + "; GM program missing: " + juce::String(noProgram) + ".",
-            juce::dontSendNotification);
+            + "; GM program missing: " + juce::String(noProgram) + ".";
+        scanStatusLabel.setText(summary, juce::dontSendNotification);
+        scanStatusLabel.setTooltip("Full JADE mapping diagnostics are shown in the report window.");
+        juce::AlertWindow::showMessageBoxAsync(
+            juce::MessageBoxIconType::Info,
+            "JADE mapping diagnostics",
+            summary + "\n\nPer-track details:\n" + diagnostics,
+            "Close");
     };
     addAndMakeVisible(applyStyleProgramChangeBtn);
     scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
@@ -1570,7 +1587,10 @@ void TyrosArrangerEditor::timerCallback() {
     } else if (processor.lastPluginError.isNotEmpty()) {
         scanStatusLabel.setText(processor.lastPluginError, juce::dontSendNotification);
         scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xff34d399));
-    } else {
+    } else if (scanStatusLabel.getText().startsWith("SCAN: ")
+               || scanStatusLabel.getText() == "SCANNING...") {
+        // Clear only the transient scan-progress message. Preserve mapping and
+        // loading results until another user action replaces them.
         scanStatusLabel.setText("", juce::dontSendNotification);
     }
     startStopBtn.getProperties().set("activeSection", processor.isPlaying.load());

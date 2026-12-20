@@ -567,6 +567,29 @@ bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, 
 }
 
 
+juce::String TyrosArrangerProcessor::getProgramDiagnosticsForTrack(int trackIndex) {
+    if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size()))
+        return "Invalid track index.";
+    const juce::ScopedLock lock(pluginInstanceLock);
+    auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
+    if (instance == nullptr)
+        return "No hosted plugin instance.";
+    const int count = instance->getNumPrograms();
+    juce::String result = "JADE programs exposed: " + juce::String(count);
+    if (count <= 0)
+        return result + " (the plugin exposes no VST program list)";
+    result += " | first names: ";
+    const int shown = juce::jmin(count, 8);
+    for (int i = 0; i < shown; ++i) {
+        if (i > 0) result += ", ";
+        auto name = instance->getProgramName(i).trim();
+        result += name.isNotEmpty() ? name : ("<empty " + juce::String(i) + ">");
+    }
+    if (count > shown)
+        result += ", ...";
+    return result;
+}
+
 bool TyrosArrangerProcessor::selectProgramByPresetNamesForTrack(int trackIndex, const juce::StringArray& presetNames) {
     if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size()) || presetNames.isEmpty())
         return false;
