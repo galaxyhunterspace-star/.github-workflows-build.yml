@@ -7,7 +7,7 @@
   ],
   "total_gm_programs": 128,
   "included_sysex_presets": 9,
-  "note": "GM.syx contains 9 patch payloads, but only 5 have exact name matches to the user mapping. The other 4 payloads are not assigned because names/program numbers differ; entries 10-128 still require their source patch data. source is the first card named by the user; source_options preserves alternatives where supplied.",
+  "note": "GM.syx contains 9 patch payloads. Name matching (ignoring leading preset numbers and punctuation) verifies 8 mappings; the Harpsichord mapping points to a different preset name and is not assigned. Entries 10-128 still require their source patch data. source is the first card named by the user; source_options preserves alternatives where supplied.",
   "patches": [
     {
       "gm_program": 1,
@@ -15,7 +15,7 @@
       "jade_preset": "001 St.Concert",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": true,
-      "sysex_status": "exact_name_found_in_GM.syx"
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 2,
@@ -23,15 +23,15 @@
       "jade_preset": "002 9ft.Grand 1",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": true,
-      "sysex_status": "exact_name_found_in_GM.syx"
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 3,
       "gm_name": "Electric Grand Piano",
       "jade_preset": "003 E. Grand 1",
       "source": "SR-JV80-01 Pop",
-      "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_source_available": true,
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 4,
@@ -39,7 +39,7 @@
       "jade_preset": "004 Euro Classic",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": true,
-      "sysex_status": "exact_name_found_in_GM.syx"
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 5,
@@ -47,15 +47,15 @@
       "jade_preset": "005 Dyna Rhodes",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": true,
-      "sysex_status": "exact_name_found_in_GM.syx"
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 6,
       "gm_name": "Electric Piano 2 (DX/FM)",
       "jade_preset": "007 LA Session",
       "source": "SR-JV80-09 Session",
-      "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_source_available": true,
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 7,
@@ -74,16 +74,16 @@
       "gm_name": "Clavi",
       "jade_preset": "009 Clav 1x 4",
       "source": "SR-JV80-01 Pop",
-      "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_source_available": true,
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 9,
       "gm_name": "Celesta",
       "jade_preset": "021 Celeste",
       "source": "SR-JV80-01 Pop",
-      "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_source_available": true,
+      "sysex_status": "name_match_in_GM.syx"
     },
     {
       "gm_program": 10,
@@ -1066,5 +1066,6 @@
       "sysex_status": "matching_patch_payload_not_verified"
     }
   ],
-  "verified_exact_mapping_count": 5
+  "verified_exact_mapping_count": 5,
+  "verified_name_matches": 8
 }
