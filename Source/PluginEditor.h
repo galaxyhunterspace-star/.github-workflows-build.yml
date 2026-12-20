@@ -234,6 +234,7 @@ private:
         processor.soloSplitPoint2.store(solo2);
     }};
     juce::TextButton loadStyBtn{"SELECT STYLE"};
+    juce::TextButton ketronHelpBtn{"KETRON PAT HELP"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"VST OPTIONS"};
     juce::TextButton jadeBtn{"JADE"};
