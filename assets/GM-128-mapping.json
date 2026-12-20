@@ -7,7 +7,7 @@
   ],
   "total_gm_programs": 128,
   "included_sysex_presets": 9,
-  "note": "The first nine entries have preset payloads in GM.syx. Entries 10-128 are mapping targets only; their actual SysEx preset payloads are not included yet.",
+  "note": "GM.syx contains 9 patch payloads, but only 5 have exact name matches to the user mapping. The other 4 payloads are not assigned because names/program numbers differ; entries 10-128 still require their source patch data. source is the first card named by the user; source_options preserves alternatives where supplied.",
   "patches": [
     {
       "gm_program": 1,
@@ -15,7 +15,7 @@
       "jade_preset": "001 St.Concert",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_status": "exact_name_found_in_GM.syx"
     },
     {
       "gm_program": 2,
@@ -23,15 +23,15 @@
       "jade_preset": "002 9ft.Grand 1",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_status": "exact_name_found_in_GM.syx"
     },
     {
       "gm_program": 3,
       "gm_name": "Electric Grand Piano",
       "jade_preset": "003 E. Grand 1",
       "source": "SR-JV80-01 Pop",
-      "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_source_available": false,
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 4,
@@ -39,7 +39,7 @@
       "jade_preset": "004 Euro Classic",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_status": "exact_name_found_in_GM.syx"
     },
     {
       "gm_program": 5,
@@ -47,39 +47,43 @@
       "jade_preset": "005 Dyna Rhodes",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_status": "exact_name_found_in_GM.syx"
     },
     {
       "gm_program": 6,
       "gm_name": "Electric Piano 2 (DX/FM)",
       "jade_preset": "007 LA Session",
       "source": "SR-JV80-09 Session",
-      "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_source_available": false,
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 7,
       "gm_name": "Harpsichord",
       "jade_preset": "185 Classical Gt lub Harpsichord",
-      "source": "SR-JV80-02 Orchestral / SR-JV80-06 Dance",
-      "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "source": "SR-JV80-02 Orchestral",
+      "source_options": [
+        "SR-JV80-02 Orchestral",
+        "SR-JV80-06 Dance"
+      ],
+      "sysex_source_available": false,
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 8,
       "gm_name": "Clavi",
       "jade_preset": "009 Clav 1x 4",
       "source": "SR-JV80-01 Pop",
-      "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_source_available": false,
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 9,
       "gm_name": "Celesta",
       "jade_preset": "021 Celeste",
       "source": "SR-JV80-01 Pop",
-      "sysex_source_available": true,
-      "sysex_status": "present_in_assets/GM.syx"
+      "sysex_source_available": false,
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 10,
@@ -87,7 +91,7 @@
       "jade_preset": "115 Glockenspiel / MalletStack",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 11,
@@ -95,15 +99,19 @@
       "jade_preset": "022 Toy Piano",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 12,
       "gm_name": "Vibraphone",
       "jade_preset": "Vibra Rhodes / Vibes",
-      "source": "SR-JV80-09 Session / SR-JV80-03 Piano",
+      "source": "SR-JV80-09 Session",
+      "source_options": [
+        "SR-JV80-09 Session",
+        "SR-JV80-03 Piano"
+      ],
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 13,
@@ -111,7 +119,7 @@
       "jade_preset": "Marimba",
       "source": "SR-JV80-05 World",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 14,
@@ -119,7 +127,7 @@
       "jade_preset": "Xylophone",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 15,
@@ -127,7 +135,7 @@
       "jade_preset": "TubularBells",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 16,
@@ -135,7 +143,7 @@
       "jade_preset": "057 Cimbalon 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 17,
@@ -143,7 +151,7 @@
       "jade_preset": "011 Ballad Org. 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 18,
@@ -151,7 +159,7 @@
       "jade_preset": "014 Jazz Organ 3",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 19,
@@ -159,7 +167,7 @@
       "jade_preset": "218 B3 Filth",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 20,
@@ -167,7 +175,7 @@
       "jade_preset": "019 Pipe Organ 4",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 21,
@@ -175,7 +183,7 @@
       "jade_preset": "018 60s Organ x 4",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 22,
@@ -183,7 +191,7 @@
       "jade_preset": "098 Accordion 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 23,
@@ -191,7 +199,7 @@
       "jade_preset": "097 Harmonica Sw",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 24,
@@ -199,7 +207,7 @@
       "jade_preset": "099 Accordion 2",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 25,
@@ -207,15 +215,19 @@
       "jade_preset": "041 Super Nylon",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 26,
       "gm_name": "Acoustic Guitar (steel)",
       "jade_preset": "Steel Guitar",
-      "source": "SR-JV80-09 Session / SR-JV80-07 Super Sound Set",
+      "source": "SR-JV80-09 Session",
+      "source_options": [
+        "SR-JV80-09 Session",
+        "SR-JV80-07 Super Sound Set"
+      ],
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 27,
@@ -223,7 +235,7 @@
       "jade_preset": "042 Jazz Guitar",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 28,
@@ -231,7 +243,7 @@
       "jade_preset": "049 Funk Gtr",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 29,
@@ -239,7 +251,7 @@
       "jade_preset": "089 Phazy Chunk",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 30,
@@ -247,7 +259,7 @@
       "jade_preset": "051 Lead Gt 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 31,
@@ -255,7 +267,7 @@
       "jade_preset": "050 Heavy Duty",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 32,
@@ -263,7 +275,7 @@
       "jade_preset": "053 Lead Gt 3",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 33,
@@ -271,7 +283,7 @@
       "jade_preset": "025 Ac. Bass 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 34,
@@ -279,7 +291,7 @@
       "jade_preset": "030 Jazz Bass",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 35,
@@ -287,7 +299,7 @@
       "jade_preset": "031 P. Bass",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 36,
@@ -295,7 +307,7 @@
       "jade_preset": "027 Ac Fretless",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 37,
@@ -303,7 +315,7 @@
       "jade_preset": "032 P. Funk V-Sw",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 38,
@@ -311,15 +323,19 @@
       "jade_preset": "033 Stick",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 39,
       "gm_name": "Synth Bass 1",
       "jade_preset": "House Bass",
-      "source": "SR-JV80-06 Dance / SR-JV80-04 Vintage Synth",
+      "source": "SR-JV80-06 Dance",
+      "source_options": [
+        "SR-JV80-06 Dance",
+        "SR-JV80-04 Vintage Synth"
+      ],
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 40,
@@ -327,7 +343,7 @@
       "jade_preset": "038 Sync Bass",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 41,
@@ -335,7 +351,7 @@
       "jade_preset": "050 Solo Vln 1",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 42,
@@ -343,7 +359,7 @@
       "jade_preset": "058 Stereo Viola",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 43,
@@ -351,7 +367,7 @@
       "jade_preset": "061 Solo Vc 2",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 44,
@@ -359,7 +375,7 @@
       "jade_preset": "065 Solo Cb 1",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 45,
@@ -367,7 +383,7 @@
       "jade_preset": "008 Agitato Vls1",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 46,
@@ -375,7 +391,7 @@
       "jade_preset": "076 Pizzicato 2",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 47,
@@ -383,7 +399,7 @@
       "jade_preset": "186 Harp 1",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 48,
@@ -391,7 +407,7 @@
       "jade_preset": "Timpani",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 49,
@@ -399,7 +415,7 @@
       "jade_preset": "001 Warm Violins",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 50,
@@ -407,7 +423,7 @@
       "jade_preset": "012 Vienna Strgs",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 51,
@@ -415,7 +431,7 @@
       "jade_preset": "JP-8 Strings",
       "source": "SR-JV80-04 Vintage Synth",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 52,
@@ -423,7 +439,7 @@
       "jade_preset": "015 Soft Strings",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 53,
@@ -431,7 +447,7 @@
       "jade_preset": "227 Choir 1",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 54,
@@ -439,7 +455,7 @@
       "jade_preset": "024 Mmmms",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 55,
@@ -447,7 +463,7 @@
       "jade_preset": "022 Dream Voices",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 56,
@@ -455,7 +471,7 @@
       "jade_preset": "182 Major Stab!",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 57,
@@ -463,15 +479,19 @@
       "jade_preset": "043 Legato Tpt",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 58,
       "gm_name": "Trombone",
       "jade_preset": "Trombone",
-      "source": "SR-JV80-02 Orchestral / SR-JV80-10 Bass & Drums",
+      "source": "SR-JV80-02 Orchestral",
+      "source_options": [
+        "SR-JV80-02 Orchestral",
+        "SR-JV80-10 Bass & Drums"
+      ],
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 59,
@@ -479,7 +499,7 @@
       "jade_preset": "078 Tuba",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 60,
@@ -487,7 +507,7 @@
       "jade_preset": "136 MuteHrn Sect",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 61,
@@ -495,7 +515,7 @@
       "jade_preset": "French Horn",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 62,
@@ -503,7 +523,7 @@
       "jade_preset": "034 SessionBrass",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 63,
@@ -511,7 +531,7 @@
       "jade_preset": "129 Analog Brs 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 64,
@@ -519,7 +539,7 @@
       "jade_preset": "OB Brass",
       "source": "SR-JV80-04 Vintage Synth",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 65,
@@ -527,15 +547,19 @@
       "jade_preset": "081 Soprano Sax",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 66,
       "gm_name": "Alto Sax",
       "jade_preset": "Alto Sax",
-      "source": "SR-JV80-09 Session / SR-JV80-07 Super Sound Set",
+      "source": "SR-JV80-09 Session",
+      "source_options": [
+        "SR-JV80-09 Session",
+        "SR-JV80-07 Super Sound Set"
+      ],
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 67,
@@ -543,7 +567,7 @@
       "jade_preset": "047 Super Tenor",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 68,
@@ -551,7 +575,7 @@
       "jade_preset": "Baritone Sax",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 69,
@@ -559,7 +583,7 @@
       "jade_preset": "092 Oboe 1",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 70,
@@ -567,7 +591,7 @@
       "jade_preset": "097 English Hrn1",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 71,
@@ -575,7 +599,7 @@
       "jade_preset": "077 Bassoon",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 72,
@@ -583,7 +607,7 @@
       "jade_preset": "075 Clarinet",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 73,
@@ -591,7 +615,7 @@
       "jade_preset": "Piccolo",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 74,
@@ -599,7 +623,7 @@
       "jade_preset": "073 Jazzy Flute",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 75,
@@ -607,7 +631,7 @@
       "jade_preset": "091 Recorder",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 76,
@@ -615,7 +639,7 @@
       "jade_preset": "Pan Flute",
       "source": "SR-JV80-05 World",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 77,
@@ -623,7 +647,7 @@
       "jade_preset": "Bottle Blow",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 78,
@@ -631,7 +655,7 @@
       "jade_preset": "056 Shakupeace",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 79,
@@ -639,7 +663,7 @@
       "jade_preset": "Whistle",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 80,
@@ -647,7 +671,7 @@
       "jade_preset": "Ocarina",
       "source": "SR-JV80-05 World",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 81,
@@ -655,7 +679,7 @@
       "jade_preset": "Square Lead",
       "source": "SR-JV80-04 Vintage Synth",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 82,
@@ -663,7 +687,7 @@
       "jade_preset": "125 Classic Lead",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 83,
@@ -671,7 +695,7 @@
       "jade_preset": "Calliope",
       "source": "SR-JV80-04 Vintage Synth",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 84,
@@ -679,7 +703,7 @@
       "jade_preset": "121 Watery Pipe",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 85,
@@ -687,7 +711,7 @@
       "jade_preset": "215 Dirty Lead",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 86,
@@ -695,7 +719,7 @@
       "jade_preset": "214 Voc Solo 5th",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 87,
@@ -703,7 +727,7 @@
       "jade_preset": "I-87 Analog 5th Lead",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 88,
@@ -711,7 +735,7 @@
       "jade_preset": "127 GR Lead",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 89,
@@ -719,7 +743,7 @@
       "jade_preset": "I-18 Fantasia 990",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 90,
@@ -727,7 +751,7 @@
       "jade_preset": "Warm Pad",
       "source": "SR-JV80-04 Vintage Synth",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 91,
@@ -735,7 +759,7 @@
       "jade_preset": "Poly Pad",
       "source": "SR-JV80-04 Vintage Synth",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 92,
@@ -743,7 +767,7 @@
       "jade_preset": "102 Bell VOX 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 93,
@@ -751,7 +775,7 @@
       "jade_preset": "055 Bowed Guitar",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 94,
@@ -759,7 +783,7 @@
       "jade_preset": "123 Tin Be Tree",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 95,
@@ -767,7 +791,7 @@
       "jade_preset": "027 Ivory Mist",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 96,
@@ -775,7 +799,7 @@
       "jade_preset": "I-42 Dawn Sweep",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 97,
@@ -783,7 +807,7 @@
       "jade_preset": "122 Starry Night",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 98,
@@ -791,7 +815,7 @@
       "jade_preset": "100 Blade Runner",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 99,
@@ -799,7 +823,7 @@
       "jade_preset": "I-63 Crystal Rhodes 1",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 100,
@@ -807,7 +831,7 @@
       "jade_preset": "031 AmbientStory",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 101,
@@ -815,7 +839,7 @@
       "jade_preset": "101 Mondo Chord1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 102,
@@ -823,7 +847,7 @@
       "jade_preset": "I-66 Ghosts",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 103,
@@ -831,7 +855,7 @@
       "jade_preset": "I-52 Golden Sands",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 104,
@@ -839,7 +863,7 @@
       "jade_preset": "175 Lazerette",
       "source": "SR-JV80-09 Session",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 105,
@@ -847,7 +871,7 @@
       "jade_preset": "062 Ravi Sitar",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 106,
@@ -855,7 +879,7 @@
       "jade_preset": "046 Banjo 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 107,
@@ -863,7 +887,7 @@
       "jade_preset": "059 Shamisentur",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 108,
@@ -871,7 +895,7 @@
       "jade_preset": "061 Electrc Koto",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 109,
@@ -879,7 +903,7 @@
       "jade_preset": "058 Sanza 1",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 110,
@@ -887,7 +911,7 @@
       "jade_preset": "Bagpipes",
       "source": "SR-JV80-05 World",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 111,
@@ -895,15 +919,19 @@
       "jade_preset": "Fiddle",
       "source": "SR-JV80-17 Country",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 112,
       "gm_name": "Shanai",
       "jade_preset": "Shanai",
-      "source": "SR-JV80-05 World / SR-JV80-14 Asia",
+      "source": "SR-JV80-05 World",
+      "source_options": [
+        "SR-JV80-05 World",
+        "SR-JV80-14 Asia"
+      ],
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 113,
@@ -911,7 +939,7 @@
       "jade_preset": "023 Snow Bells",
       "source": "SR-JV80-01 Pop",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 114,
@@ -919,7 +947,7 @@
       "jade_preset": "Agogo",
       "source": "SR-JV80-05 World",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 115,
@@ -927,7 +955,7 @@
       "jade_preset": "Steel Drums",
       "source": "SR-JV80-05 World",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 116,
@@ -935,7 +963,7 @@
       "jade_preset": "Woodblock",
       "source": "SR-JV80-05 World",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 117,
@@ -943,7 +971,7 @@
       "jade_preset": "Taiko",
       "source": "SR-JV80-14 Asia",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 118,
@@ -951,15 +979,19 @@
       "jade_preset": "Tom",
       "source": "SR-JV80-10 Bass & Drums",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 119,
       "gm_name": "Synth Drum",
       "jade_preset": "808 Tom",
-      "source": "SR-JV80-06 Dance / SR-JV80-11 Techno",
+      "source": "SR-JV80-06 Dance",
+      "source_options": [
+        "SR-JV80-06 Dance",
+        "SR-JV80-11 Techno"
+      ],
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 120,
@@ -967,7 +999,7 @@
       "jade_preset": "Rev Cymbal",
       "source": "SR-JV80-02 Orchestral",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 121,
@@ -975,7 +1007,7 @@
       "jade_preset": "Gtr Fret Noise",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 122,
@@ -983,7 +1015,7 @@
       "jade_preset": "Breath",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 123,
@@ -991,7 +1023,7 @@
       "jade_preset": "Seashore",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 124,
@@ -999,7 +1031,7 @@
       "jade_preset": "Bird",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 125,
@@ -1007,7 +1039,7 @@
       "jade_preset": "Telephone",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 126,
@@ -1015,7 +1047,7 @@
       "jade_preset": "Helicopter",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 127,
@@ -1023,7 +1055,7 @@
       "jade_preset": "Applause",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     },
     {
       "gm_program": 128,
@@ -1031,7 +1063,8 @@
       "jade_preset": "Gunshot",
       "source": "SR-JV80-07 Super Sound Set",
       "sysex_source_available": false,
-      "sysex_status": "source_patch_data_required"
+      "sysex_status": "matching_patch_payload_not_verified"
     }
-  ]
+  ],
+  "verified_exact_mapping_count": 5
 }
