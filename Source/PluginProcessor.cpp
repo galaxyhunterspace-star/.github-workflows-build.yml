@@ -528,42 +528,92 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
 
 bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint) {
     if (trackIndex < 0 || trackIndex >= 24) return false;
+
     const juce::ScopedLock lock(pluginInstanceLock);
     auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
     if (instance == nullptr) return false;
 
+    // Search the complete program list exposed by the hosted instrument.
+    // Prefer a complete name match; otherwise choose the earliest preset with
+    // the strongest token overlap. Ties deliberately keep the first preset.
     const int programCount = instance->getNumPrograms();
     if (programCount < 1) return false;
 
+    auto normalise = [](juce::String value) {
+        value = value.toLowerCase();
+        value.retainCharacters("abcdefghijklmnopqrstuvwxyz0123456789");
+        return value;
+    };
+
     juce::StringArray hintTokens;
-    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:", "");
+    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
     hintTokens.removeEmptyStrings();
 
-    // The final meaningful word usually identifies the instrument family:
-    // e.g. "Synth Bass" -> "Bass", "Acoustic Piano" -> "Piano".
-    // Try those words from right to left, and for each word choose the first
-    // matching program in the synthesizer's own program order.
-    for (int tokenIndex = hintTokens.size(); --tokenIndex >= 0;) {
-        const auto token = hintTokens[tokenIndex].trim();
-        if (token.length() < 3) continue;
+    juce::StringArray uniqueHintTokens;
+    for (const auto& token : hintTokens) {
+        const auto clean = normalise(token);
+        if (clean.length() >= 2 && !uniqueHintTokens.contains(clean))
+            uniqueHintTokens.add(clean);
+    }
+    const auto normalisedHint = normalise(instrumentHint);
+    if (normalisedHint.isEmpty()) return false;
 
-        for (int program = 0; program < programCount; ++program) {
-            const auto programName = instance->getProgramName(program).trim().toLowerCase();
-            if (programName.isEmpty()) continue;
+    int bestProgram = -1;
+    int bestScore = 0;
 
-            juce::StringArray programTokens;
-            programTokens.addTokens(programName, " -_/\\()[]{}.,:", "");
-            programTokens.removeEmptyStrings();
-            for (const auto& programToken : programTokens) {
-                if (programToken == token) {
-                    instance->setCurrentProgram(program);
-                    return true;
+    for (int program = 0; program < programCount; ++program) {
+        const auto rawName = instance->getProgramName(program).trim();
+        if (rawName.isEmpty()) continue;
+
+        const auto normalisedName = normalise(rawName);
+        if (normalisedName.isEmpty()) continue;
+
+        int score = 0;
+        if (normalisedName == normalisedHint) {
+            score = 100000;
+        } else if (normalisedName.contains(normalisedHint)
+                   || normalisedHint.contains(normalisedName)) {
+            score = 70000 - juce::jmin(10000, std::abs(normalisedName.length() - normalisedHint.length()) * 100);
+        } else {
+            juce::StringArray presetTokens;
+            presetTokens.addTokens(rawName.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
+            presetTokens.removeEmptyStrings();
+
+            int matchedWeight = 0;
+            int totalWeight = 0;
+            int matchedCount = 0;
+            for (const auto& hintToken : uniqueHintTokens) {
+                const int weight = juce::jmin(12, hintToken.length());
+                totalWeight += weight;
+                bool matched = false;
+                for (const auto& presetToken : presetTokens) {
+                    if (normalise(presetToken) == hintToken) {
+                        matched = true;
+                        break;
+                    }
+                }
+                if (matched) {
+                    matchedWeight += weight;
+                    ++matchedCount;
                 }
             }
+
+            if (matchedCount > 0) {
+                score = matchedWeight * 100 + matchedCount * 10;
+                if (matchedCount == uniqueHintTokens.size())
+                    score += 10000;
+            }
+        }
+
+        if (score > bestScore) {
+            bestScore = score;
+            bestProgram = program;
         }
     }
 
-    return false;
+    if (bestProgram < 0) return false;
+    instance->setCurrentProgram(bestProgram);
+    return true;
 }
 
 bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program) {
