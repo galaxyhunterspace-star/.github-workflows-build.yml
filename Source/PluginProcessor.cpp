@@ -858,6 +858,12 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     const int numSamples = buffer.getNumSamples();
     buffer.clear();
 
+    // Keep incoming MIDI separate from outgoing MIDI. This lets the processor
+    // replace GM Program Change on channel 1 with the JD-990 preset SysEx.
+    juce::MidiBuffer incomingMidi;
+    incomingMidi.addEvents(midiMessages, 0, numSamples, 0);
+    midiMessages.clear();
+
     // Follow the DAW's tempo when the user enables DAW SYNC.
     if (dawSync.load()) {
         if (auto* playHead = getPlayHead()) {
@@ -872,7 +878,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
 
     {
         const juce::ScopedLock lock(virtualMidiLock);
-        midiMessages.addEvents(virtualMidiInput, 0, numSamples, 0);
+        incomingMidi.addEvents(virtualMidiInput, 0, numSamples, 0);
         virtualMidiInput.clear();
     }
 
@@ -882,7 +888,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
     bool leftHandHeld = false;
     {
         const juce::ScopedLock lock(stateLock);
-        for (const auto metadata : midiMessages) {
+        for (const auto metadata : incomingMidi) {
             const auto msg = metadata.getMessage();
             if (msg.isNoteOn() && msg.getVelocity() > 0) {
                 if (msg.getNoteNumber() < split) {
@@ -1027,7 +1033,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         juce::jlimit(0, 7, soloZoneTrack[1].load()),
         juce::jlimit(0, 7, soloZoneTrack[2].load())
     };
-    for (const auto metadata : midiMessages) {
+    for (const auto metadata : incomingMidi) {
         auto msg = metadata.getMessage();
         const int pos = metadata.samplePosition;
         if (msg.isNoteOnOrOff()) {
@@ -1050,6 +1056,11 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 zoneMidi[z].addEvent(m, pos);
             }
         } else {
+            // Channel 1 Program Change is converted to the JD-990 SysEx below;
+            // do not also send the raw GM Program Change to hosted live instruments.
+            if (msg.isProgramChange() && msg.getChannel() == 1)
+                continue;
+
             // Reflect incoming hardware/DAW performance-wheel messages in the on-screen controls.
             // Pitch Wheel is a 14-bit message (0..16383); CC1 is the 7-bit modulation wheel.
             if (msg.isPitchWheel()) {
@@ -1107,7 +1118,7 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
             }
         }
     };
-    recordIntoTrack(liveIdx, midiMessages);
+    recordIntoTrack(liveIdx, incomingMidi);
     for (int z = 0; z < 3; ++z) {
         const int soloTrk = zoneTrack[z];
         if (soloTrk != liveIdx)
@@ -1212,8 +1223,24 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
         tracks[i].outputLevel.store(peak);
     }
 
-    // Emit queued JD-990 preset-selection SysEx messages through the plugin MIDI output.
-    // These are selector messages from the verified GM map, not patch dumps.
+    // Pass MIDI through, except channel 1 GM Program Change. The latter is
+    // translated using the user's 128-entry map into one JD-990 preset selector.
+    for (const auto metadata : incomingMidi) {
+        const auto msg = metadata.getMessage();
+        if (msg.isProgramChange() && msg.getChannel() == 1) {
+            const int gmProgram = juce::jlimit(0, 127, msg.getProgramChangeNumber());
+            tracks[0].selectedGmProgram.store(gmProgram);
+            const auto& bytes = kGMProgramMap[static_cast<size_t>(gmProgram)].sysex;
+            midiMessages.addEvent(
+                juce::MidiMessage::createSysExMessage(bytes.data(), static_cast<int>(bytes.size())),
+                metadata.samplePosition);
+        } else {
+            midiMessages.addEvent(msg, metadata.samplePosition);
+        }
+    }
+
+    // Emit manually queued JD-990 preset-selection SysEx messages through the
+    // plugin MIDI output. These are selector messages, not patch dumps.
     for (auto& track : tracks) {
         if (!track.pendingGmProgramChange.exchange(false))
             continue;
