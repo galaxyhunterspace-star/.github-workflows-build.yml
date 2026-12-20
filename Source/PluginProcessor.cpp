@@ -381,73 +381,46 @@ int TyrosArrangerProcessor::findBestJadePreset(const juce::String& instrumentHin
         return value;
     };
 
-    // Treat every meaningful word in the track/instrument name as required.
-    // This prevents a generic "Lead" preset from winning for "Lead Square".
-    juce::StringArray hintTokens;
-    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
-    hintTokens.removeEmptyStrings();
+    juce::StringArray hintParts;
+    hintParts.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;'+", "");
+    hintParts.removeEmptyStrings();
 
-    juce::StringArray requiredTokens;
-    for (const auto& token : hintTokens) {
-        const auto clean = normalise(token);
-        if (clean.length() >= 2 && !requiredTokens.contains(clean))
-            requiredTokens.add(clean);
+    juce::StringArray hintTokens;
+    for (const auto& part : hintParts) {
+        const auto token = normalise(part);
+        if (token.length() >= 2 && !hintTokens.contains(token))
+            hintTokens.add(token);
     }
-    if (requiredTokens.isEmpty() || jadePresetDatabase.empty())
+
+    if (hintTokens.isEmpty() || jadePresetDatabase.empty())
         return -1;
 
-    const auto normalisedHint = requiredTokens.joinIntoString(" ");
-    int bestIndex = -1;
-    int bestScore = -1;
-
+    // Walk the JADE database in its original order and take the first preset
+    // whose name contains at least one complete word from the track name.
+    // The match is intentionally based on one or two useful words, not the
+    // complete track label, because preset labels often contain extra wording.
     for (size_t i = 0; i < jadePresetDatabase.size(); ++i) {
-        juce::StringArray presetTokens;
-        presetTokens.addTokens(jadePresetDatabase[i].name.toLowerCase(),
-                               " -_/\\()[]{}.,:;'+", "");
-        presetTokens.removeEmptyStrings();
+        juce::StringArray presetParts;
+        presetParts.addTokens(jadePresetDatabase[i].name.toLowerCase(),
+                              " -_/\\()[]{}.,:;'+", "");
+        presetParts.removeEmptyStrings();
 
-        juce::StringArray cleanPresetTokens;
-        for (const auto& token : presetTokens)
-            cleanPresetTokens.add(normalise(token));
-
-        int matchedCount = 0;
-        int matchedWeight = 0;
-        bool allWordsMatched = true;
-        for (const auto& required : requiredTokens) {
-            if (cleanPresetTokens.contains(required)) {
-                ++matchedCount;
-                matchedWeight += juce::jmin(20, required.length());
-            } else {
-                allWordsMatched = false;
-                break;
+        int matchedWords = 0;
+        for (const auto& part : presetParts) {
+            const auto presetToken = normalise(part);
+            if (presetToken.isNotEmpty() && hintTokens.contains(presetToken)) {
+                ++matchedWords;
+                if (matchedWords >= 2)
+                    break;
             }
         }
 
-        // A preset is eligible only when every word from the track name exists
-        // as a complete word in the preset name.
-        if (!allWordsMatched)
-            continue;
-
-        int score = 1000 + matchedWeight * 20 + matchedCount * 100;
-        const auto candidatePhrase = cleanPresetTokens.joinIntoString(" ");
-        if (candidatePhrase == normalisedHint)
-            score += 10000;
-        else if (candidatePhrase.contains(normalisedHint))
-            score += 5000;
-
-        // When several presets contain all requested words, prefer the shorter,
-        // more specific name rather than a much longer unrelated variant.
-        score -= juce::jmin(500, juce::jmax(0, candidatePhrase.length()
-                                               - normalisedHint.length()));
-        if (score > bestScore) {
-            bestScore = score;
-            bestIndex = static_cast<int>(i);
-        }
+        if (matchedWords > 0)
+            return static_cast<int>(i);
     }
 
-    return bestIndex;
+    return -1;
 }
-
 juce::String TyrosArrangerProcessor::getTrackLabel(int trackIndex) {
     static constexpr const char* labels[24] = {
         "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8",
