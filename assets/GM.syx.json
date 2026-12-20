@@ -1,0 +1,49 @@
+{
+  "patches": {
+    "prog|3|hash|27471be86d8d6d4ed83ee9f0a2a39b23": {
+      "tags": {
+      },
+      "name": "004 Euro Classic"
+    },
+    "prog|1|hash|c725a0a0b36b4849c28a22a33e025c39": {
+      "tags": {
+      },
+      "name": "002 9ft.Grand 1"
+    },
+    "prog|2|hash|0d6d7305b4d211595a80f6d6b3fd7d76": {
+      "tags": {
+      },
+      "name": "003 E.Grand 1"
+    },
+    "prog|6|hash|68d124ecec18b5fbc63855a8d9fc79a9": {
+      "tags": {
+      },
+      "name": "007 Harpsichord1"
+    },
+    "prog|8|hash|807d1a83f3430843efef0435a173f548": {
+      "tags": {
+      },
+      "name": "009 Celeste"
+    },
+    "prog|7|hash|a63b81c24c680a0c574fd6322010fe28": {
+      "tags": {
+      },
+      "name": "008 Clav 1 x4"
+    },
+    "prog|4|hash|ce01d029f032e526f3e0e244f8bcd39b": {
+      "tags": {
+      },
+      "name": "005 Dyna Rhodes"
+    },
+    "prog|5|hash|25aa850cd08d9e5df820de1d2d287cec": {
+      "tags": {
+      },
+      "name": "006 LA Session"
+    },
+    "prog|0|hash|6120bef0ebe2ebc4476e484bb25864b6": {
+      "tags": {
+      },
+      "name": "001 St.Concert"
+    }
+  }
+}
