@@ -1143,9 +1143,9 @@ void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescri
     auto& activeLoadButton = drums ? loadDrumsVstiBtn : loadSelectedVstiBtn;
     activeLoadButton.setEnabled(false);
     activeLoadButton.setButtonText("LOADING...");
-    scanStatusLabel.setText("Loading " + selectedDescription.name + " on 
+    scanStatusLabel.setText("Loading " + selectedDescription.name + " on "
                             + juce::String(static_cast<int>(targets.size()))
-                            + " instrumental tracks...", juce::dontSendNotification);
+                            + (drums ? " percussion tracks..." : " instrumental tracks..."), juce::dontSendNotification);
     auto completed = std::make_shared<int>(0);
     auto loaded = std::make_shared<int>(0);
     auto presetMatched = std::make_shared<int>(0);
