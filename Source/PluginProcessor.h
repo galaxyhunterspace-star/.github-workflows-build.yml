@@ -94,6 +94,7 @@ public:
                             std::function<void(bool, juce::String)> completion = {});
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint);
+    bool selectProgramByPresetNamesForTrack(int trackIndex, const juce::StringArray& presetNames);
     bool queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program);
     bool isPluginLoadingForTrack(int trackIndex) const;
     void clearPluginForTrack(int trackIndex);
