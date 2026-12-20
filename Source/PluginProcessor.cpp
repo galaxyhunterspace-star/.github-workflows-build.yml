@@ -483,6 +483,19 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
                 tracks[trackIndex].hostedPluginName = desc.name;
             }
             ok = true;
+            // If a JADE instrument is loaded after a style, immediately apply
+            // that style channel's GM Program Change through the 128-entry SysEx map.
+            if (trackIndex >= 8 && trackIndex < 24) {
+                const int styleChannel = trackIndex - 8;
+                if (!styleParser.isPercussionChannel(styleChannel + 1)) {
+                    const int styleProgram = styleParser.channelPrograms[static_cast<size_t>(styleChannel)];
+                    if (styleProgram >= 0)
+                        queueProgramChangeForTrack(trackIndex,
+                            styleParser.channelBankMsb[static_cast<size_t>(styleChannel)],
+                            styleParser.channelBankLsb[static_cast<size_t>(styleChannel)],
+                            styleProgram);
+                }
+            }
         }
         pluginLoading[static_cast<size_t>(trackIndex)].store(false);
         if (completion) {
@@ -1156,16 +1169,16 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                         slotMidi.addEvents(zoneMidi[z], 0, numSamples, 0);
                 }
 
-                // Apply queued style Program Change messages on channel 1 of each
-                // hosted instrument. Each arranger slot owns its own plugin instance,
-                // and style notes are also mirrored to channel 1 for channel-agnostic VSTi.
+                // JADE already has the dedicated 128-entry GM bank loaded.
+                // Convert the style's Program Change directly to its matching
+                // JD-990 SysEx selector; Bank Select bytes are intentionally ignored.
                 if (tracks[i].pendingProgramChange.exchange(false)) {
-                    const int bankMsb = juce::jlimit(0, 127, tracks[i].pendingProgramBankMsb.load());
-                    const int bankLsb = juce::jlimit(0, 127, tracks[i].pendingProgramBankLsb.load());
                     const int program = juce::jlimit(0, 127, tracks[i].pendingProgramNumber.load());
-                    slotMidi.addEvent(juce::MidiMessage::controllerEvent(1, 0, bankMsb), 0);
-                    slotMidi.addEvent(juce::MidiMessage::controllerEvent(1, 32, bankLsb), 0);
-                    slotMidi.addEvent(juce::MidiMessage::programChange(1, program), 0);
+                    tracks[i].selectedGmProgram.store(program);
+                    const auto& bytes = kGMProgramMap[static_cast<size_t>(program)].sysex;
+                    slotMidi.addEvent(
+                        juce::MidiMessage::createSysExMessage(bytes.data(), static_cast<int>(bytes.size())),
+                        0);
                 }
 
                 auto* inst = tracks[i].pluginInstance.get();
