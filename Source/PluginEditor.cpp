@@ -831,6 +831,41 @@ setResizable(true, true);
     loadSelectedVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(); };
     loadSelectedVstiBtn.setTooltip("Choose one scanned VST instrument and load it on every non-percussion style track");
     addAndMakeVisible(loadSelectedVstiBtn);
+    applyStyleProgramChangeBtn.setTooltip("Send Bank Select MSB/LSB and Program Change from the loaded style to each hosted non-percussion track. Load Jade first.");
+    applyStyleProgramChangeBtn.onClick = [this]() {
+        if (processor.loadedStylePath.isEmpty()) {
+            scanStatusLabel.setText("Load a style first.", juce::dontSendNotification);
+            return;
+        }
+
+        int sent = 0;
+        int noProgram = 0;
+        int noPlugin = 0;
+        const int arrangerCount = getActiveStyleTrackCount();
+        for (int slot = 0; slot < arrangerCount; ++slot) {
+            const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
+            if (sourceIndex < 8 || sourceIndex > 23) continue;
+            const int channel = sourceIndex - 8;
+            if (processor.styleParser.isPercussionChannel(channel + 1)) continue;
+
+            const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
+            if (program < 0) { ++noProgram; continue; }
+
+            const int bankMsb = processor.styleParser.channelBankMsb[static_cast<size_t>(channel)];
+            const int bankLsb = processor.styleParser.channelBankLsb[static_cast<size_t>(channel)];
+            if (processor.queueProgramChangeForTrack(sourceIndex, bankMsb, bankLsb, program))
+                ++sent;
+            else
+                ++noPlugin;
+        }
+
+        scanStatusLabel.setText(
+            "Style Program Change queued: " + juce::String(sent)
+            + " tracks; no program in style: " + juce::String(noProgram)
+            + "; no hosted VSTi: " + juce::String(noPlugin) + ".",
+            juce::dontSendNotification);
+    };
+    addAndMakeVisible(applyStyleProgramChangeBtn);
     scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
     scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff07836));
     scanStatusLabel.setJustificationType(juce::Justification::centredLeft);
@@ -1678,6 +1713,7 @@ void TyrosArrangerEditor::resized() {
     // SELECT STYLE belongs inside the ARRANGER ENGINE card.
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Top-right utility buttons
+    applyStyleProgramChangeBtn.setBounds(toScreen(886.0f, 24.0f, 196.0f, 26.0f));
     loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 24.0f, 168.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
     vstOptionsBtn.setBounds(toScreen(1384.0f, 24.0f, 114.0f, 26.0f));
