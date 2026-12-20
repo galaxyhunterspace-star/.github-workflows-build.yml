@@ -1069,7 +1069,6 @@ void TyrosArrangerEditor::applyJadeToInstrumentTracks() {
                     ++(*loaded);
                     if (safeThis->processor.selectBestProgramForTrack(target.trackIndex, target.hint))
                         ++(*presetMatched);
-                    safeThis->pluginSelectButtons[target.trackIndex].setButtonText("JADE");
                 } else if (error.isNotEmpty()) {
                     safeThis->scanStatusLabel.setTooltip(error);
                 }
