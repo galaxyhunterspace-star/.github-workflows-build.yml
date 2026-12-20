@@ -210,7 +210,8 @@ private:
     void triggerAsyncScan();
     void openVstOptionsDialog();
     void openPluginMenuForTrack(int trackIndex);
-    void applyJadeToInstrumentTracks();
+    void openPluginBatchSelectionMenu();
+    void applyPluginToInstrumentTracks(const juce::PluginDescription& selectedDescription);
     void openPluginEditorForTrack(int trackIndex);
     void refreshStyleTrackLabels();
     int getBoundTrackForSlot(int slotIndex) const;
@@ -237,7 +238,7 @@ private:
     juce::TextButton ketronHelpBtn{"KETRON PAT HELP"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"VST OPTIONS"};
-    juce::TextButton jadeBtn{"JADE"};
+    juce::TextButton loadSelectedVstiBtn{"Load Selected VSTi"};
     juce::Label scanStatusLabel{"scanStatusLabel", ""};
     FiveOctaveKeyboard pianoKeyboard;
 
