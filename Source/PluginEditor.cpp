@@ -1109,7 +1109,7 @@ void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescri
                 if (safeThis == nullptr) return;
                 if (ok) {
                     ++(*loaded);
-                    if (safeThis->processor.selectBestProgramForTrack(target.trackIndex, target.hint))
+                    if (safeThis->processor.selectFirstMatchingProgramForTrack(target.trackIndex, target.hint))
                         ++(*presetMatched);
                     safeThis->pluginSelectButtons[target.trackIndex].setButtonText(selectedName);
                 } else {
