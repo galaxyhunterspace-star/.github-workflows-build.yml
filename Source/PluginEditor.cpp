@@ -1,6 +1,147 @@
 #include "PluginEditor.h"
 
 namespace {
+
+juce::StringArray jadePresetCandidatesForGM(int gmProgram) {
+    // Names are matched against JADE's exposed preset/program names. These are
+    // deliberately not interpreted as MIDI Bank Select or Program Change values.
+    static const char* candidates[128] = {
+        "St.Concert", // GM 1
+        "9ft.Grand 1", // GM 2
+        "E. Grand 1", // GM 3
+        "Euro Classic", // GM 4
+        "Dyna Rhodes", // GM 5
+        "LA Session", // GM 6
+        "Classical Gt|Harpsichord", // GM 7
+        "Clav 1x 4", // GM 8
+        "Celeste", // GM 9
+        "Glockenspiel|MalletStack", // GM 10
+        "Toy Piano", // GM 11
+        "Vibra Rhodes|Vibes", // GM 12
+        "Marimba", // GM 13
+        "Xylophone", // GM 14
+        "TubularBells", // GM 15
+        "Cimbalon 1", // GM 16
+        "Ballad Org. 1", // GM 17
+        "Jazz Organ 3", // GM 18
+        "B3 Filth", // GM 19
+        "Pipe Organ 4", // GM 20
+        "60s Organ x 4", // GM 21
+        "Accordion 1", // GM 22
+        "Harmonica Sw", // GM 23
+        "Accordion 2", // GM 24
+        "Super Nylon", // GM 25
+        "Steel Guitar", // GM 26
+        "Jazz Guitar", // GM 27
+        "Funk Gtr", // GM 28
+        "Phazy Chunk", // GM 29
+        "Lead Gt 1", // GM 30
+        "Heavy Duty", // GM 31
+        "Lead Gt 3", // GM 32
+        "Ac. Bass 1", // GM 33
+        "Jazz Bass", // GM 34
+        "P. Bass", // GM 35
+        "Ac Fretless", // GM 36
+        "P. Funk V-Sw", // GM 37
+        "Stick", // GM 38
+        "House Bass", // GM 39
+        "Sync Bass", // GM 40
+        "Solo Vln 1", // GM 41
+        "Stereo Viola", // GM 42
+        "Solo Vc 2", // GM 43
+        "Solo Cb 1", // GM 44
+        "Agitato Vls1", // GM 45
+        "Pizzicato 2", // GM 46
+        "Harp 1", // GM 47
+        "Timpani", // GM 48
+        "Warm Violins", // GM 49
+        "Vienna Strgs", // GM 50
+        "JP-8 Strings", // GM 51
+        "Soft Strings", // GM 52
+        "Choir 1", // GM 53
+        "Mmmms", // GM 54
+        "Dream Voices", // GM 55
+        "Major Stab!", // GM 56
+        "Legato Tpt", // GM 57
+        "Trombone", // GM 58
+        "Tuba", // GM 59
+        "MuteHrn Sect", // GM 60
+        "French Horn", // GM 61
+        "SessionBrass", // GM 62
+        "Analog Brs 1", // GM 63
+        "OB Brass", // GM 64
+        "Soprano Sax", // GM 65
+        "Alto Sax", // GM 66
+        "Super Tenor", // GM 67
+        "Baritone Sax", // GM 68
+        "Oboe 1", // GM 69
+        "English Hrn1", // GM 70
+        "Bassoon", // GM 71
+        "Clarinet", // GM 72
+        "Piccolo", // GM 73
+        "Jazzy Flute", // GM 74
+        "Recorder", // GM 75
+        "Pan Flute", // GM 76
+        "Bottle Blow", // GM 77
+        "Shakupeace", // GM 78
+        "Whistle", // GM 79
+        "Ocarina", // GM 80
+        "Square Lead", // GM 81
+        "Classic Lead", // GM 82
+        "Calliope", // GM 83
+        "Watery Pipe", // GM 84
+        "Dirty Lead", // GM 85
+        "Voc Solo 5th", // GM 86
+        "Analog 5th Lead", // GM 87
+        "GR Lead", // GM 88
+        "Fantasia 990", // GM 89
+        "Warm Pad", // GM 90
+        "Poly Pad", // GM 91
+        "Bell VOX 1", // GM 92
+        "Bowed Guitar", // GM 93
+        "Tin Be Tree", // GM 94
+        "Ivory Mist", // GM 95
+        "Dawn Sweep", // GM 96
+        "Starry Night", // GM 97
+        "Blade Runner", // GM 98
+        "Crystal Rhodes 1", // GM 99
+        "AmbientStory", // GM 100
+        "Mondo Chord1", // GM 101
+        "Ghosts", // GM 102
+        "Golden Sands", // GM 103
+        "Lazerette", // GM 104
+        "Ravi Sitar", // GM 105
+        "Banjo 1", // GM 106
+        "Shamisentur", // GM 107
+        "Electrc Koto", // GM 108
+        "Sanza 1", // GM 109
+        "Bagpipes", // GM 110
+        "Fiddle", // GM 111
+        "Shanai", // GM 112
+        "Snow Bells", // GM 113
+        "Agogo", // GM 114
+        "Steel Drums", // GM 115
+        "Woodblock", // GM 116
+        "Taiko", // GM 117
+        "Tom", // GM 118
+        "808 Tom", // GM 119
+        "Rev Cymbal", // GM 120
+        "Gtr Fret Noise", // GM 121
+        "Breath", // GM 122
+        "Seashore", // GM 123
+        "Bird", // GM 124
+        "Telephone", // GM 125
+        "Helicopter", // GM 126
+        "Applause", // GM 127
+        "Gunshot" // GM 128
+    };
+    juce::StringArray result;
+    if (gmProgram < 0 || gmProgram >= 128) return result;
+    result.addTokens(candidates[gmProgram], "|", "");
+    result.removeEmptyStrings();
+    return result;
+}
+
 juce::String gmProgramName(int program) {
     static const char* names[128] = {
         "Acoustic Grand Piano","Bright Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet",
@@ -850,38 +991,38 @@ setResizable(true, true);
     loadDrumsVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(true); };
     loadDrumsVstiBtn.setTooltip("Choose one scanned VST instrument and load it on percussion style tracks");
     addAndMakeVisible(loadDrumsVstiBtn);
-    applyStyleProgramChangeBtn.setTooltip("Send Bank Select MSB/LSB and Program Change from the loaded style to each hosted non-percussion track. Load Jade first.");
+    applyStyleProgramChangeBtn.setButtonText("APPLY GM → JADE MAP");
+    applyStyleProgramChangeBtn.setTooltip("Match each non-percussion style track's GM Program Change to the corresponding JADE preset name. Load JADE on the instrument tracks first.");
     applyStyleProgramChangeBtn.onClick = [this]() {
         if (processor.loadedStylePath.isEmpty()) {
             scanStatusLabel.setText("Load a style first.", juce::dontSendNotification);
             return;
         }
-
-        int sent = 0;
-        int noProgram = 0;
-        int noPlugin = 0;
+        int matched = 0, noPreset = 0, noPlugin = 0, noProgram = 0;
         const int arrangerCount = getActiveStyleTrackCount();
         for (int slot = 0; slot < arrangerCount; ++slot) {
             const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
             if (sourceIndex < 8 || sourceIndex > 23) continue;
             const int channel = sourceIndex - 8;
             if (processor.styleParser.isPercussionChannel(channel + 1)) continue;
-
-            const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
-            if (program < 0) { ++noProgram; continue; }
-
-            const int bankMsb = processor.styleParser.channelBankMsb[static_cast<size_t>(channel)];
-            const int bankLsb = processor.styleParser.channelBankLsb[static_cast<size_t>(channel)];
-            if (processor.queueProgramChangeForTrack(sourceIndex, bankMsb, bankLsb, program))
-                ++sent;
-            else
+            const int gmProgram = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
+            if (gmProgram < 0 || gmProgram > 127) { ++noProgram; continue; }
+            if (!processor.tracks[static_cast<size_t>(sourceIndex)].hostedPluginName.containsIgnoreCase("Jade")
+                || processor.tracks[static_cast<size_t>(sourceIndex)].pluginInstance == nullptr) {
                 ++noPlugin;
+                continue;
+            }
+            const auto candidates = jadePresetCandidatesForGM(gmProgram);
+            if (processor.selectProgramByPresetNamesForTrack(sourceIndex, candidates))
+                ++matched;
+            else
+                ++noPreset;
         }
-
         scanStatusLabel.setText(
-            "Style Program Change queued: " + juce::String(sent)
-            + " tracks; no program in style: " + juce::String(noProgram)
-            + "; no hosted VSTi: " + juce::String(noPlugin) + ".",
+            "GM → JADE presets matched: " + juce::String(matched)
+            + "; preset not found: " + juce::String(noPreset)
+            + "; JADE not loaded: " + juce::String(noPlugin)
+            + "; GM program missing: " + juce::String(noProgram) + ".",
             juce::dontSendNotification);
     };
     addAndMakeVisible(applyStyleProgramChangeBtn);
