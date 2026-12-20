@@ -1758,8 +1758,9 @@ void TyrosArrangerEditor::resized() {
         octaveTransposeSelectors[i].setBounds(toScreen(tx + 5.0f, mixY + 216.0f, colW - 10.0f, 18.0f));
         pluginSelectButtons[i].setVisible(true);
         pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
-        pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + 246.0f, colW - 6.0f, 22.0f));
-        pluginOpenButtons[i].setVisible(false);
+        pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + 239.0f, colW - 6.0f, 20.0f));
+        pluginOpenButtons[i].setVisible(true);
+        pluginOpenButtons[i].setBounds(toScreen(tx + (colW - 14.0f) * 0.5f, mixY + 260.0f, 14.0f, 14.0f));
     }
 
     // Six-octave keyboard: C2 through B7 (42 white keys), raised toward the upper panel. Widening the window
