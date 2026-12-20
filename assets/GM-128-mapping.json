@@ -1,693 +1,915 @@
 {
-  "title": "JADE GM 128 mapping",
-  "description": "User-specified GM order. gm_program is the authoritative position; do not reorder by JADE preset name, factory program number, or card order.",
+  "title": "JADE GM 128 mapping with JD-990 Internal SysEx selectors",
+  "description": "User-defined GM order 1-128. Where supplied by the user, each GM slot points to a JD-990 Internal preset via the exact Roland DT1 SysEx selector. Repeated GM ranges intentionally point to the same Internal preset. Unlisted GM slots retain the previously documented expansion-preset mapping.",
   "source_files": [
     "assets/GM.syx",
     "assets/GM.syx.json"
   ],
   "total_gm_programs": 128,
   "included_sysex_presets": 9,
-  "note": "GM.syx contains 9 patch payloads. Name matching (ignoring leading preset numbers and punctuation) verifies 8 mappings; the Harpsichord mapping points to a different preset name and is not assigned. Entries 10-128 still require their source patch data. source is the first card named by the user; source_options preserves alternatives where supplied.",
+  "note": "The user's Internal-bank SysEx selector list has been incorporated for the GM slots explicitly covered. GM positions not listed by the user remain unresolved against Internal memory. No patch payloads are fabricated.",
   "patches": [
     {
       "gm_program": 1,
       "gm_name": "Acoustic Grand Piano",
       "jade_preset": "001 St.Concert",
-      "source": "SR-JV80-09 Session",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 11 Ac. Piano 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 00 67 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 2,
       "gm_name": "Bright Acoustic Piano",
       "jade_preset": "002 9ft.Grand 1",
-      "source": "SR-JV80-09 Session",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 12 Ac. Piano 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 01 66 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 3,
       "gm_name": "Electric Grand Piano",
       "jade_preset": "003 E. Grand 1",
-      "source": "SR-JV80-01 Pop",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 13 Mellow Piano",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 02 65 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 4,
       "gm_name": "Honky-tonk Piano",
       "jade_preset": "004 Euro Classic",
-      "source": "SR-JV80-09 Session",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 14 Pop Piano",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 03 64 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 5,
       "gm_name": "Electric Piano 1 (Rhodes)",
       "jade_preset": "005 Dyna Rhodes",
-      "source": "SR-JV80-01 Pop",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 15 E.Piano 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 04 63 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 6,
       "gm_name": "Electric Piano 2 (DX/FM)",
       "jade_preset": "007 LA Session",
-      "source": "SR-JV80-09 Session",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 16 E.Piano 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 05 62 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 7,
       "gm_name": "Harpsichord",
       "jade_preset": "185 Classical Gt lub Harpsichord",
-      "source": "SR-JV80-02 Orchestral",
-      "source_options": [
-        "SR-JV80-02 Orchestral",
-        "SR-JV80-06 Dance"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 63 Crystal Rhodes 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2A 3C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 8,
       "gm_name": "Clavi",
       "jade_preset": "009 Clav 1x 4",
-      "source": "SR-JV80-01 Pop",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 17 Clav 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 06 61 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 9,
       "gm_name": "Celesta",
       "jade_preset": "021 Celeste",
-      "source": "SR-JV80-01 Pop",
-      "sysex_source_available": true,
-      "sysex_status": "name_match_in_GM.syx"
+      "source": "JD-990 Internal",
+      "sysex_source_available": false,
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 64 Crystal Rhodes 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2B 3B F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 10,
       "gm_name": "Glockenspiel",
       "jade_preset": "115 Glockenspiel / MalletStack",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 56 Bell Tree",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 25 42 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 11,
       "gm_name": "Music Box",
       "jade_preset": "022 Toy Piano",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 61 Music Box",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 28 3E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 12,
       "gm_name": "Vibraphone",
       "jade_preset": "Vibra Rhodes / Vibes",
-      "source": "SR-JV80-09 Session",
-      "source_options": [
-        "SR-JV80-09 Session",
-        "SR-JV80-03 Piano"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 51 Vibraphone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 20 47 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 13,
       "gm_name": "Marimba",
       "jade_preset": "Marimba",
-      "source": "SR-JV80-05 World",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 52 Marimba",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 21 46 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 14,
       "gm_name": "Xylophone",
       "jade_preset": "Xylophone",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 53 Xylophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 22 45 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 15,
       "gm_name": "Tubular Bells",
       "jade_preset": "TubularBells",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 55 Tubular Bells",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 24 43 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 16,
       "gm_name": "Dulcimer",
       "jade_preset": "057 Cimbalon 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 54 Kalimba",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 23 44 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 17,
       "gm_name": "Drawbar Organ",
       "jade_preset": "011 Ballad Org. 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 21 B3 Organ 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 08 5F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 18,
       "gm_name": "Percussive Organ",
       "jade_preset": "014 Jazz Organ 3",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 22 B3 Organ 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 09 5E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 19,
       "gm_name": "Rock Organ",
       "jade_preset": "218 B3 Filth",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 23 Rock Organ",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0A 5D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 20,
       "gm_name": "Church Organ",
       "jade_preset": "019 Pipe Organ 4",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 25 Pipe Organ 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0C 5B F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 21,
       "gm_name": "Reed Organ",
       "jade_preset": "018 60s Organ x 4",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 26 Pipe Organ 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0D 5A F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 22,
       "gm_name": "Accordion",
       "jade_preset": "098 Accordion 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 27 Accordion",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0E 59 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 23,
       "gm_name": "Harmonica",
       "jade_preset": "097 Harmonica Sw",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 28 Harmonica",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0F 58 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 24,
       "gm_name": "Tango Accordion",
       "jade_preset": "099 Accordion 2",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 24 Jazz Organ",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 0B 5C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 25,
       "gm_name": "Acoustic Guitar (nylon)",
       "jade_preset": "041 Super Nylon",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 31 Nylon Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 10 57 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 26,
       "gm_name": "Acoustic Guitar (steel)",
       "jade_preset": "Steel Guitar",
-      "source": "SR-JV80-09 Session",
-      "source_options": [
-        "SR-JV80-09 Session",
-        "SR-JV80-07 Super Sound Set"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 32 Steel Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 11 56 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 27,
       "gm_name": "Electric Guitar (jazz)",
       "jade_preset": "042 Jazz Guitar",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 33 Jazz Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 12 55 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 28,
       "gm_name": "Electric Guitar (clean)",
       "jade_preset": "049 Funk Gtr",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 34 Clean Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 13 54 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 29,
       "gm_name": "Electric Guitar (muted)",
       "jade_preset": "089 Phazy Chunk",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 35 Mute Guitar",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 14 53 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 30,
       "gm_name": "Overdriven Guitar",
       "jade_preset": "051 Lead Gt 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 36 Overdrive Gtr",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 15 52 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 31,
       "gm_name": "Distortion Guitar",
       "jade_preset": "050 Heavy Duty",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 37 Distortion Gtr",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 16 51 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 32,
       "gm_name": "Guitar Harmonics",
       "jade_preset": "053 Lead Gt 3",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 38 Gtr Harmonics",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 17 50 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 33,
       "gm_name": "Acoustic Bass",
       "jade_preset": "025 Ac. Bass 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 41 Ac. Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 18 4F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 34,
       "gm_name": "Electric Bass (finger)",
       "jade_preset": "030 Jazz Bass",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 42 Finger Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 19 4E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 35,
       "gm_name": "Electric Bass (pick)",
       "jade_preset": "031 P. Bass",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 43 Pick Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1A 4D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 36,
       "gm_name": "Fretless Bass",
       "jade_preset": "027 Ac Fretless",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 44 Fretless Bass",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1B 4C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 37,
       "gm_name": "Slap Bass 1",
       "jade_preset": "032 P. Funk V-Sw",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 45 Slap Bass 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1C 4B F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 38,
       "gm_name": "Slap Bass 2",
       "jade_preset": "033 Stick",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 46 Slap Bass 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1D 4A F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 39,
       "gm_name": "Synth Bass 1",
       "jade_preset": "House Bass",
-      "source": "SR-JV80-06 Dance",
-      "source_options": [
-        "SR-JV80-06 Dance",
-        "SR-JV80-04 Vintage Synth"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 47 Synth Bass 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1E 49 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 40,
       "gm_name": "Synth Bass 2",
       "jade_preset": "038 Sync Bass",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 48 Synth Bass 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 1F 48 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 41,
       "gm_name": "Violin",
       "jade_preset": "050 Solo Vln 1",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 42,
       "gm_name": "Viola",
       "jade_preset": "058 Stereo Viola",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 43,
       "gm_name": "Cello",
       "jade_preset": "061 Solo Vc 2",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 44,
       "gm_name": "Contrabass",
       "jade_preset": "065 Solo Cb 1",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 63 Solo Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2A 3D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 45,
       "gm_name": "Tremolo Strings",
       "jade_preset": "008 Agitato Vls1",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 64 Tremolo Str",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2B 3C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 46,
       "gm_name": "Pizzicato Strings",
       "jade_preset": "076 Pizzicato 2",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 65 Pizzicato Str",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2C 3B F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 47,
       "gm_name": "Orchestral Harp",
       "jade_preset": "186 Harp 1",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 57 Harp",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 26 41 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 48,
       "gm_name": "Timpani",
       "jade_preset": "Timpani",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 58 Timpani",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 27 40 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 49,
       "gm_name": "String Ensemble 1",
       "jade_preset": "001 Warm Violins",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 61 Silky Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 28 3F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 50,
       "gm_name": "String Ensemble 2",
       "jade_preset": "012 Vienna Strgs",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 62 Warm Strings",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 29 3E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 51,
       "gm_name": "Synth Strings 1",
       "jade_preset": "JP-8 Strings",
-      "source": "SR-JV80-04 Vintage Synth",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 66 Synth Strings 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2D 3A F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 52,
       "gm_name": "Synth Strings 2",
       "jade_preset": "015 Soft Strings",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 67 Synth Strings 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2E 39 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 53,
       "gm_name": "Choir Aahs",
       "jade_preset": "227 Choir 1",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 11 Lovely Vox Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 00 66 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 54,
       "gm_name": "Voice Oohs",
       "jade_preset": "024 Mmmms",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 12 Choir Aahs",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 01 65 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 55,
       "gm_name": "Synth Voice",
       "jade_preset": "022 Dream Voices",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 13 Synth Vox",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 02 64 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 56,
       "gm_name": "Orchestra Hit",
       "jade_preset": "182 Major Stab!",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 68 Orch Hit",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 2F 38 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 57,
       "gm_name": "Trumpet",
       "jade_preset": "043 Legato Tpt",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 71 Trumpet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 30 37 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 58,
       "gm_name": "Trombone",
       "jade_preset": "Trombone",
-      "source": "SR-JV80-02 Orchestral",
-      "source_options": [
-        "SR-JV80-02 Orchestral",
-        "SR-JV80-10 Bass & Drums"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 72 Trombone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 31 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 59,
       "gm_name": "Tuba",
       "jade_preset": "078 Tuba",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 73 French Horn",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 32 35 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 60,
       "gm_name": "Muted Trumpet",
       "jade_preset": "136 MuteHrn Sect",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 73 French Horn",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 32 35 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 61,
       "gm_name": "French Horn",
       "jade_preset": "French Horn",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 73 French Horn",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 32 35 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 62,
       "gm_name": "Brass Section",
       "jade_preset": "034 SessionBrass",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 74 Brass Sect",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 33 34 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 63,
       "gm_name": "Synth Brass 1",
       "jade_preset": "129 Analog Brs 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 75 Synth Brass 1",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 34 33 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 64,
       "gm_name": "Synth Brass 2",
       "jade_preset": "OB Brass",
-      "source": "SR-JV80-04 Vintage Synth",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 76 Synth Brass 2",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 35 32 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 65,
       "gm_name": "Soprano Sax",
       "jade_preset": "081 Soprano Sax",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 66,
       "gm_name": "Alto Sax",
       "jade_preset": "Alto Sax",
-      "source": "SR-JV80-09 Session",
-      "source_options": [
-        "SR-JV80-09 Session",
-        "SR-JV80-07 Super Sound Set"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 67,
       "gm_name": "Tenor Sax",
       "jade_preset": "047 Super Tenor",
-      "source": "SR-JV80-09 Session",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 68,
       "gm_name": "Baritone Sax",
       "jade_preset": "Baritone Sax",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 81 Saxophone",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 38 2F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 69,
       "gm_name": "Oboe",
       "jade_preset": "092 Oboe 1",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 70,
       "gm_name": "English Horn",
       "jade_preset": "097 English Hrn1",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 71,
       "gm_name": "Bassoon",
       "jade_preset": "077 Bassoon",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 72,
       "gm_name": "Clarinet",
       "jade_preset": "075 Clarinet",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 82 Oboe / Clarinet",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 39 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 73,
       "gm_name": "Piccolo",
       "jade_preset": "Piccolo",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 74,
       "gm_name": "Flute",
       "jade_preset": "073 Jazzy Flute",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 75,
       "gm_name": "Recorder",
       "jade_preset": "091 Recorder",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 76,
       "gm_name": "Pan Flute",
       "jade_preset": "Pan Flute",
-      "source": "SR-JV80-05 World",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 83 Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3A 2D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 77,
       "gm_name": "Blown Bottle",
       "jade_preset": "Bottle Blow",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 78,
       "gm_name": "Shakuhachi",
       "jade_preset": "056 Shakupeace",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 79,
       "gm_name": "Whistle",
       "jade_preset": "Whistle",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 80,
       "gm_name": "Ocarina",
       "jade_preset": "Ocarina",
-      "source": "SR-JV80-05 World",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-A 84 Pan Flute",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 00 3B 2C F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 81,
       "gm_name": "Lead 1 (square)",
       "jade_preset": "Square Lead",
-      "source": "SR-JV80-04 Vintage Synth",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 21 Square Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 08 5E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 82,
       "gm_name": "Lead 2 (sawtooth)",
       "jade_preset": "125 Classic Lead",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 22 Saw Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 09 5D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 83,
@@ -727,7 +949,10 @@
       "jade_preset": "I-87 Analog 5th Lead",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 87 Analog 5th Lead",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 3E 28 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 88,
@@ -743,15 +968,21 @@
       "jade_preset": "I-18 Fantasia 990",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 18 Fantasia 990",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 07 5F F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 90,
       "gm_name": "Pad 2 (warm)",
       "jade_preset": "Warm Pad",
-      "source": "SR-JV80-04 Vintage Synth",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 31 Warm Pad",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 10 56 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 91,
@@ -799,7 +1030,10 @@
       "jade_preset": "I-42 Dawn Sweep",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 42 Dawn Sweep",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 19 4D F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 97,
@@ -847,7 +1081,10 @@
       "jade_preset": "I-66 Ghosts",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 66 Ghosts",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 2D 39 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 103,
@@ -855,7 +1092,10 @@
       "jade_preset": "I-52 Golden Sands",
       "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 52 Golden Sands",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 21 45 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 104,
@@ -869,203 +1109,276 @@
       "gm_program": 105,
       "gm_name": "Sitar",
       "jade_preset": "062 Ravi Sitar",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 106,
       "gm_name": "Banjo",
       "jade_preset": "046 Banjo 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 107,
       "gm_name": "Shamisen",
       "jade_preset": "059 Shamisentur",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 108,
       "gm_name": "Koto",
       "jade_preset": "061 Electrc Koto",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 109,
       "gm_name": "Kalimba",
       "jade_preset": "058 Sanza 1",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 110,
       "gm_name": "Bag pipe",
       "jade_preset": "Bagpipes",
-      "source": "SR-JV80-05 World",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 111,
       "gm_name": "Fiddle",
       "jade_preset": "Fiddle",
-      "source": "SR-JV80-17 Country",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 112,
       "gm_name": "Shanai",
       "jade_preset": "Shanai",
-      "source": "SR-JV80-05 World",
-      "source_options": [
-        "SR-JV80-05 World",
-        "SR-JV80-14 Asia"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 71 Sitar / Ethnic",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 30 36 F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 113,
       "gm_name": "Tinkle Bell",
       "jade_preset": "023 Snow Bells",
-      "source": "SR-JV80-01 Pop",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 114,
       "gm_name": "Agogo",
       "jade_preset": "Agogo",
-      "source": "SR-JV80-05 World",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 115,
       "gm_name": "Steel Drums",
       "jade_preset": "Steel Drums",
-      "source": "SR-JV80-05 World",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 116,
       "gm_name": "Woodblock",
       "jade_preset": "Woodblock",
-      "source": "SR-JV80-05 World",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 117,
       "gm_name": "Taiko Drum",
       "jade_preset": "Taiko",
-      "source": "SR-JV80-14 Asia",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 118,
       "gm_name": "Melodic Tom",
       "jade_preset": "Tom",
-      "source": "SR-JV80-10 Bass & Drums",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 119,
       "gm_name": "Synth Drum",
       "jade_preset": "808 Tom",
-      "source": "SR-JV80-06 Dance",
-      "source_options": [
-        "SR-JV80-06 Dance",
-        "SR-JV80-11 Techno"
-      ],
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 120,
       "gm_name": "Reverse Cymbal",
       "jade_preset": "Rev Cymbal",
-      "source": "SR-JV80-02 Orchestral",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 121,
       "gm_name": "Guitar Fret Noise",
       "jade_preset": "Gtr Fret Noise",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 122,
       "gm_name": "Breath Noise",
       "jade_preset": "Breath",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 123,
       "gm_name": "Seashore",
       "jade_preset": "Seashore",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 124,
       "gm_name": "Bird Tweet",
       "jade_preset": "Bird",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 125,
       "gm_name": "Telephone Ring",
       "jade_preset": "Telephone",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 126,
       "gm_name": "Helicopter",
       "jade_preset": "Helicopter",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 127,
       "gm_name": "Applause",
       "jade_preset": "Applause",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     },
     {
       "gm_program": 128,
       "gm_name": "Gunshot",
       "jade_preset": "Gunshot",
-      "source": "SR-JV80-07 Super Sound Set",
+      "source": "JD-990 Internal",
       "sysex_source_available": false,
-      "sysex_status": "matching_patch_payload_not_verified"
+      "sysex_status": "internal_patch_select_message_available_patch_payload_not_included",
+      "internal_preset": "I-B 81 SFX / Perc",
+      "sysex_select": "F0 41 10 57 12 01 10 08 00 01 38 2E F7",
+      "sysex_checksum_verified": true
     }
   ],
   "verified_exact_mapping_count": 5,
-  "verified_name_matches": 8
+  "verified_name_matches": 8,
+  "internal_sysex_selectors": {
+    "protocol": "Roland DT1",
+    "device_id": "10",
+    "model_id": "57",
+    "address_base": "01 10 08",
+    "note": "Selectors are preset-selection/data-set messages, not patch dumps. They do not contain the sound parameters needed to create or transfer a standalone 128-patch bank.",
+    "selector_count": 112,
+    "checksum_valid_count": 112
+  }
 }
