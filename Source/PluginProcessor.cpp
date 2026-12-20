@@ -566,6 +566,24 @@ bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, 
     return false;
 }
 
+bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program) {
+    if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size())
+        || program < 0 || program > 127)
+        return false;
+
+    const juce::ScopedLock lock(pluginInstanceLock);
+    auto& track = tracks[static_cast<size_t>(trackIndex)];
+    if (track.pluginInstance == nullptr || !track.hostedPluginName.containsIgnoreCase("Jade"))
+        return false;
+
+    track.pendingProgramBankMsb.store(juce::jlimit(0, 127, bankMsb));
+    track.pendingProgramBankLsb.store(juce::jlimit(0, 127, bankLsb));
+    track.pendingProgramNumber.store(program);
+    track.pendingProgramChange.store(true);
+    return true;
+}
+
+
 bool TyrosArrangerProcessor::isPluginLoadingForTrack(int trackIndex) const {
     if (trackIndex < 0 || trackIndex >= 24) return false;
     return pluginLoading[static_cast<size_t>(trackIndex)].load();
@@ -1115,6 +1133,18 @@ void TyrosArrangerProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce
                 for (int z = 0; z < 3; ++z) {
                     if (i == zoneTrack[z])
                         slotMidi.addEvents(zoneMidi[z], 0, numSamples, 0);
+                }
+
+                // Apply queued style Program Change messages on channel 1 of each
+                // hosted instrument. Each arranger slot owns its own plugin instance,
+                // and style notes are also mirrored to channel 1 for channel-agnostic VSTi.
+                if (tracks[i].pendingProgramChange.exchange(false)) {
+                    const int bankMsb = juce::jlimit(0, 127, tracks[i].pendingProgramBankMsb.load());
+                    const int bankLsb = juce::jlimit(0, 127, tracks[i].pendingProgramBankLsb.load());
+                    const int program = juce::jlimit(0, 127, tracks[i].pendingProgramNumber.load());
+                    slotMidi.addEvent(juce::MidiMessage::controllerEvent(1, 0, bankMsb), 0);
+                    slotMidi.addEvent(juce::MidiMessage::controllerEvent(1, 32, bankLsb), 0);
+                    slotMidi.addEvent(juce::MidiMessage::programChange(1, program), 0);
                 }
 
                 auto* inst = tracks[i].pluginInstance.get();
