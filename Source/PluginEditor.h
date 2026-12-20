@@ -247,6 +247,7 @@ private:
 
     std::array<juce::Label, 24> trackNameLabels;
     std::array<juce::Label, 24> trackToneLabels;
+    std::array<juce::ComboBox, 24> gmProgramSelectors;
     std::array<juce::ToggleButton, 24> soloButtons;
     std::array<float, 24> meterPeakHold{};
     std::array<juce::ToggleButton, 24> muteButtons;

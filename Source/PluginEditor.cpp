@@ -895,7 +895,24 @@ setResizable(true, true);
         trackToneLabels[i].setJustificationType(juce::Justification::centred);
         trackToneLabels[i].setFont(juce::Font(juce::FontOptions(7.5f)));
         trackToneLabels[i].setColour(juce::Label::textColourId, juce::Colour(0xffffb16d));
+        trackToneLabels[i].setTooltip("Hosted instrument: " + processor.tracks[i].hostedPluginName);
         addAndMakeVisible(trackToneLabels[i]);
+
+        gmProgramSelectors[i].setColour(juce::ComboBox::backgroundColourId, juce::Colour(0xff111820));
+        gmProgramSelectors[i].setColour(juce::ComboBox::textColourId, juce::Colour(0xffffbd83));
+        gmProgramSelectors[i].setColour(juce::ComboBox::outlineColourId, juce::Colour(0xff5b6878));
+        gmProgramSelectors[i].setColour(juce::ComboBox::arrowColourId, juce::Colour(0xffff8a3d));
+        for (int gm = 0; gm < static_cast<int>(kGMProgramMap.size()); ++gm)
+            gmProgramSelectors[i].addItem(juce::String(gm + 1).paddedLeft('0', 3) + "  " + kGMProgramMap[static_cast<size_t>(gm)].name, gm + 1);
+        gmProgramSelectors[i].setSelectedId(processor.tracks[i].selectedGmProgram.load() + 1, juce::dontSendNotification);
+        gmProgramSelectors[i].setTooltip("GM 1-128: wybierz pozycję, aby wysłać odpowiadający jej komunikat SysEx do JD-990.");
+        gmProgramSelectors[i].onChange = [this, i]() {
+            const int trackIndex = getBoundTrackForSlot(i);
+            const int selected = gmProgramSelectors[i].getSelectedId() - 1;
+            if (selected >= 0 && selected < 128)
+                processor.queueGmProgramForTrack(trackIndex, selected);
+        };
+        addAndMakeVisible(gmProgramSelectors[i]);
 
         soloButtons[i].setButtonText("");
         soloButtons[i].setTooltip("Solo this track (S)");
@@ -1674,6 +1691,7 @@ void TyrosArrangerEditor::resized() {
         octaveTransposeSelectors[i].setVisible(false);
         pluginSelectButtons[i].setVisible(false);
         pluginOpenButtons[i].setVisible(false);
+        gmProgramSelectors[i].setVisible(false);
     }
 
     // Screen 1 section tiles are rebuilt from the currently loaded style.
@@ -1747,6 +1765,13 @@ void TyrosArrangerEditor::resized() {
         trackToneLabels[i].setText(toneName, juce::dontSendNotification);
         trackNameLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 1.0f, colW - 4.0f, 18.0f));
         trackToneLabels[i].setBounds(toScreen(tx + 2.0f, mixY + 19.0f, colW - 4.0f, 16.0f));
+        trackToneLabels[i].setVisible(false);
+        gmProgramSelectors[i].setVisible(true);
+        gmProgramSelectors[i].setSelectedId(processor.tracks[trk].selectedGmProgram.load() + 1, juce::dontSendNotification);
+        gmProgramSelectors[i].setBounds(toScreen(tx + 2.0f, mixY + 19.0f, colW - 4.0f, 17.0f));
+        gmProgramSelectors[i].setTooltip("GM " + juce::String(processor.tracks[trk].selectedGmProgram.load() + 1)
+            + ": " + kGMProgramMap[static_cast<size_t>(processor.tracks[trk].selectedGmProgram.load())].name
+            + " | Instrument: " + processor.tracks[trk].hostedPluginName);
         const float buttonHalfWidth = (colW - 10.0f) * 0.5f;
         const float toggleSize = 12.0f;
         const float soloX = tx + 4.0f + (buttonHalfWidth - toggleSize) * 0.5f;

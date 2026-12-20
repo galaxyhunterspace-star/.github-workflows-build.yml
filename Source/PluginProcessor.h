@@ -3,6 +3,7 @@
 #include "ChordDetector.h"
 #include "StyleParser.h"
 #include "StyParser.h"
+#include "GMProgramMap.h"
 #include <array>
 #include <atomic>
 #include <set>
@@ -31,6 +32,8 @@ struct HostedTrackSlot {
     std::atomic<int> pendingProgramBankLsb{0};
     std::atomic<int> pendingProgramNumber{-1};
     std::atomic<bool> pendingProgramChange{false};
+    std::atomic<int> selectedGmProgram{0};
+    std::atomic<bool> pendingGmProgramChange{false};
     std::atomic<bool> recordArmed{false};
     juce::MidiMessageSequence recordedMidi;
     double recordedMidiOriginSeconds = -1.0;
@@ -95,6 +98,7 @@ public:
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program);
+    bool queueGmProgramForTrack(int trackIndex, int gmProgram);
     bool isPluginLoadingForTrack(int trackIndex) const;
     void clearPluginForTrack(int trackIndex);
     void clearAllHostedPlugins();
