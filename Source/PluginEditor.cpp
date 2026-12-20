@@ -805,8 +805,7 @@ setResizable(true, true);
                                 "więc plugin nie może obecnie bezpiecznie odczytać go bezpośrednio.\n\n"
                                 "Aby go zaimportować: otwórz Audya Style Compiler, wybierz „Source from Audya Style”, "
                                 "wskaż ten plik PAT i otwórz go. Program utworzy plik MIDI w tym samym folderze. "
-                                "Następnie wróć tutaj i wybierz wygenerowany plik .MID przyciskiem SELECT STYLE.\n\n"
-                                "Przycisk KETRON PAT HELP otwiera oficjalną stronę programu.");
+                                "Następnie wróć tutaj i wybierz wygenerowany plik .MID przyciskiem SELECT STYLE.");
                         } else {
                             juce::AlertWindow::showMessageBoxAsync(juce::MessageBoxIconType::WarningIcon, "Blad importu stylu",
                                 "Failed to load style: " + file.getFileName() + "\nReason: " + processor.styParser.lastDiagnostic);
@@ -816,11 +815,6 @@ setResizable(true, true);
             });
     };
     addAndMakeVisible(loadStyBtn);
-    ketronHelpBtn.setTooltip("Open the official Ketron Audya Style Compiler download page and PAT conversion instructions");
-    ketronHelpBtn.onClick = []() {
-        juce::URL("https://shop.ketron.it/en/software-2/audya-style-compiler").launchInDefaultBrowser();
-    };
-    addAndMakeVisible(ketronHelpBtn);
 
     scanPluginsBtn.onClick = [this]() {
         if (processor.isScanningPlugins.load()) {
@@ -1681,9 +1675,8 @@ void TyrosArrangerEditor::resized() {
     pitchWheelSlider.setBounds(toScreen(23.0f, 534.0f, 30.0f, 154.0f));
     modulationWheelSlider.setBounds(toScreen(77.0f, 534.0f, 30.0f, 154.0f));
 
-    // SELECT STYLE and the Ketron conversion help belong inside the ARRANGER ENGINE card.
+    // SELECT STYLE belongs inside the ARRANGER ENGINE card.
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
-    ketronHelpBtn.setBounds(toScreen(446.0f, 108.0f, 142.0f, 24.0f));
     // Top-right utility buttons
     loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 24.0f, 168.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
