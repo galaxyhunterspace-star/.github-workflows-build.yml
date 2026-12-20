@@ -96,6 +96,8 @@ public:
 
     std::array<HostedTrackSlot, 24> tracks;
     std::atomic<bool> isPlaying{false};
+    std::atomic<bool> panicRequested{false};
+    void requestMidiPanic() { panicRequested.store(true); }
     std::atomic<double> tempoBPM{120.0};
     std::atomic<int> splitPoint{60};
     std::atomic<int> soloSplitPoint1{72};
@@ -106,7 +108,7 @@ public:
     std::atomic<bool> autoFillIn{true};
     std::atomic<bool> dawSync{false};
     std::atomic<int> preferredMainVariation{static_cast<int>(SectionType::MainA)};
-    std::atomic<int> arrangerStartMode{0};
+    std::atomic<int> arrangerStartMode{1};
     std::atomic<bool> leftHandStartRequest{false};
     std::atomic<int> masterTranspose{0};
     // Live performance controls: MIDI pitch wheel (0..16383, centre 8192) and modulation CC1 (0..127).
