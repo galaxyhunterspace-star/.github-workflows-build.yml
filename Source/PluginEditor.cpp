@@ -834,9 +834,9 @@ setResizable(true, true);
     addAndMakeVisible(scanPluginsBtn);
     vstOptionsBtn.onClick = [this]() { openVstOptionsDialog(); };
     addAndMakeVisible(vstOptionsBtn);
-    jadeBtn.onClick = [this]() { applyJadeToInstrumentTracks(); };
-    jadeBtn.setTooltip("Load JADE on all non-percussion style tracks and choose the closest matching available program");
-    addAndMakeVisible(jadeBtn);
+    loadSelectedVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(); };
+    loadSelectedVstiBtn.setTooltip("Choose one scanned VST instrument and load it on every non-percussion style track");
+    addAndMakeVisible(loadSelectedVstiBtn);
     scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
     scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff07836));
     scanStatusLabel.setJustificationType(juce::Justification::centredLeft);
@@ -1017,23 +1017,46 @@ void TyrosArrangerEditor::openPluginEditorForTrack(int trackIndex) {
     window->toFront(true);
 }
 
-void TyrosArrangerEditor::applyJadeToInstrumentTracks() {
+void TyrosArrangerEditor::openPluginBatchSelectionMenu() {
     if (processor.isScanningPlugins.load()) {
-        scanStatusLabel.setText("Wait for the VSTi scan to finish before loading JADE.", juce::dontSendNotification);
+        scanStatusLabel.setText("Wait for the VSTi scan to finish before selecting an instrument.", juce::dontSendNotification);
         return;
     }
 
-    juce::PluginDescription jadeDescription;
-    bool foundJade = false;
+    std::vector<juce::PluginDescription> descriptions;
     for (const auto& desc : processor.knownPlugins.getTypes()) {
-        if (TyrosArrangerProcessor::isInstrumentPlugin(desc) && desc.name.trim().equalsIgnoreCase("JADE")) {
-            jadeDescription = desc;
-            foundJade = true;
-            break;
-        }
+        if (TyrosArrangerProcessor::isInstrumentPlugin(desc))
+            descriptions.push_back(desc);
     }
-    if (!foundJade) {
-        scanStatusLabel.setText("JADE not found. Run SCAN VSTi and check the instrument list.", juce::dontSendNotification);
+    std::stable_sort(descriptions.begin(), descriptions.end(), [](const auto& a, const auto& b) {
+        const int byName = a.name.compareIgnoreCase(b.name);
+        return byName == 0 ? a.pluginFormatName.compareIgnoreCase(b.pluginFormatName) < 0 : byName < 0;
+    });
+
+    if (descriptions.empty()) {
+        scanStatusLabel.setText("No VST instruments found. Run SCAN VSTi first.", juce::dontSendNotification);
+        return;
+    }
+
+    juce::PopupMenu menu;
+    for (size_t index = 0; index < descriptions.size(); ++index) {
+        const auto& desc = descriptions[index];
+        menu.addItem(100 + static_cast<int>(index), desc.name + " [" + desc.pluginFormatName + "]");
+    }
+
+    juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&loadSelectedVstiBtn),
+        [safeThis, descriptions = std::move(descriptions)](int result) {
+            if (safeThis == nullptr || result < 100
+                || result - 100 >= static_cast<int>(descriptions.size()))
+                return;
+            safeThis->applyPluginToInstrumentTracks(descriptions[static_cast<size_t>(result - 100)]);
+        });
+}
+
+void TyrosArrangerEditor::applyPluginToInstrumentTracks(const juce::PluginDescription& selectedDescription) {
+    if (processor.isScanningPlugins.load()) {
+        scanStatusLabel.setText("Wait for the VSTi scan to finish before loading the instrument.", juce::dontSendNotification);
         return;
     }
 
@@ -1068,34 +1091,39 @@ void TyrosArrangerEditor::applyJadeToInstrumentTracks() {
         return;
     }
 
-    jadeBtn.setEnabled(false);
-    jadeBtn.setButtonText("LOADING...");
-    scanStatusLabel.setText("Loading JADE on " + juce::String(static_cast<int>(targets.size()))
+    loadSelectedVstiBtn.setEnabled(false);
+    loadSelectedVstiBtn.setButtonText("LOADING...");
+    scanStatusLabel.setText("Loading " + selectedDescription.name + " on "
+                            + juce::String(static_cast<int>(targets.size()))
                             + " instrumental tracks...", juce::dontSendNotification);
     auto completed = std::make_shared<int>(0);
     auto loaded = std::make_shared<int>(0);
     auto presetMatched = std::make_shared<int>(0);
     const int total = static_cast<int>(targets.size());
+    const juce::String selectedName = selectedDescription.name;
     juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
 
     for (const auto& target : targets) {
-        processor.loadPluginForTrack(target.trackIndex, jadeDescription,
-            [safeThis, target, completed, loaded, presetMatched, total](bool ok, juce::String error) {
+        processor.loadPluginForTrack(target.trackIndex, selectedDescription,
+            [safeThis, target, completed, loaded, presetMatched, total, selectedName](bool ok, juce::String error) {
                 if (safeThis == nullptr) return;
                 if (ok) {
                     ++(*loaded);
                     if (safeThis->processor.selectBestProgramForTrack(target.trackIndex, target.hint))
                         ++(*presetMatched);
-                } else if (error.isNotEmpty()) {
-                    safeThis->scanStatusLabel.setTooltip(error);
+                    safeThis->pluginSelectButtons[target.trackIndex].setButtonText(selectedName);
+                } else {
+                    if (error.isNotEmpty())
+                        safeThis->scanStatusLabel.setTooltip(error);
+                    safeThis->pluginSelectButtons[target.trackIndex].setButtonText("INT");
                 }
                 ++(*completed);
                 if (*completed == total) {
-                    safeThis->jadeBtn.setEnabled(true);
-                    safeThis->jadeBtn.setButtonText("JADE");
+                    safeThis->loadSelectedVstiBtn.setEnabled(true);
+                    safeThis->loadSelectedVstiBtn.setButtonText("Load Selected VSTi");
                     safeThis->scanStatusLabel.setText(
-                        "JADE loaded: " + juce::String(*loaded) + "/" + juce::String(total)
-                        + " tracks; matching presets selected: " + juce::String(*presetMatched) + ".",
+                        selectedName + " loaded: " + juce::String(*loaded) + "/" + juce::String(total)
+                        + " instrumental tracks; matching presets selected: " + juce::String(*presetMatched) + ".",
                         juce::dontSendNotification);
                 }
             });
@@ -1658,7 +1686,7 @@ void TyrosArrangerEditor::resized() {
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     ketronHelpBtn.setBounds(toScreen(446.0f, 108.0f, 142.0f, 24.0f));
     // Top-right utility buttons
-    jadeBtn.setBounds(toScreen(1156.0f, 24.0f, 104.0f, 26.0f));
+    loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 24.0f, 168.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
     vstOptionsBtn.setBounds(toScreen(1384.0f, 24.0f, 114.0f, 26.0f));
     scanStatusLabel.setBounds(toScreen(382.0f, 42.0f, 760.0f, 20.0f));
