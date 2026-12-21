@@ -692,6 +692,45 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
     return true;
 }
 
+
+juce::String TyrosArrangerProcessor::getProgramInventoryInfoForTrack(int trackIndex) {
+    if (trackIndex < 0 || trackIndex >= static_cast<int>(tracks.size()))
+        return "Invalid track.";
+
+    const juce::ScopedLock lock(pluginInstanceLock);
+    auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
+    if (instance == nullptr)
+        return "Track " + juce::String(trackIndex + 1) + ": no instrument loaded.";
+
+    const int count = instance->getNumPrograms();
+    const int current = instance->getCurrentProgram();
+    juce::String result = "Track " + juce::String(trackIndex + 1)
+        + " (" + tracks[static_cast<size_t>(trackIndex)].hostedPluginName + "): "
+        + juce::String(count) + " programs exposed by VST interface";
+
+    if (count > 0) {
+        const auto currentName = (current >= 0 && current < count)
+            ? instance->getProgramName(current).trim() : juce::String("unknown");
+        result += "; current #" + juce::String(current) + " = " + currentName;
+
+        const int sampleCount = juce::jmin(4, count);
+        result += "; first: ";
+        for (int i = 0; i < sampleCount; ++i) {
+            if (i > 0) result += " | ";
+            result += juce::String(i) + ":" + instance->getProgramName(i).trim();
+        }
+        if (count > sampleCount) {
+            result += "; last: ";
+            const int start = juce::jmax(sampleCount, count - 4);
+            for (int i = start; i < count; ++i) {
+                if (i > start) result += " | ";
+                result += juce::String(i) + ":" + instance->getProgramName(i).trim();
+            }
+        }
+    }
+    return result;
+}
+
 bool TyrosArrangerProcessor::selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint) {
     if (trackIndex < 0 || trackIndex >= 24) return false;
     const juce::ScopedLock lock(pluginInstanceLock);

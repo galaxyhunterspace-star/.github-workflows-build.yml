@@ -95,6 +95,7 @@ public:
                             std::function<void(bool, juce::String)> completion = {});
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint,
                                   juce::String* selectedProgramName = nullptr, int* matchScore = nullptr);
+    juce::String getProgramInventoryInfoForTrack(int trackIndex);
     bool selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program);
     int queueStyleProgramChanges(bool includeBankSelect);

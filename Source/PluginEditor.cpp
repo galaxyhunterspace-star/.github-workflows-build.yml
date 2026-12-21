@@ -976,6 +976,24 @@ setResizable(true, true);
                 "JADE AUTO ASSIGN", matchReport.joinIntoString("\n"));
     };
     addAndMakeVisible(applyStyleProgramChangeBtn);
+    jadeProgramTestBtn.setTooltip("Read the program count and sample names exposed by each loaded JADE VST instance. This test does not change presets or send MIDI.");
+    jadeProgramTestBtn.onClick = [this]() {
+        juce::StringArray report;
+        for (int track = 0; track < static_cast<int>(processor.tracks.size()); ++track) {
+            if (!processor.tracks[static_cast<size_t>(track)].hostedPluginName.containsIgnoreCase("Jade")
+                || processor.tracks[static_cast<size_t>(track)].pluginInstance == nullptr)
+                continue;
+            report.add(processor.getProgramInventoryInfoForTrack(track));
+        }
+        if (report.isEmpty())
+            report.add("No JADE VST instance is currently loaded.");
+        report.add("");
+        report.add("Before testing, select Expansion Cards in JADE and keep that selection active.");
+        report.add("This reports only what the VST interface exposes to the host.");
+        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::InfoIcon,
+            "JADE PROGRAM INVENTORY TEST", report.joinIntoString("\n"));
+    };
+    addAndMakeVisible(jadeProgramTestBtn);
     scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
     scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff07836));
     scanStatusLabel.setJustificationType(juce::Justification::centredLeft);
@@ -1938,6 +1956,7 @@ void TyrosArrangerEditor::resized() {
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Top-right utility buttons
     applyStyleProgramChangeBtn.setBounds(toScreen(886.0f, 8.0f, 196.0f, 26.0f));
+    jadeProgramTestBtn.setBounds(toScreen(886.0f, 68.0f, 196.0f, 26.0f));
     styleProgramModeSelector.setBounds(toScreen(886.0f, 38.0f, 196.0f, 24.0f));
     loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 8.0f, 168.0f, 26.0f));
     loadDrumsVstiBtn.setBounds(toScreen(1092.0f, 38.0f, 168.0f, 26.0f));
