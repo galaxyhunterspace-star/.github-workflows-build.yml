@@ -46,7 +46,11 @@ juce_add_plugin(UniversalArrangerVST
     PRODUCT_NAME "Universal Arranger"
 )
 
-target_sources(UniversalArrangerVST PRIVATE
+juce_add_binary_data(ArrangerSkinData SOURCES
+    Resources/galaxy_hunter_hardware_skin.jpg
+)
+
+ target_sources(UniversalArrangerVST PRIVATE
     Source/ChordDetector.h
     Source/StyleParser.h
     Source/StyParser.h
@@ -76,6 +80,7 @@ target_link_libraries(UniversalArrangerVST
         juce::juce_audio_utils
         juce::juce_audio_processors
         juce::juce_dsp
+        ArrangerSkinData
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
