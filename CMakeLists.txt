@@ -14,7 +14,14 @@ FetchContent_Declare(
     GIT_TAG 8.0.4
     GIT_SHALLOW TRUE
 )
-FetchContent_MakeAvailable(JUCE)\n\njuce_add_binary_data(ArrangerSkinAssets\n    SOURCES\n        Resources/Skin/metal_button.jpg\n        Resources/Skin/metal_knob.jpg\n        Resources/Skin/metal_fader.jpg\n)
+FetchContent_MakeAvailable(JUCE)
+
+juce_add_binary_data(ArrangerSkinAssets
+    SOURCES
+        Resources/Skin/metal_button.jpg
+        Resources/Skin/metal_knob.jpg
+        Resources/Skin/metal_fader.jpg
+)
 
 set(VST2_SDK_CANDIDATE "${CMAKE_CURRENT_SOURCE_DIR}/SDKs/VST2_SDK")
 set(HAS_VST2_SDK OFF)
@@ -75,7 +82,8 @@ target_link_libraries(UniversalArrangerVST
     PRIVATE
         juce::juce_audio_utils
         juce::juce_audio_processors
-        juce::juce_dsp\n        ArrangerSkinAssets
+        juce::juce_dsp
+        ArrangerSkinAssets
     PUBLIC
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags

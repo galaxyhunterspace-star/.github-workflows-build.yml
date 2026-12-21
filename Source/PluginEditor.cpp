@@ -1401,9 +1401,15 @@ void TyrosArrangerEditor::timerCallback() {
     loadStyBtn.getProperties().set("redPulse", !styleReadyNow && blinkPhase);
     loadSelectedVstiBtn.getProperties().set("redPulse", styleReadyNow && !melodyReady && blinkPhase);
     loadDrumsVstiBtn.getProperties().set("redPulse", styleReadyNow && melodyReady && hasDrumTracks && !drumsReady && blinkPhase);
+    // Child components need their own repaint after changing pulse properties.
+    loadStyBtn.repaint();
+    loadSelectedVstiBtn.repaint();
+    loadDrumsVstiBtn.repaint();
     for (int i = 0; i < kStyleSectionCount; ++i) {
         const bool active = static_cast<int>(processor.currentSection) == i;
-        sectionButtons[static_cast<size_t>(i)].getProperties().set("greenPulse", active && blinkPhase);
+        auto& sectionButton = sectionButtons[static_cast<size_t>(i)];
+        sectionButton.getProperties().set("greenPulse", active && blinkPhase);
+        sectionButton.repaint();
     }
     const int activeCount = getActiveStyleTrackCount() + 3;
     for (int i = 0; i < activeCount; ++i) {
