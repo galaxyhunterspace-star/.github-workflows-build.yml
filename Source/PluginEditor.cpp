@@ -884,38 +884,39 @@ setResizable(true, true);
     loadDrumsVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(true); };
     loadDrumsVstiBtn.setTooltip("Choose one scanned VST instrument and load it on percussion style tracks");
     addAndMakeVisible(loadDrumsVstiBtn);
-    applyStyleProgramChangeBtn.setTooltip("Send Bank Select MSB/LSB and Program Change from the loaded style to each hosted non-percussion track. Load Jade first.");
+    styleProgramModeSelector.addItem("PROGRAM CHANGE ONLY", 1);
+    styleProgramModeSelector.addItem("BANK SELECT + PROGRAM", 2);
+    styleProgramModeSelector.setSelectedId(2, juce::dontSendNotification);
+    styleProgramModeSelector.setTooltip("Choose whether to send Bank Select MSB/LSB before each Program Change.");
+    addAndMakeVisible(styleProgramModeSelector);
+
+    applyStyleProgramChangeBtn.setTooltip("Send style Program Changes on their original MIDI channels to the external MIDI output (e.g. Roland Sound Canvas), and queue matching changes for hosted Jade instruments.");
     applyStyleProgramChangeBtn.onClick = [this]() {
         if (processor.loadedStylePath.isEmpty()) {
             scanStatusLabel.setText("Load a style first.", juce::dontSendNotification);
             return;
         }
 
-        int sent = 0;
-        int noProgram = 0;
-        int noPlugin = 0;
+        const bool includeBankSelect = styleProgramModeSelector.getSelectedId() == 2;
+        const int midiChannelsSent = processor.queueStyleProgramChanges(includeBankSelect);
+        int hostedQueued = 0;
         const int arrangerCount = getActiveStyleTrackCount();
         for (int slot = 0; slot < arrangerCount; ++slot) {
             const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
             if (sourceIndex < 8 || sourceIndex > 23) continue;
             const int channel = sourceIndex - 8;
             if (processor.styleParser.isPercussionChannel(channel + 1)) continue;
-
             const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
-            if (program < 0) { ++noProgram; continue; }
-
-            const int bankMsb = processor.styleParser.channelBankMsb[static_cast<size_t>(channel)];
-            const int bankLsb = processor.styleParser.channelBankLsb[static_cast<size_t>(channel)];
+            if (program < 0 || program > 127) continue;
+            const int bankMsb = includeBankSelect ? processor.styleParser.channelBankMsb[static_cast<size_t>(channel)] : 0;
+            const int bankLsb = includeBankSelect ? processor.styleParser.channelBankLsb[static_cast<size_t>(channel)] : 0;
             if (processor.queueProgramChangeForTrack(sourceIndex, bankMsb, bankLsb, program))
-                ++sent;
-            else
-                ++noPlugin;
+                ++hostedQueued;
         }
 
         scanStatusLabel.setText(
-            "Style Program Change queued: " + juce::String(sent)
-            + " tracks; no program in style: " + juce::String(noProgram)
-            + "; no hosted VSTi: " + juce::String(noPlugin) + ".",
+            "MIDI OUT: " + juce::String(midiChannelsSent) + " channels sent; hosted Jade tracks queued: "
+            + juce::String(hostedQueued) + (includeBankSelect ? " (Bank Select + Program Change)." : " (Program Change only)."),
             juce::dontSendNotification);
     };
     addAndMakeVisible(applyStyleProgramChangeBtn);
@@ -1069,9 +1070,9 @@ TyrosArrangerEditor::~TyrosArrangerEditor() {
 
 void TyrosArrangerEditor::triggerAsyncScan(bool onlyNew) {
     scanPluginsBtn.setEnabled(true);
-    if (!onlyNew) scanPluginsBtn.setButtonText("STOP SCAN");
+    scanPluginsBtn.setButtonText("STOP SCAN");
     juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
-    juce::Thread::launch([safeThis]() {
+    juce::Thread::launch([safeThis, onlyNew]() {
         if (safeThis == nullptr) return;
         safeThis->processor.scanDefaultVst3Plugins(onlyNew);
         juce::MessageManager::callAsync([safeThis]() {
@@ -1082,9 +1083,9 @@ void TyrosArrangerEditor::triggerAsyncScan(bool onlyNew) {
                 juce::AlertWindow::showMessageBoxAsync(
                     juce::MessageBoxIconType::WarningIcon,
                     "VST plugin scan halted",
-                    "The scan was stopped because this plugin caused an error.\\n\\n"
+                    "The scan was stopped because this plugin caused an error.\n\n"
                         + safeThis->processor.scanFailureDetails
-                        + "\\n\\nThe arranger has not been closed. You can remove or disable this plugin and scan again.");
+                        + "\n\nThe arranger has not been closed. You can remove or disable this plugin and scan again.");
             }
         });
     });
@@ -1835,6 +1836,7 @@ void TyrosArrangerEditor::resized() {
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Top-right utility buttons
     applyStyleProgramChangeBtn.setBounds(toScreen(886.0f, 24.0f, 196.0f, 26.0f));
+    styleProgramModeSelector.setBounds(toScreen(886.0f, 54.0f, 196.0f, 24.0f));
     loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 24.0f, 168.0f, 26.0f));
     loadDrumsVstiBtn.setBounds(toScreen(1092.0f, 54.0f, 168.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));

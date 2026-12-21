@@ -73,6 +73,7 @@ int safeFindVst3TypesSEH(juce::AudioPluginFormat* vst3Format,
     formatLock.exit();
     return sehCode;
 }
+}
 #endif
 
 namespace {
@@ -660,6 +661,26 @@ bool TyrosArrangerProcessor::queueProgramChangeForTrack(int trackIndex, int bank
     return true;
 }
 
+
+int TyrosArrangerProcessor::queueStyleProgramChanges(bool includeBankSelect) {
+    int queuedChannels = 0;
+    const juce::ScopedLock lock(virtualMidiLock);
+    for (int channel = 0; channel < 16; ++channel) {
+        const int program = styleParser.channelPrograms[static_cast<size_t>(channel)];
+        if (program < 0 || program > 127)
+            continue;
+
+        if (includeBankSelect) {
+            const int bankMsb = juce::jlimit(0, 127, styleParser.channelBankMsb[static_cast<size_t>(channel)]);
+            const int bankLsb = juce::jlimit(0, 127, styleParser.channelBankLsb[static_cast<size_t>(channel)]);
+            virtualMidiInput.addEvent(juce::MidiMessage::controllerEvent(channel + 1, 0, bankMsb), 0);
+            virtualMidiInput.addEvent(juce::MidiMessage::controllerEvent(channel + 1, 32, bankLsb), 0);
+        }
+        virtualMidiInput.addEvent(juce::MidiMessage::programChange(channel + 1, program), 0);
+        ++queuedChannels;
+    }
+    return queuedChannels;
+}
 
 bool TyrosArrangerProcessor::isPluginLoadingForTrack(int trackIndex) const {
     if (trackIndex < 0 || trackIndex >= 24) return false;

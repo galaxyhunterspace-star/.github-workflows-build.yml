@@ -96,6 +96,7 @@ public:
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool selectFirstMatchingProgramForTrack(int trackIndex, const juce::String& instrumentHint);
     bool queueProgramChangeForTrack(int trackIndex, int bankMsb, int bankLsb, int program);
+    int queueStyleProgramChanges(bool includeBankSelect);
     bool isPluginLoadingForTrack(int trackIndex) const;
     void clearPluginForTrack(int trackIndex);
     void clearAllHostedPlugins();
