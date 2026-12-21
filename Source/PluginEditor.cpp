@@ -103,9 +103,9 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
         }
     }
 
-    auto knob = isPanControl
-        ? juce::ImageCache::getFromMemory(BinaryData::pan_knob_face_png, BinaryData::pan_knob_face_pngSize)
-        : juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
+    // Shared silver hardware encoder bitmap; the live LED arc remains value-driven.
+    auto knob = juce::ImageCache::getFromMemory(BinaryData::pan_knob_face_png,
+                                                 BinaryData::pan_knob_face_pngSize);
     const float side = controlSize * (isPanControl ? 0.79f : 0.88f);
     const auto bounds = juce::Rectangle<float>(centre.x - side * 0.5f, centre.y - side * 0.5f,
                                                 side, side);
@@ -141,6 +141,8 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     const bool horizontal = style == juce::Slider::LinearHorizontal;
     const auto capImage = juce::ImageCache::getFromMemory(BinaryData::metal_fader_cap_png,
                                                            BinaryData::metal_fader_cap_pngSize);
+    const auto trackImage = juce::ImageCache::getFromMemory(BinaryData::metal_fader_jpg,
+                                                             BinaryData::metal_fader_jpgSize);
 
     // Always retain a clearly visible JUCE-drawn hardware cap as a fallback.
     // This prevents a missing/undecodable embedded PNG from making the fader appear absent.
@@ -169,10 +171,16 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     if (horizontal) {
         const float left = x + 7.0f, right = x + width - 7.0f, cy = y + height * 0.5f;
         const float px = juce::jlimit(left, right, sliderPos);
-        g.setColour(juce::Colour(0xff05090e));
-        g.fillRoundedRectangle(left, cy - 4.5f, right - left, 9.0f, 4.5f);
-        g.setColour(juce::Colour(0xff8797a6));
-        g.drawRoundedRectangle(left, cy - 4.5f, right - left, 9.0f, 4.5f, 1.0f);
+        if (trackImage.isValid()) {
+            g.drawImageWithin(trackImage, juce::roundToInt(left), juce::roundToInt(cy - 6.0f),
+                              juce::roundToInt(right - left), 12,
+                              juce::RectanglePlacement::centred);
+        } else {
+            g.setColour(juce::Colour(0xff05090e));
+            g.fillRoundedRectangle(left, cy - 4.5f, right - left, 9.0f, 4.5f);
+            g.setColour(juce::Colour(0xff8797a6));
+            g.drawRoundedRectangle(left, cy - 4.5f, right - left, 9.0f, 4.5f, 1.0f);
+        }
         g.setColour(juce::Colour(0xff36b8e8).withAlpha(0.92f));
         g.fillRoundedRectangle(left + 2.0f, cy - 1.0f,
                                juce::jmax(0.0f, px - left - 2.0f), 2.0f, 1.0f);
@@ -190,10 +198,16 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     const bool pitch = slider.getTooltip().startsWithIgnoreCase("PITCH BEND");
     const float trackW = pitch ? 12.0f : 10.0f;
 
-    g.setColour(juce::Colour(0xff03070b));
-    g.fillRoundedRectangle(cx - trackW * 0.5f, top, trackW, bottom - top, trackW * 0.5f);
-    g.setColour(juce::Colour(0xff718394));
-    g.drawRoundedRectangle(cx - trackW * 0.5f, top, trackW, bottom - top, trackW * 0.5f, 1.0f);
+    if (trackImage.isValid()) {
+        g.drawImageWithin(trackImage, juce::roundToInt(cx - trackW * 0.5f), juce::roundToInt(top),
+                          juce::roundToInt(trackW), juce::roundToInt(bottom - top),
+                          juce::RectanglePlacement::centred);
+    } else {
+        g.setColour(juce::Colour(0xff03070b));
+        g.fillRoundedRectangle(cx - trackW * 0.5f, top, trackW, bottom - top, trackW * 0.5f);
+        g.setColour(juce::Colour(0xff718394));
+        g.drawRoundedRectangle(cx - trackW * 0.5f, top, trackW, bottom - top, trackW * 0.5f, 1.0f);
+    }
     g.setColour(juce::Colour(0xff36b8e8).withAlpha(0.78f));
     g.fillRoundedRectangle(cx - 1.0f, top + 3.0f, 2.0f,
                            juce::jmax(0.0f, sliderPos - top), 1.0f);
