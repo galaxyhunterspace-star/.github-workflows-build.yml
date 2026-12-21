@@ -954,11 +954,12 @@ setResizable(true, true);
             if (processor.selectBestProgramForTrack(sourceIndex, gmName, &selectedPreset, &confidence)) {
                 ++jadeMatched;
                 matchReport.add("CH " + juce::String(channel + 1) + "  " + gmName
-                    + "  ->  " + selectedPreset + "  [" + juce::String(confidence) + "]");
+                    + "  ->  " + selectedPreset + "  [name match " + juce::String(confidence) + "]");
             } else {
                 ++jadeUnmatched;
                 matchReport.add("CH " + juce::String(channel + 1) + "  " + gmName
-                    + "  ->  no reliable JADE match");
+                    + "  ->  " + (selectedPreset.isNotEmpty() ? selectedPreset : juce::String("no GM table match"))
+                    + "  [preset name not found in loaded JADE; closest score " + juce::String(confidence) + "]");
             }
         }
 

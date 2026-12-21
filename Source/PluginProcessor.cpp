@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "JadeGMProgramMap.h"
 #include <cmath>
 #include <algorithm>
 #include <utility>
@@ -591,78 +592,79 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
     auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
     if (instance == nullptr) return false;
 
-    const int programCount = instance->getNumPrograms();
-    if (programCount < 2) return false;
-
-    const auto compactName = [](juce::String value) {
-        value = value.toLowerCase().removeCharacters(" _-.:/\\()[]{}.,;!'+&");
+    const auto normalise = [](juce::String value) {
+        value = value.toLowerCase();
+        value = value.replace("ac.", "acoustic ");
+        value = value.replace("e.piano", "electric piano");
+        value = value.replace("e. piano", "electric piano");
+        value = value.replace("e.grand", "electric grand");
+        value = value.replace("e. grand", "electric grand");
+        value = value.replace("gtr", "guitar");
+        value = value.replace("orch", "orchestra");
+        value = value.replace("str.", "strings ");
+        value = value.replace("str ", "strings ");
+        value = value.replace("vox", "voice");
+        value = value.replace("rev ", "reverse ");
+        value = value.replace("sax", "saxophone");
         value = value.replace("brite", "bright");
-        value = value.replace("acpiano", "acousticpiano");
-        value = value.replace("epiano", "electricpiano");
-        value = value.replace("egrand", "electricgrand");
-        value = value.replace("std", "standard");
-        return value;
+        value = value.replace("b3", "organ");
+        value = value.removeCharacters("0123456789");
+        value = value.replaceCharacters("_-./\\()[]{}:,;!'+&", "                  ");
+        while (value.contains("  ")) value = value.replace("  ", " ");
+        return value.trim();
     };
-    const auto queryCompact = compactName(instrumentHint);
-    if (queryCompact.isEmpty()) return false;
+    const auto tokenise = [&normalise](const juce::String& value) {
+        juce::StringArray tokens;
+        tokens.addTokens(normalise(value), " ", "");
+        tokens.removeEmptyStrings();
+        static const juce::StringArray ignored{"the", "and", "a", "an"};
+        for (int i = tokens.size(); --i >= 0;)
+            if (ignored.contains(tokens[i])) tokens.remove(i);
+        return tokens;
+    };
+    const auto nameScore = [&tokenise, &normalise](const juce::String& left, const juce::String& right) {
+        const auto a = tokenise(left);
+        const auto b = tokenise(right);
+        if (a.isEmpty() || b.isEmpty()) return 0;
+        if (normalise(left) == normalise(right)) return 100;
+        int matched = 0;
+        for (const auto& token : a)
+            if (b.contains(token)) ++matched;
+        if (a.size() >= 2 && matched >= 2)
+            return juce::jlimit(65, 96, 65 + matched * 12 / a.size());
+        if (a.size() == 1 && matched == 1 && b.size() == 1) return 88;
+        if (matched == 1) return 42;
+        return 0;
+    };
 
-    juce::StringArray hintTokens;
-    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;!+&", "");
-    hintTokens.removeEmptyStrings();
+    const JadeGMMap::Entry* selectedEntry = nullptr;
+    int gmBestScore = 0;
+    for (const auto& entry : JadeGMMap::entries) {
+        const int score = nameScore(instrumentHint, entry.gmName);
+        if (score > gmBestScore) {
+            gmBestScore = score;
+            selectedEntry = &entry;
+        }
+    }
+    if (selectedEntry == nullptr || gmBestScore < 75)
+        return false;
+
+    const juce::String targetPreset(selectedEntry->jadePresetName);
+    if (selectedProgramName != nullptr) *selectedProgramName = targetPreset;
+
+    const int programCount = instance->getNumPrograms();
+    if (programCount < 1) {
+        if (matchScore != nullptr) *matchScore = 0;
+        return false;
+    }
 
     int bestProgram = -1;
     int bestScore = 0;
     juce::String bestName;
-
     for (int program = 0; program < programCount; ++program) {
         const auto rawName = instance->getProgramName(program).trim();
         if (rawName.isEmpty()) continue;
-        const auto candidate = compactName(rawName);
-        int score = 0;
-
-        if (candidate == queryCompact)
-            score = 100;
-        else if (queryCompact.length() >= 6 && candidate.contains(queryCompact))
-            score = 88;
-        else if (candidate.length() >= 6 && queryCompact.contains(candidate))
-            score = 68;
-
-        for (const auto& rawToken : hintTokens) {
-            const auto token = compactName(rawToken);
-            if (token.length() < 3) continue;
-            if (candidate.contains(token))
-                score += token.length() >= 5 ? 18 : 10;
-        }
-
-        if (queryCompact.contains("piano")
-            && (candidate.contains("piano") || candidate.contains("rhodes")
-                || candidate.contains("grand") || candidate.contains("ep")))
-            score += 22;
-        if (queryCompact.contains("guitar")
-            && (candidate.contains("guitar") || candidate.contains("nylon")
-                || candidate.contains("steel") || candidate.contains("gtr")))
-            score += 22;
-        if (queryCompact.contains("bass") && candidate.contains("bass")) score += 22;
-        if ((queryCompact.contains("violin") || queryCompact.contains("viola")
-             || queryCompact.contains("cello") || queryCompact.contains("strings"))
-            && (candidate.contains("violin") || candidate.contains("viola")
-                || candidate.contains("cello") || candidate.contains("string")))
-            score += 22;
-        if ((queryCompact.contains("sax") || queryCompact.contains("trumpet")
-             || queryCompact.contains("trombone") || queryCompact.contains("brass"))
-            && (candidate.contains("sax") || candidate.contains("trumpet")
-                || candidate.contains("trombone") || candidate.contains("brass")))
-            score += 22;
-        if ((queryCompact.contains("flute") || queryCompact.contains("recorder")
-             || queryCompact.contains("oboe") || queryCompact.contains("clarinet"))
-            && (candidate.contains("flute") || candidate.contains("recorder")
-                || candidate.contains("oboe") || candidate.contains("clarinet")))
-            score += 22;
-        if ((queryCompact.contains("kit") || queryCompact.contains("drum"))
-            && (candidate.contains("kit") || candidate.contains("drum") || candidate.contains("percussion")))
-            score += 22;
-
-        score = juce::jmin(score, 100);
+        const int score = nameScore(targetPreset, rawName);
         if (score > bestScore) {
             bestScore = score;
             bestProgram = program;
@@ -670,13 +672,12 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
         }
     }
 
-    // Avoid weak guesses: a family-only coincidence is not enough to replace
-    // the user's current sound with an unrelated preset.
-    if (bestProgram < 0 || bestScore < 28) return false;
+    if (matchScore != nullptr) *matchScore = bestScore;
+    if (bestProgram < 0 || bestScore < 65)
+        return false;
 
     instance->setCurrentProgram(bestProgram);
     if (selectedProgramName != nullptr) *selectedProgramName = bestName;
-    if (matchScore != nullptr) *matchScore = bestScore;
     return true;
 }
 
