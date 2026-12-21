@@ -6,6 +6,8 @@
 
 class Pa1000LookAndFeel : public juce::LookAndFeel_V4 {
 public:
+    void setSkin(int newSkin) { skinIndex = juce::jlimit(0, 2, newSkin); }
+    int getSkin() const { return skinIndex; }
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                           float sliderPosProportional, float rotaryStartAngle,
                           float rotaryEndAngle, juce::Slider& slider) override;
@@ -26,6 +28,8 @@ public:
                       int buttonX, int buttonY, int buttonW, int buttonH,
                       juce::ComboBox& comboBox) override;
     juce::Font getComboBoxFont(juce::ComboBox& comboBox) override;
+private:
+    int skinIndex = 0;
 };
 
 class VstPathsOptionsWindow : public juce::DocumentWindow {
@@ -243,6 +247,8 @@ private:
     juce::TextButton loadStyBtn{"SELECT STYLE"};
     juce::TextButton scanPluginsBtn{"SCAN VSTi"};
     juce::TextButton vstOptionsBtn{"OPTIONS"};
+    juce::TextButton skinButton{"SKIN: BLUE"};
+    int currentSkin = 0;
     juce::TextButton loadSelectedVstiBtn{"LOAD VSTi INSTRUMENTS"};
     juce::TextButton loadDrumsVstiBtn{"LOAD VSTi DRUMS"};
     juce::TextButton applyStyleProgramChangeBtn{"AUTO ASSIGN + APPLY PC"};
@@ -268,7 +274,7 @@ private:
     juce::Slider tempoSlider;
     juce::TextButton tempoUpButton{"▲"};
     juce::TextButton tempoDownButton{"▼"};
-    juce::ToggleButton dawSyncButton{"DAW SYNC"};
+    juce::ToggleButton dawSyncButton{"TEMPO SYNC"};
     SpringReturnPitchSlider pitchWheelSlider;
     juce::Slider modulationWheelSlider;
     std::array<juce::ComboBox, 24> octaveTransposeSelectors;
