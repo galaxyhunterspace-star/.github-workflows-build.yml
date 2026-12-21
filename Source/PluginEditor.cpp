@@ -1668,9 +1668,10 @@ void TyrosArrangerEditor::timerCallback() {
 
 void TyrosArrangerEditor::paint(juce::Graphics& g) {
     const float virtH = 704.0f;
-    const float scaleX = getWidth() / 1600.0f;
-    const float scaleY = getHeight() / virtH;
-    const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
+    const float uniformScale = juce::jmin(getWidth() / 1600.0f, getHeight() / virtH);
+    const float scaleX = uniformScale;
+    const float scaleY = uniformScale;
+    const float ox = (getWidth() - 1600.0f * uniformScale) * 0.5f, oy = (getHeight() - virtH * uniformScale) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
 
     // Unified machined-aluminium chassis. All interactive controls are painted live by JUCE.
@@ -1920,10 +1921,11 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 }
 
 void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
-    const float scaleX = getWidth() / 1600.0f;
-    const float scaleY = getHeight() / 704.0f;
-    const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f;
-    const float oy = (getHeight() - 704.0f * scaleY) * 0.5f;
+    const float uniformScale = juce::jmin(getWidth() / 1600.0f, getHeight() / 704.0f);
+    const float scaleX = uniformScale;
+    const float scaleY = uniformScale;
+    const float ox = (getWidth() - 1600.0f * uniformScale) * 0.5f;
+    const float oy = (getHeight() - 704.0f * uniformScale) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
     // Dedicated caption sits above the physical TEMPO SYNC switch.
     g.setColour(juce::Colour(0xffdce8f2).withAlpha(0.96f));
@@ -1998,9 +2000,10 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
 
 void TyrosArrangerEditor::mouseDown(const juce::MouseEvent& e) {
     const float virtH = 704.0f;
-    const float scaleX = getWidth() / 1600.0f;
-    const float scaleY = getHeight() / virtH;
-    const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
+    const float uniformScale = juce::jmin(getWidth() / 1600.0f, getHeight() / virtH);
+    const float scaleX = uniformScale;
+    const float scaleY = uniformScale;
+    const float ox = (getWidth() - 1600.0f * uniformScale) * 0.5f, oy = (getHeight() - virtH * uniformScale) * 0.5f;
     const juce::Point<float> p((e.position.x - ox) / juce::jmax(0.01f, scaleX),
                                (e.position.y - oy) / juce::jmax(0.01f, scaleY));
 
@@ -2037,9 +2040,10 @@ void TyrosArrangerEditor::rebuildVisibleSectionTiles() {
 
 void TyrosArrangerEditor::resized() {
     const float virtH = 704.0f;
-    const float scaleX = getWidth() / 1600.0f;
-    const float scaleY = getHeight() / virtH;
-    const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
+    const float uniformScale = juce::jmin(getWidth() / 1600.0f, getHeight() / virtH);
+    const float scaleX = uniformScale;
+    const float scaleY = uniformScale;
+    const float ox = (getWidth() - 1600.0f * uniformScale) * 0.5f, oy = (getHeight() - virtH * uniformScale) * 0.5f;
     auto toScreen = [&](float px, float py, float pw, float ph) {
         return juce::Rectangle<int>(juce::roundToInt(ox + px * scaleX), juce::roundToInt(oy + py * scaleY),
                                     juce::jmax(1, juce::roundToInt(pw * scaleX)), juce::jmax(1, juce::roundToInt(ph * scaleY)));
