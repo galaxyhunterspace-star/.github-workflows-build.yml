@@ -205,21 +205,40 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
         g.drawLine(trackX - 6.0f, y + height * 0.5f, trackX + 6.0f, y + height * 0.5f, 1.0f);
     }
 
-    const float capW = pitch ? 28.0f : 22.0f;
-    const float capH = pitch ? 13.0f : 9.0f;
+    // Wide, raised metal fader shoe with a deep cast shadow and machined bevels.
+    const float capW = juce::jmin(pitch ? 38.0f : 34.0f, juce::jmax(22.0f, width - 8.0f));
+    const float capH = pitch ? 20.0f : 17.0f;
     const auto cap = juce::Rectangle<float>(trackX - capW * 0.5f, pos - capH * 0.5f, capW, capH);
-    g.setColour(juce::Colours::black.withAlpha(0.9f));
-    g.fillRoundedRectangle(cap.translated(0.0f, 2.5f).expanded(1.0f), pitch ? 4.0f : 3.0f);
-    juce::ColourGradient capMetal(juce::Colour(0xfff7fafc), cap.getX(), cap.getY(),
-                                  accent.darker(0.58f), cap.getX(), cap.getBottom(), false);
+    const float bevel = pitch ? 5.0f : 4.0f;
+    g.setColour(juce::Colours::black.withAlpha(0.92f));
+    g.fillRoundedRectangle(cap.translated(0.0f, 4.0f).expanded(2.0f), bevel + 1.0f);
+    g.setColour(juce::Colour(0xff02060a).withAlpha(0.9f));
+    g.fillRoundedRectangle(cap.translated(0.0f, 2.0f).expanded(1.0f), bevel + 1.0f);
+
+    auto metalFrame = cap.expanded(1.0f);
+    juce::ColourGradient frameMetal(juce::Colour(0xfff5f8fb), metalFrame.getX(), metalFrame.getY(),
+                                    juce::Colour(0xff283746), metalFrame.getX(), metalFrame.getBottom(), false);
+    g.setGradientFill(frameMetal);
+    g.fillRoundedRectangle(metalFrame, bevel + 1.0f);
+    juce::ColourGradient capMetal(juce::Colour(0xfff9fcff), cap.getX(), cap.getY(),
+                                  juce::Colour(0xff344657), cap.getX(), cap.getBottom(), false);
     g.setGradientFill(capMetal);
-    g.fillRoundedRectangle(cap, pitch ? 4.0f : 3.0f);
-    g.setColour(juce::Colours::white.withAlpha(0.9f));
-    g.drawLine(cap.getX() + 4.0f, cap.getY() + 1.5f, cap.getRight() - 4.0f, cap.getY() + 1.5f, 1.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.55f));
-    g.drawLine(cap.getX() + 3.0f, cap.getBottom() - 1.3f, cap.getRight() - 3.0f, cap.getBottom() - 1.3f, 1.0f);
-    g.setColour(juce::Colours::white.withAlpha(0.9f));
-    g.drawLine(trackX, cap.getY() + 3.0f, trackX, cap.getBottom() - 3.0f, 0.8f);
+    g.fillRoundedRectangle(cap, bevel);
+
+    // Recessed centre grip and bright specular strips make the cap read as a physical part.
+    auto inset = cap.reduced(4.0f, 3.0f);
+    juce::ColourGradient insetMetal(juce::Colour(0xff253443), inset.getX(), inset.getY(),
+                                    juce::Colour(0xff9aa9b7), inset.getX(), inset.getBottom(), false);
+    g.setGradientFill(insetMetal);
+    g.fillRoundedRectangle(inset, 2.5f);
+    g.setColour(juce::Colours::white.withAlpha(0.88f));
+    g.drawLine(cap.getX() + bevel, cap.getY() + 1.4f, cap.getRight() - bevel, cap.getY() + 1.4f, 1.1f);
+    g.setColour(juce::Colours::white.withAlpha(0.42f));
+    g.drawLine(cap.getX() + bevel + 1.0f, cap.getY() + 3.0f, cap.getX() + bevel + 1.0f, cap.getBottom() - 3.0f, 0.8f);
+    g.setColour(juce::Colours::black.withAlpha(0.72f));
+    g.drawLine(cap.getX() + bevel, cap.getBottom() - 1.4f, cap.getRight() - bevel, cap.getBottom() - 1.4f, 1.2f);
+    g.setColour(accent.withAlpha(0.9f));
+    g.drawLine(trackX, inset.getY() + 2.0f, trackX, inset.getBottom() - 2.0f, 1.0f);
 }
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
