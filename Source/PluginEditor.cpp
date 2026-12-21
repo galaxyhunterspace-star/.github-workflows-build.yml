@@ -130,8 +130,28 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
                           juce::RectanglePlacement::stretchToFit);
     }
 
-    // Each of the three existing skins gets its own matching hardware rim colour.
-    // The bitmap remains the physical button face; this is only a restrained edge tint.
+    // The legacy JPEG has a printed caption baked into its pixels. Cover its entire
+    // inner face before JUCE paints the live TextButton caption, so labels appear once only.
+    // Keep the bitmap's raised metal frame visible; the face is a clean skin-specific brushed panel.
+    auto face = r.reduced(7.0f, 6.0f);
+    juce::Colour faceTop, faceBottom;
+    if (gArrangerSkin == 1) {
+        faceTop = juce::Colour(0xff3a2410); faceBottom = juce::Colour(0xff120d08);
+    } else if (gArrangerSkin == 2) {
+        faceTop = juce::Colour(0xff344452); faceBottom = juce::Colour(0xff101820);
+    } else {
+        faceTop = juce::Colour(0xff18334a); faceBottom = juce::Colour(0xff080f19);
+    }
+    juce::ColourGradient cleanFace(faceTop, face.getX(), face.getY(),
+                                   faceBottom, face.getX(), face.getBottom(), false);
+    g.setGradientFill(cleanFace);
+    g.fillRoundedRectangle(face, 2.8f);
+    // Fine horizontal brushed-metal highlights; no text or symbols are baked into this layer.
+    g.setColour(juce::Colours::white.withAlpha(0.055f));
+    for (float yy = face.getY() + 2.0f; yy < face.getBottom() - 1.0f; yy += 2.2f)
+        g.drawLine(face.getX() + 2.0f, yy, face.getRight() - 2.0f, yy, 0.35f);
+
+    // Skin-specific illuminated rim.
     const auto skinRim = skinAccent();
     g.setColour(skinRim.withAlpha(down ? 0.78f : (highlighted ? 0.62f : 0.34f)));
     g.drawRoundedRectangle(r.reduced(0.8f), 5.0f, down ? 1.8f : 1.15f);
