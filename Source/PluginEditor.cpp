@@ -118,43 +118,33 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
                                            const juce::Colour&, bool highlighted, bool down) {
     const auto r = button.getLocalBounds().toFloat().reduced(1.0f);
-    const auto bitmap = juce::ImageCache::getFromMemory(BinaryData::metal_button_jpg,
-                                                         BinaryData::metal_button_jpgSize);
-    if (bitmap.isValid()) {
-        // The bitmap contains hardware only. JUCE draws the button caption separately,
-        // keeping all labels crisp and preventing text from being printed twice.
-        g.setColour(juce::Colours::black.withAlpha(0.82f));
-        g.fillRoundedRectangle(r.translated(0.0f, down ? 1.0f : 3.0f), 5.0f);
-        g.drawImageWithin(bitmap, juce::roundToInt(r.getX()), juce::roundToInt(r.getY()),
-                          juce::roundToInt(r.getWidth()), juce::roundToInt(r.getHeight()),
-                          juce::RectanglePlacement::stretchToFit);
-    }
 
-    // The legacy JPEG has a printed caption baked into its pixels. Cover its entire
-    // inner face before JUCE paints the live TextButton caption, so labels appear once only.
-    // Keep the bitmap's raised metal frame visible; the face is a clean skin-specific brushed panel.
-    auto face = r.reduced(7.0f, 6.0f);
-    juce::Colour faceTop, faceBottom;
-    if (gArrangerSkin == 1) {
-        faceTop = juce::Colour(0xff3a2410); faceBottom = juce::Colour(0xff120d08);
-    } else if (gArrangerSkin == 2) {
-        faceTop = juce::Colour(0xff344452); faceBottom = juce::Colour(0xff101820);
-    } else {
-        faceTop = juce::Colour(0xff18334a); faceBottom = juce::Colour(0xff080f19);
-    }
-    juce::ColourGradient cleanFace(faceTop, face.getX(), face.getY(),
-                                   faceBottom, face.getX(), face.getBottom(), false);
-    g.setGradientFill(cleanFace);
-    g.fillRoundedRectangle(face, 2.8f);
-    // Fine horizontal brushed-metal highlights; no text or symbols are baked into this layer.
-    g.setColour(juce::Colours::white.withAlpha(0.055f));
-    for (float yy = face.getY() + 2.0f; yy < face.getBottom() - 1.0f; yy += 2.2f)
-        g.drawLine(face.getX() + 2.0f, yy, face.getRight() - 2.0f, yy, 0.35f);
+    // Do not draw the legacy metal_button.jpg here: it contains baked-in
+    // "VARIATION" lettering and a low-resolution background texture.
+    // Keep the button face clean until the replacement text-free bitmap asset is installed.
+    const auto face = r.reduced(2.0f);
+    const juce::Colour frame = gArrangerSkin == 1 ? juce::Colour(0xff9b6730)
+                              : gArrangerSkin == 2 ? juce::Colour(0xff91a9ba)
+                                                   : juce::Colour(0xff3989b9);
+    const juce::Colour top = gArrangerSkin == 1 ? juce::Colour(0xff5b4128)
+                            : gArrangerSkin == 2 ? juce::Colour(0xff526575)
+                                                 : juce::Colour(0xff244b68);
+    const juce::Colour bottom = gArrangerSkin == 1 ? juce::Colour(0xff21170e)
+                               : gArrangerSkin == 2 ? juce::Colour(0xff18232c)
+                                                    : juce::Colour(0xff0b1c2b);
 
-    // Skin-specific illuminated rim.
-    const auto skinRim = skinAccent();
-    g.setColour(skinRim.withAlpha(down ? 0.78f : (highlighted ? 0.62f : 0.34f)));
-    g.drawRoundedRectangle(r.reduced(0.8f), 5.0f, down ? 1.8f : 1.15f);
+    g.setColour(juce::Colours::black.withAlpha(0.82f));
+    g.fillRoundedRectangle(r.translated(0.0f, down ? 1.0f : 2.5f), 5.0f);
+    g.setColour(frame.withAlpha(0.92f));
+    g.fillRoundedRectangle(face, 4.5f);
+    auto inset = face.reduced(2.0f);
+    juce::ColourGradient metal(top, inset.getX(), inset.getY(),
+                               bottom, inset.getX(), inset.getBottom(), false);
+    g.setGradientFill(metal);
+    g.fillRoundedRectangle(inset, 3.2f);
+    g.setColour(juce::Colours::white.withAlpha(0.12f));
+    g.drawLine(inset.getX() + 4.0f, inset.getY() + 1.0f,
+               inset.getRight() - 4.0f, inset.getY() + 1.0f, 0.8f);
 
     const bool red = static_cast<bool>(button.getProperties()["redPulse"])
                   || static_cast<bool>(button.getProperties()["redOutline"]);
@@ -170,8 +160,8 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
         g.drawRoundedRectangle(r.expanded(1.0f), 5.0f, 2.5f);
     }
     if (highlighted) {
-        g.setColour(juce::Colours::white.withAlpha(0.12f));
-        g.fillRoundedRectangle(r.reduced(2.0f), 4.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.10f));
+        g.fillRoundedRectangle(inset.reduced(1.0f), 3.0f);
     }
 }
 
