@@ -3,7 +3,7 @@
 namespace {
 int gArrangerSkin = 0;
 juce::Colour skinAccent() {
-    static const juce::Colour colours[] = { juce::Colour(0xff22b8ff), juce::Colour(0xffffad42), juce::Colour(0xffc15cff) };
+    static const juce::Colour colours[] = { juce::Colour(0xff22b8ff), juce::Colour(0xffffad42), juce::Colour(0xffa9d8ed) };
     return colours[juce::jlimit(0, 2, gArrangerSkin)];
 }
 std::atomic<int> arrangerDisplayBeat{1};
