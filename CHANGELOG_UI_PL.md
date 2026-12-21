@@ -6,6 +6,7 @@
 - Oba motywy obejmują obudowę, wyświetlacze, mikser, pokrętła i suwaki, klawiaturę ekranową, znaczniki podziału oraz okno opcji skanowania VST.
 - Zachowano układ, działanie kontrolek oraz przycisk **MIDI PANIC**; wybór motywu pozostaje ustawieniem edytora i nie zmienia stanu ani przetwarzania audio/MIDI.
 - Wygląd jest rysowany przez JUCE i wykorzystuje oryginalne zasoby projektu; nie użyto grafiki przycisków ani paneli z komercyjnego zrzutu ekranu.
+- Uzupełniono motywy o nowe, oryginalne grafiki PNG z teksturą szczotkowanego metalu dla paneli, przycisków, pokrętła i suwaków. Etykiety oraz stany kontrolek nadal są renderowane na żywo.
 
 ## Zmiany w tej rewizji
 

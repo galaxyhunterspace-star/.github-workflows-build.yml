@@ -45,6 +45,13 @@ const EditorPalette& themePalette() {
 juce::Colour skinAccent() {
     return themePalette().accent;
 }
+
+juce::Image panelTexture() {
+    return gArrangerSkin == 0
+        ? juce::ImageCache::getFromMemory(BinaryData::brushed_panel_dark_png, BinaryData::brushed_panel_dark_pngSize)
+        : juce::ImageCache::getFromMemory(BinaryData::brushed_panel_light_png, BinaryData::brushed_panel_light_pngSize);
+}
+
 std::atomic<int> arrangerDisplayBeat{1};
 std::atomic<int> arrangerDisplayBar{1};
 std::atomic<int> arrangerDisplayBeatsPerBar{4};
@@ -110,7 +117,9 @@ juce::Font Pa1000LookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHei
 void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                        float sliderPosProportional, float rotaryStartAngle,
                                        float rotaryEndAngle, juce::Slider&) {
-    auto knob = juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
+    const auto knob = gArrangerSkin == 0
+        ? juce::ImageCache::getFromMemory(BinaryData::hardware_knob_dark_png, BinaryData::hardware_knob_dark_pngSize)
+        : juce::ImageCache::getFromMemory(BinaryData::hardware_knob_light_png, BinaryData::hardware_knob_light_pngSize);
     if (knob.isValid()) {
         const float side = juce::jmin(static_cast<float>(width), static_cast<float>(height)) * 0.88f;
         const auto bounds = juce::Rectangle<float>(x + (width-side)*0.5f, y + (height-side)*0.5f, side, side);
@@ -131,8 +140,9 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
                                       const juce::Slider::SliderStyle style, juce::Slider& slider) {
     const bool horizontal = style == juce::Slider::LinearHorizontal;
     const auto& palette = themePalette();
-    const auto capImage = juce::ImageCache::getFromMemory(BinaryData::metal_fader_cap_png,
-                                                           BinaryData::metal_fader_cap_pngSize);
+    const auto capImage = gArrangerSkin == 0
+        ? juce::ImageCache::getFromMemory(BinaryData::hardware_fader_cap_dark_png, BinaryData::hardware_fader_cap_dark_pngSize)
+        : juce::ImageCache::getFromMemory(BinaryData::hardware_fader_cap_light_png, BinaryData::hardware_fader_cap_light_pngSize);
 
     // Always retain a clearly visible JUCE-drawn hardware cap as a fallback.
     // This prevents a missing/undecodable embedded PNG from making the fader appear absent.
@@ -214,24 +224,30 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
                                            const juce::Colour&, bool highlighted, bool down) {
     const auto r = button.getLocalBounds().toFloat().reduced(1.0f);
 
-    // Do not draw the legacy metal_button.jpg here: it contains baked-in
-    // "VARIATION" lettering and a low-resolution background texture.
-    // Keep the button face clean until the replacement text-free bitmap asset is installed.
-    const auto face = r.reduced(2.0f);
     const auto& palette = themePalette();
+    const auto buttonImage = gArrangerSkin == 0
+        ? juce::ImageCache::getFromMemory(BinaryData::hardware_button_dark_png, BinaryData::hardware_button_dark_pngSize)
+        : juce::ImageCache::getFromMemory(BinaryData::hardware_button_light_png, BinaryData::hardware_button_light_pngSize);
 
     g.setColour(juce::Colours::black.withAlpha(0.82f));
     g.fillRoundedRectangle(r.translated(0.0f, down ? 1.0f : 2.5f), 5.0f);
-    g.setColour(palette.controlEdge.withAlpha(0.92f));
-    g.fillRoundedRectangle(face, 4.5f);
-    auto inset = face.reduced(2.0f);
-    juce::ColourGradient metal(palette.controlTop, inset.getX(), inset.getY(),
-                               palette.controlBottom, inset.getX(), inset.getBottom(), false);
-    g.setGradientFill(metal);
-    g.fillRoundedRectangle(inset, 3.2f);
-    g.setColour(juce::Colours::white.withAlpha(0.12f));
-    g.drawLine(inset.getX() + 4.0f, inset.getY() + 1.0f,
-               inset.getRight() - 4.0f, inset.getY() + 1.0f, 0.8f);
+    if (buttonImage.isValid()) {
+        g.drawImageWithin(buttonImage, r.getX(), r.getY(), r.getWidth(), r.getHeight(),
+                          juce::RectanglePlacement::stretchToFit);
+        if (down) {
+            g.setColour(juce::Colours::black.withAlpha(0.16f));
+            g.fillRoundedRectangle(r.reduced(4.0f), 4.0f);
+        }
+    } else {
+        const auto face = r.reduced(2.0f);
+        g.setColour(palette.controlEdge.withAlpha(0.92f));
+        g.fillRoundedRectangle(face, 4.5f);
+        auto inset = face.reduced(2.0f);
+        juce::ColourGradient metal(palette.controlTop, inset.getX(), inset.getY(),
+                                   palette.controlBottom, inset.getX(), inset.getBottom(), false);
+        g.setGradientFill(metal);
+        g.fillRoundedRectangle(inset, 3.2f);
+    }
 
     const bool red = static_cast<bool>(button.getProperties()["redPulse"])
                   || static_cast<bool>(button.getProperties()["redOutline"]);
@@ -248,7 +264,7 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
     }
     if (highlighted) {
         g.setColour(juce::Colours::white.withAlpha(0.10f));
-        g.fillRoundedRectangle(inset.reduced(1.0f), 3.0f);
+        g.fillRoundedRectangle(r.reduced(5.0f), 3.0f);
     }
 }
 
@@ -1684,6 +1700,11 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                                  palette.chassisBottom, 0.0f, 704.0f, false);
     g.setGradientFill(chassis);
     g.fillRoundedRectangle(3.0f, 3.0f, 1594.0f, 698.0f, 13.0f);
+    const auto texture = panelTexture();
+    if (texture.isValid()) {
+        g.setTiledImageFill(texture, 0, 0, 0.92f);
+        g.fillRoundedRectangle(3.0f, 3.0f, 1594.0f, 698.0f, 13.0f);
+    }
     g.setColour(palette.chassisEdge.withAlpha(0.72f));
     g.drawRoundedRectangle(3.5f, 3.5f, 1593.0f, 697.0f, 13.0f, 1.2f);
     g.setColour(juce::Colours::black.withAlpha(0.72f));
@@ -1707,6 +1728,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                                      palette.panelBottom, scr1.getRight(), scr1.getBottom(), false);
     g.setGradientFill(displayWell);
     g.fillRoundedRectangle(scr1, 7.0f);
+    if (texture.isValid()) {
+        g.setTiledImageFill(texture, 0, 0, 0.88f);
+        g.fillRoundedRectangle(scr1, 7.0f);
+    }
     g.setColour(palette.panelEdge.withAlpha(0.65f));
     g.drawRoundedRectangle(scr1.reduced(2.0f), 6.0f, 1.0f);
     g.setColour(skinAccent().withAlpha(0.72f));
@@ -1811,6 +1836,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                                    palette.panelBottom, scr2.getRight(), scr2.getBottom(), false);
     g.setGradientFill(mixerWell);
     g.fillRoundedRectangle(scr2, 7.0f);
+    if (texture.isValid()) {
+        g.setTiledImageFill(texture, 0, 0, 0.88f);
+        g.fillRoundedRectangle(scr2, 7.0f);
+    }
     g.setColour(palette.panelEdge.withAlpha(0.62f));
     g.drawRoundedRectangle(scr2.reduced(2.0f), 6.0f, 1.0f);
     g.setColour(skinAccent().withAlpha(0.72f));
