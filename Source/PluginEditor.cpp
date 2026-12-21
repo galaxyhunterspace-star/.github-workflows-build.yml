@@ -92,26 +92,55 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
                                       float sliderPos, float, float,
                                       const juce::Slider::SliderStyle style, juce::Slider& slider) {
     const bool horizontal = style == juce::Slider::LinearHorizontal;
-    const auto capImage = juce::ImageCache::getFromMemory(BinaryData::metal_fader_jpg, BinaryData::metal_fader_jpgSize);
+    const auto capImage = juce::ImageCache::getFromMemory(BinaryData::metal_fader_cap_png,
+                                                           BinaryData::metal_fader_cap_pngSize);
     if (horizontal) {
-        const float left=x+5.0f, right=x+width-5.0f, cy=y+height*0.5f;
-        g.setColour(juce::Colour(0xff080d13)); g.fillRoundedRectangle(left,cy-3.0f,right-left,6.0f,3.0f);
-        g.setColour(juce::Colour(0xffaeb9c4)); g.drawLine(left,cy-1.0f,right,cy-1.0f,0.8f);
-        const float px=juce::jlimit(left,right,sliderPos);
-        if(capImage.isValid()) g.drawImageWithin(capImage,juce::roundToInt(px-10),juce::roundToInt(cy-10),20,20,juce::RectanglePlacement::centred);
+        const float left = x + 7.0f, right = x + width - 7.0f, cy = y + height * 0.5f;
+        const float px = juce::jlimit(left, right, sliderPos);
+        g.setColour(juce::Colour(0xff05090e));
+        g.fillRoundedRectangle(left, cy - 4.5f, right - left, 9.0f, 4.5f);
+        g.setColour(juce::Colour(0xff687887));
+        g.drawRoundedRectangle(left, cy - 4.5f, right - left, 9.0f, 4.5f, 1.0f);
+        g.setColour(juce::Colour(0xff36b8e8).withAlpha(0.82f));
+        g.fillRoundedRectangle(left + 2.0f, cy - 1.0f, juce::jmax(0.0f, px - left - 2.0f), 2.0f, 1.0f);
+        if (capImage.isValid())
+            g.drawImageWithin(capImage, juce::roundToInt(px - 25.0f), juce::roundToInt(cy - 14.5f),
+                              50, 29, juce::RectanglePlacement::centred);
         return;
     }
-    const float cx=x+width*0.5f, top=y+4.0f, bottom=y+height-4.0f;
-    g.setColour(juce::Colour(0xff05080d)); g.fillRoundedRectangle(cx-5.0f,top,10.0f,bottom-top,4.0f);
-    g.setColour(juce::Colour(0xff718090)); g.drawLine(cx-2.0f,top+2.0f,cx-2.0f,bottom-2.0f,0.8f);
-    const bool pitch=slider.getTooltip().startsWithIgnoreCase("PITCH BEND");
-    const float capW=juce::jmin(pitch?38.0f:34.0f,juce::jmax(22.0f,static_cast<float>(width)-8.0f));
-    const float capH=pitch?32.0f:29.0f;
-    if(capImage.isValid()) {
-        g.setColour(juce::Colours::black.withAlpha(0.72f));
-        g.fillRoundedRectangle(cx-capW*0.5f+1.0f,sliderPos-capH*0.5f+3.0f,capW,capH,4.0f);
-        g.drawImageWithin(capImage,juce::roundToInt(cx-capW*0.5f),juce::roundToInt(sliderPos-capH*0.5f),
-                          juce::roundToInt(capW),juce::roundToInt(capH),juce::RectanglePlacement::centred);
+
+    const float cx = x + width * 0.5f;
+    const float top = y + 7.0f, bottom = y + height - 7.0f;
+    const bool pitch = slider.getTooltip().startsWithIgnoreCase("PITCH BEND");
+    const float trackW = pitch ? 12.0f : 9.0f;
+
+    // Deep recessed guide with a machined outer lip and a narrow illuminated travel line.
+    g.setColour(juce::Colour(0xff03070b));
+    g.fillRoundedRectangle(cx - trackW * 0.5f, top, trackW, bottom - top, trackW * 0.5f);
+    g.setColour(juce::Colour(0xff536474));
+    g.drawRoundedRectangle(cx - trackW * 0.5f, top, trackW, bottom - top, trackW * 0.5f, 1.0f);
+    g.setColour(juce::Colour(0xff1a2935));
+    g.fillRoundedRectangle(cx - 1.2f, top + 3.0f, 2.4f, bottom - top - 6.0f, 1.2f);
+
+    // Fine scale marks are drawn outside the travel slot, never over the moving handle.
+    g.setColour(juce::Colour(0xffaebbc5).withAlpha(0.58f));
+    const int ticks = pitch ? 9 : 11;
+    for (int i = 0; i <= ticks; ++i) {
+        const float ty = top + (bottom - top) * static_cast<float>(i) / static_cast<float>(ticks);
+        const float len = (i % 2 == 0) ? 5.0f : 3.0f;
+        g.drawLine(cx + trackW * 0.5f + 2.0f, ty,
+                   cx + trackW * 0.5f + 2.0f + len, ty, 0.8f);
+    }
+
+    if (capImage.isValid()) {
+        const float capW = juce::jmin(pitch ? 54.0f : 50.0f,
+                                      juce::jmax(32.0f, static_cast<float>(width) - 2.0f));
+        const float capH = capW * (224.0f / 384.0f);
+        g.drawImageWithin(capImage,
+                          juce::roundToInt(cx - capW * 0.5f),
+                          juce::roundToInt(sliderPos - capH * 0.5f),
+                          juce::roundToInt(capW), juce::roundToInt(capH),
+                          juce::RectanglePlacement::centred);
     }
 }
 
