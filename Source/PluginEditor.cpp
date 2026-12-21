@@ -1,4 +1,5 @@
 #include "PluginEditor.h"
+#include "BinaryData.h"
 
 namespace {
 int gArrangerSkin = 0;
@@ -1660,32 +1661,12 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
 
-    // Layered hardware chassis: brushed metal frame, recessed glass screen and cast shadows.
-    g.fillAll(juce::Colour(0xff05080d));
-    juce::ColourGradient chassis(juce::Colour(0xff82909b), 8.0f, 8.0f,
-                                 juce::Colour(0xff111820), 1590.0f, 704.0f, false);
-    g.setGradientFill(chassis);
-    g.fillRoundedRectangle(8.0f, 6.0f, 1584.0f, 698.0f, 8.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.9f));
-    g.drawRoundedRectangle(9.0f, 7.0f, 1582.0f, 696.0f, 8.0f, 2.0f);
-    g.setColour(juce::Colours::white.withAlpha(0.24f));
-    g.drawLine(18.0f, 9.0f, 1580.0f, 9.0f, 1.0f);
-
-    const juce::Rectangle<float> upperPanel(54.0f, 14.0f, 1492.0f, 398.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.92f));
-    g.fillRoundedRectangle(upperPanel.translated(0.0f, 4.0f).expanded(3.0f), 6.0f);
-    juce::ColourGradient lcdGlass(juce::Colour(0xff263747), upperPanel.getX(), upperPanel.getY(),
-                                  juce::Colour(0xff070d14), upperPanel.getRight(), upperPanel.getBottom(), false);
-    if (gArrangerSkin == 1)
-        lcdGlass = juce::ColourGradient(juce::Colour(0xff454b52), upperPanel.getX(), upperPanel.getY(),
-                                        juce::Colour(0xff111820), upperPanel.getRight(), upperPanel.getBottom(), false);
-    g.setGradientFill(lcdGlass);
-    g.fillRoundedRectangle(upperPanel, 6.0f);
-    g.setColour(skinAccent().withAlpha(0.82f));
-    g.drawRoundedRectangle(upperPanel, 6.0f, 1.4f);
-    g.setColour(juce::Colours::white.withAlpha(0.14f));
-    g.drawLine(upperPanel.getX() + 8.0f, upperPanel.getY() + 2.0f,
-               upperPanel.getRight() - 8.0f, upperPanel.getY() + 2.0f, 1.0f);
+    // Photorealistic raster hardware faceplate; JUCE components remain live hit targets.
+    static const juce::Image hardwareFaceplate = juce::ImageCache::getFromMemory(
+        BinaryData::galaxy_hunter_hardware_skin_jpg, BinaryData::galaxy_hunter_hardware_skin_jpgSize);
+    if (hardwareFaceplate.isValid())
+        g.drawImage(hardwareFaceplate, 0, 0, 1600, 704, 0, 0,
+                    hardwareFaceplate.getWidth(), hardwareFaceplate.getHeight());
 
     g.setColour(juce::Colour(0xffff7138).withAlpha(0.045f));
     for (int y = 18; y < 408; y += 4) g.drawHorizontalLine(y, 58.0f, 1542.0f);
@@ -1700,13 +1681,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
     const juce::Rectangle<float> scr1(68.0f, 70.0f, 390.0f, 330.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.9f));
-    g.fillRoundedRectangle(scr1.translated(0.0f, 3.0f).expanded(2.0f), 7.0f);
-    juce::ColourGradient scr1Glass(juce::Colour(0xff263747), scr1.getX(), scr1.getY(),
-                                   juce::Colour(0xff080e15), scr1.getRight(), scr1.getBottom(), false);
-    g.setGradientFill(scr1Glass);
-    g.fillRoundedRectangle(scr1, 7.0f);
-    g.setColour(skinAccent().withAlpha(0.48f));
+    g.setColour(skinAccent().withAlpha(0.72f));
     g.drawRoundedRectangle(scr1, 7.0f, 1.0f);
 
     // Top bar inside Screen 1
@@ -1804,13 +1779,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // SCREEN 2 (combined arranger + solo mixer)
     const juce::Rectangle<float> scr2(470.0f, 70.0f, 1068.0f, 326.0f);
-    g.setColour(juce::Colours::black.withAlpha(0.92f));
-    g.fillRoundedRectangle(scr2.translated(0.0f, 3.0f).expanded(2.0f), 7.0f);
-    juce::ColourGradient scr2Glass(juce::Colour(0xff263747), scr2.getX(), scr2.getY(),
-                                   juce::Colour(0xff080e15), scr2.getRight(), scr2.getBottom(), false);
-    g.setGradientFill(scr2Glass);
-    g.fillRoundedRectangle(scr2, 7.0f);
-    g.setColour(skinAccent().withAlpha(0.48f));
+    g.setColour(skinAccent().withAlpha(0.72f));
     g.drawRoundedRectangle(scr2, 7.0f, 1.0f);
 
     g.setColour(juce::Colour(0xff21130f));
@@ -1884,9 +1853,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // Hardware transport & section bar above keyboard
     const juce::Rectangle<float> barRect(54.0f, 412.0f, 1492.0f, 64.0f);
-    g.setColour(juce::Colour(0xff12161c));
-    g.fillRoundedRectangle(barRect, 5.0f);
-    g.setColour(juce::Colour(0xff475569));
+    g.setColour(juce::Colour(0xff475569).withAlpha(0.32f));
 
 
     // The redundant Fill, arrow and bracket transport mini-buttons were removed.
@@ -1894,9 +1861,8 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // Left pitch & mod wheels beside keyboard
     const juce::Rectangle<float> wheelBay(10.0f, 510.0f, 128.0f, 194.0f);
-    juce::ColourGradient wbGrad(juce::Colour(0xff2c3138), wheelBay.getX(), wheelBay.getY(), juce::Colour(0xff11151b), wheelBay.getRight(), wheelBay.getBottom(), false);
-    g.setGradientFill(wbGrad);
-    g.fillRoundedRectangle(wheelBay, 8.0f);
+    g.setColour(juce::Colour(0xff8aa7c2).withAlpha(0.18f));
+    g.drawRoundedRectangle(wheelBay, 8.0f, 0.8f);
     for (int w = 0; w < 2; ++w) {
         const float wx = 20.0f + w * 54.0f;
         g.setColour(juce::Colour(0xff070a0e));
