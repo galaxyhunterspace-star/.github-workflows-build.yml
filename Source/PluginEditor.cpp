@@ -801,6 +801,19 @@ setResizable(true, true);
         repaint();
     };
     addAndMakeVisible(tempoSlider);
+    tempoSlider.setVisible(false); // The slider remains the tempo value model; the LED display is painted separately.
+    tempoUpButton.setTooltip("Increase tempo by 1 BPM");
+    tempoDownButton.setTooltip("Decrease tempo by 1 BPM");
+    tempoUpButton.onClick = [this]() {
+        if (!processor.dawSync.load())
+            tempoSlider.setValue(juce::jmin(260.0, tempoSlider.getValue() + 1.0), juce::sendNotification);
+    };
+    tempoDownButton.onClick = [this]() {
+        if (!processor.dawSync.load())
+            tempoSlider.setValue(juce::jmax(40.0, tempoSlider.getValue() - 1.0), juce::sendNotification);
+    };
+    addAndMakeVisible(tempoUpButton);
+    addAndMakeVisible(tempoDownButton);
 
     dawSyncButton.setClickingTogglesState(true);
     dawSyncButton.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
@@ -808,6 +821,8 @@ setResizable(true, true);
     dawSyncButton.onClick = [this]() {
         processor.dawSync.store(dawSyncButton.getToggleState());
         tempoSlider.setEnabled(!processor.dawSync.load());
+        tempoUpButton.setEnabled(!processor.dawSync.load());
+        tempoDownButton.setEnabled(!processor.dawSync.load());
     };
     tempoSlider.setEnabled(!processor.dawSync.load());
     addAndMakeVisible(dawSyncButton);
@@ -817,6 +832,8 @@ setResizable(true, true);
     if (dawSyncButton.getToggleState() != processor.dawSync.load())
         dawSyncButton.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
     tempoSlider.setEnabled(!processor.dawSync.load());
+    tempoUpButton.setEnabled(!processor.dawSync.load());
+    tempoDownButton.setEnabled(!processor.dawSync.load());
     addAndMakeVisible(splitPointMarker);
     loadStyBtn.onClick = [this]() {
         fileChooser = std::make_unique<juce::FileChooser>("Select style (.sty / .prs / .pat / .mid)", juce::File{}, "*.sty;*.prs;*.bcs;*.sst;*.pat;*.mid;*.kar;*.STY;*.PRS;*.BCS;*.SST;*.PAT");
@@ -1471,6 +1488,9 @@ void TyrosArrangerEditor::timerCallback() {
     if (dawSyncButton.getToggleState() != processor.dawSync.load())
         dawSyncButton.setToggleState(processor.dawSync.load(), juce::dontSendNotification);
     tempoSlider.setEnabled(!processor.dawSync.load());
+    tempoUpButton.setEnabled(!processor.dawSync.load());
+    tempoDownButton.setEnabled(!processor.dawSync.load());
+    repaint();
     for (int i = 0; i < kStyleSectionCount; ++i)
         sectionButtons[i].getProperties().set("activeSection", static_cast<int>(processor.currentSection) == i);
     if (processor.isScanningPlugins.load()) {
@@ -1720,6 +1740,47 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
     g.setColour(juce::Colour(0xffb77a52).withAlpha(0.92f));
     for (const float y : { 129.0f, 149.0f, 175.0f, 291.0f, 323.0f, 353.0f })
         g.drawLine(478.0f, y, 1530.0f, y, 1.15f);
+    // Three-digit red 7-segment LED tempo display, with dark inactive segments.
+    {
+        const int bpm = juce::jlimit(40, 260, juce::roundToInt(processor.tempoBPM.load()));
+        const int digits[3] = { bpm / 100, (bpm / 10) % 10, bpm % 10 };
+        static constexpr bool segments[10][7] = {
+            {true,true,true,true,true,true,false}, {false,true,true,false,false,false,false},
+            {true,true,false,true,true,false,true}, {true,true,true,true,false,false,true},
+            {false,true,true,false,false,true,true}, {true,false,true,true,false,true,true},
+            {true,false,true,true,true,true,true}, {true,true,true,false,false,false,false},
+            {true,true,true,true,true,true,true}, {true,true,true,true,false,true,true}
+        };
+        const float dx = 1397.0f, dy = 420.0f, digitW = 22.0f, digitH = 38.0f, gap = 4.0f;
+        const juce::Rectangle<float> display(dx - 5.0f, dy - 4.0f, 78.0f, 48.0f);
+        g.setColour(juce::Colour(0xff08090a));
+        g.fillRoundedRectangle(display, 4.0f);
+        g.setColour(juce::Colour(0xff4a1717));
+        g.drawRoundedRectangle(display, 4.0f, 1.2f);
+        for (int d = 0; d < 3; ++d) {
+            const float x = dx + d * (digitW + gap);
+            const juce::Rectangle<float> segs[7] = {
+                {x+4.0f,dy,x+18.0f-(x+4.0f),4.0f},
+                {x+17.0f,dy+3.0f,4.0f,13.0f},
+                {x+17.0f,dy+21.0f,4.0f,13.0f},
+                {x+4.0f,dy+34.0f,14.0f,4.0f},
+                {x,dy+21.0f,4.0f,13.0f},
+                {x,dy+3.0f,4.0f,13.0f},
+                {x+4.0f,dy+17.0f,14.0f,4.0f}
+            };
+            for (int s = 0; s < 7; ++s) {
+                g.setColour(segments[digits[d]][s] ? juce::Colour(0xffff2929) : juce::Colour(0xff351313));
+                g.fillRoundedRectangle(segs[s], 1.5f);
+                if (segments[digits[d]][s]) {
+                    g.setColour(juce::Colour(0xffff5555).withAlpha(0.28f));
+                    g.drawRoundedRectangle(segs[s].expanded(1.0f), 2.0f, 1.0f);
+                }
+            }
+        }
+        g.setColour(juce::Colour(0xffff5555));
+        g.setFont(juce::Font(juce::FontOptions(7.5f).withStyle("Bold")));
+        g.drawText("BPM", 1454, 453, 24, 10, juce::Justification::centred);
+    }
     if (tempoSlider.isMouseButtonDown()) {
         const auto popup = juce::Rectangle<float>(1410.0f, 393.0f, 82.0f, 24.0f);
         g.setColour(juce::Colour(0xff080b10));
@@ -1826,7 +1887,9 @@ void TyrosArrangerEditor::resized() {
     transportPlayRect = {};
     transportStopRect = {};
     dawSyncButton.setBounds(toScreen(1298.0f, 430.0f, 90.0f, 32.0f));
-    tempoSlider.setBounds(toScreen(1400.0f, 422.0f, 100.0f, 52.0f));
+    tempoSlider.setBounds(toScreen(1400.0f, 422.0f, 1.0f, 1.0f));
+    tempoUpButton.setBounds(toScreen(1480.0f, 420.0f, 28.0f, 24.0f));
+    tempoDownButton.setBounds(toScreen(1480.0f, 448.0f, 28.0f, 24.0f));
 
     // Keep the interactive controls aligned with the two painted wheel wells.
     pitchWheelSlider.setBounds(toScreen(23.0f, 534.0f, 30.0f, 154.0f));
@@ -1835,10 +1898,10 @@ void TyrosArrangerEditor::resized() {
     // SELECT STYLE belongs inside the ARRANGER ENGINE card.
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Top-right utility buttons
-    applyStyleProgramChangeBtn.setBounds(toScreen(886.0f, 24.0f, 196.0f, 26.0f));
-    styleProgramModeSelector.setBounds(toScreen(886.0f, 54.0f, 196.0f, 24.0f));
-    loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 24.0f, 168.0f, 26.0f));
-    loadDrumsVstiBtn.setBounds(toScreen(1092.0f, 54.0f, 168.0f, 26.0f));
+    applyStyleProgramChangeBtn.setBounds(toScreen(886.0f, 8.0f, 196.0f, 26.0f));
+    styleProgramModeSelector.setBounds(toScreen(886.0f, 38.0f, 196.0f, 24.0f));
+    loadSelectedVstiBtn.setBounds(toScreen(1092.0f, 8.0f, 168.0f, 26.0f));
+    loadDrumsVstiBtn.setBounds(toScreen(1092.0f, 38.0f, 168.0f, 26.0f));
     scanPluginsBtn.setBounds(toScreen(1272.0f, 24.0f, 104.0f, 26.0f));
     vstOptionsBtn.setBounds(toScreen(1384.0f, 24.0f, 114.0f, 26.0f));
     scanStatusLabel.setBounds(toScreen(382.0f, 42.0f, 650.0f, 20.0f));

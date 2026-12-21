@@ -153,19 +153,31 @@ void TyrosArrangerProcessor::scanDefaultVst3Plugins(bool onlyNew) {
     int skippedKnownVst2 = 0;
     bool scanWasCancelled = false;
 
-    const auto isKnownModule = [this](const juce::String& candidate, const juce::String& formatName) {
-        const auto candidatePath = juce::File(candidate).getFullPathName()
-            .replaceCharacter('\\', '/').toLowerCase();
+    const auto normaliseModulePath = [](juce::String path, bool isVst3) {
+        path = juce::File(path).getFullPathName().replaceCharacter('\\', '/').toLowerCase();
+        while (path.endsWithChar('/')) path = path.dropLastCharacters(1);
+        // A VST3 bundle may be stored as its bundle path or as a binary inside that bundle.
+        if (isVst3) {
+            const int bundleEnd = path.indexOfIgnoreCase(".vst3");
+            if (bundleEnd >= 0) path = path.substring(0, bundleEnd + 5);
+        }
+        return path;
+    };
+    const auto isKnownModule = [this, &normaliseModulePath](const juce::String& candidate, const juce::String& formatName) {
+        const bool candidateIsVst3 = formatName.equalsIgnoreCase("VST3");
+        const auto candidatePath = normaliseModulePath(candidate, candidateIsVst3);
         const juce::ScopedLock knownLock(pluginLoadLock);
         for (const auto& known : knownPlugins.getTypes()) {
-            if (!known.pluginFormatName.equalsIgnoreCase(formatName))
-                continue;
-            if (known.fileOrIdentifier.equalsIgnoreCase(candidate))
-                return true;
-            const auto knownPath = juce::File(known.fileOrIdentifier).getFullPathName()
-                .replaceCharacter('\\', '/').toLowerCase();
-            if (knownPath == candidatePath)
-                return true;
+            const bool knownIsVst3 = known.pluginFormatName.equalsIgnoreCase("VST3");
+            const bool sameFormat = known.pluginFormatName.equalsIgnoreCase(formatName)
+                || ((!candidateIsVst3 && !knownIsVst3)
+                    && (known.pluginFormatName.equalsIgnoreCase("VST")
+                        || known.pluginFormatName.equalsIgnoreCase("VST2"))
+                    && (formatName.equalsIgnoreCase("VST") || formatName.equalsIgnoreCase("VST2")));
+            if (!sameFormat) continue;
+            if (known.fileOrIdentifier.equalsIgnoreCase(candidate)) return true;
+            const auto knownPath = normaliseModulePath(known.fileOrIdentifier, candidateIsVst3);
+            if (knownPath.isNotEmpty() && knownPath == candidatePath) return true;
         }
         return false;
     };
