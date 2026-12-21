@@ -215,54 +215,56 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
                                            const juce::Colour&, bool highlighted, bool down) {
-    const auto r = button.getLocalBounds().toFloat().reduced(1.0f);
+    const auto bounds = button.getLocalBounds().toFloat().reduced(1.0f);
+    const auto bezel = bounds.reduced(0.7f);
+    const auto face = bezel.reduced(2.0f);
+    const bool active = button.getToggleState() || down;
+    const bool redPulse = static_cast<bool>(button.getProperties()["redPulse"]);
+    const bool redOutline = static_cast<bool>(button.getProperties()["redOutline"]);
+    const bool greenPulse = static_cast<bool>(button.getProperties()["greenPulse"]);
+    const bool activeSection = static_cast<bool>(button.getProperties()["activeSection"]);
 
-    // Do not draw the legacy metal_button.jpg here: it contains baked-in
-    // "VARIATION" lettering and a low-resolution background texture.
-    // Keep the button face clean until the replacement text-free bitmap asset is installed.
-    const auto face = r.reduced(2.0f);
-    const juce::Colour frame = gArrangerSkin == 1 ? juce::Colour(0xff9b6730)
-                              : gArrangerSkin == 2 ? juce::Colour(0xff91a9ba)
-                                                   : juce::Colour(0xff3989b9);
-    const juce::Colour top = gArrangerSkin == 1 ? juce::Colour(0xff5b4128)
-                            : gArrangerSkin == 2 ? juce::Colour(0xff526575)
-                                                 : juce::Colour(0xff244b68);
-    const juce::Colour bottom = gArrangerSkin == 1 ? juce::Colour(0xff21170e)
-                               : gArrangerSkin == 2 ? juce::Colour(0xff18232c)
-                                                    : juce::Colour(0xff0b1c2b);
+    // Raised machined-metal switch with a dark glass insert; the label is drawn separately by JUCE.
+    g.setColour(juce::Colours::black.withAlpha(0.88f));
+    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 0.8f : 2.0f), 5.0f);
+    juce::ColourGradient rim(juce::Colour(0xfff0f5f8), bezel.getX(), bezel.getY(),
+                             juce::Colour(0xff586672), bezel.getRight(), bezel.getBottom(), false);
+    g.setGradientFill(rim);
+    g.fillRoundedRectangle(bezel, 4.8f);
 
-    g.setColour(juce::Colours::black.withAlpha(0.82f));
-    g.fillRoundedRectangle(r.translated(0.0f, down ? 1.0f : 2.5f), 5.0f);
-    g.setColour(frame.withAlpha(0.92f));
-    g.fillRoundedRectangle(face, 4.5f);
-    auto inset = face.reduced(2.0f);
-    juce::ColourGradient metal(top, inset.getX(), inset.getY(),
-                               bottom, inset.getX(), inset.getBottom(), false);
-    g.setGradientFill(metal);
-    g.fillRoundedRectangle(inset, 3.2f);
-    g.setColour(juce::Colours::white.withAlpha(0.12f));
-    g.drawLine(inset.getX() + 4.0f, inset.getY() + 1.0f,
-               inset.getRight() - 4.0f, inset.getY() + 1.0f, 0.8f);
+    const juce::Colour glassTop = gArrangerSkin == 1 ? juce::Colour(0xff59432e)
+                               : gArrangerSkin == 2 ? juce::Colour(0xff405766)
+                                                    : juce::Colour(0xff244d69);
+    const juce::Colour glassBottom = gArrangerSkin == 1 ? juce::Colour(0xff1a120b)
+                                  : gArrangerSkin == 2 ? juce::Colour(0xff111c25)
+                                                       : juce::Colour(0xff071724);
+    juce::ColourGradient glass(glassTop, face.getX(), face.getY(),
+                               glassBottom, face.getX(), face.getBottom(), false);
+    g.setGradientFill(glass);
+    g.fillRoundedRectangle(face, 3.4f);
+    g.setColour(juce::Colours::white.withAlpha(0.25f));
+    g.drawLine(face.getX() + 4.0f, face.getY() + 1.0f,
+               face.getRight() - 4.0f, face.getY() + 1.0f, 0.8f);
 
-    const bool red = static_cast<bool>(button.getProperties()["redPulse"])
-                  || static_cast<bool>(button.getProperties()["redOutline"]);
-    const bool green = static_cast<bool>(button.getProperties()["greenPulse"])
-                    || static_cast<bool>(button.getProperties()["activeSection"]);
-    if (red) {
-        g.setColour(juce::Colour(0xffff3030).withAlpha(
-            static_cast<bool>(button.getProperties()["redPulse"]) ? 0.9f : 0.75f));
-        g.drawRoundedRectangle(r.expanded(1.0f), 5.0f, 2.5f);
+    const bool red = redPulse || redOutline;
+    const bool green = greenPulse || activeSection || active;
+    const juce::Colour led = red ? juce::Colour(0xffff4038)
+                              : green ? juce::Colour(0xff35ed9a)
+                                      : juce::Colour(0xff248fc4);
+    if (red || green) {
+        g.setColour(led.withAlpha(0.22f));
+        g.fillRoundedRectangle(face.expanded(1.5f), 4.0f);
+        g.setColour(led.withAlpha(0.95f));
+        g.drawRoundedRectangle(face.expanded(0.8f), 4.0f, 1.5f);
     }
-    if (green) {
-        g.setColour(juce::Colour(0xff32e58b).withAlpha(0.9f));
-        g.drawRoundedRectangle(r.expanded(1.0f), 5.0f, 2.5f);
-    }
+    const float ledSize = 3.2f;
+    g.setColour(led.withAlpha((red || green) ? 1.0f : 0.48f));
+    g.fillEllipse(face.getRight() - ledSize - 3.0f, face.getY() + 3.0f, ledSize, ledSize);
     if (highlighted) {
-        g.setColour(juce::Colours::white.withAlpha(0.10f));
-        g.fillRoundedRectangle(inset.reduced(1.0f), 3.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.12f));
+        g.fillRoundedRectangle(face.reduced(1.0f), 3.0f);
     }
 }
-
 void Pa1000LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                                            bool shouldDrawButtonAsHighlighted,
                                            bool shouldDrawButtonAsDown) {
@@ -813,6 +815,10 @@ setResizable(true, true);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
+    // JUCE paints button captions independently from the bitmap-free hardware face.
+    // Unpressed labels are white; toggled or currently pressed labels turn green.
+    paLookAndFeel.setColour(juce::TextButton::textColourOffId, juce::Colour(0xfff3f7fb));
+    paLookAndFeel.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff42f39a));
     paLookAndFeel.setSkin(currentSkin);
     gArrangerSkin = currentSkin;
     skinButton.onClick = [this]() {
@@ -1848,7 +1854,13 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                 const float y = ledTop + ledHeight - (led + 1) * (ledSegmentHeight + ledGap) + ledGap;
                 const juce::Colour ledColour = led >= 14 ? juce::Colour(0xffef4444)
                     : (led >= 10 ? juce::Colour(0xffeab308) : juce::Colour(0xff22c55e));
-                g.setColour(led < litSegments ? ledColour : ledColour.withAlpha(0.16f));
+                if (led < litSegments) {
+                    g.setColour(ledColour.withAlpha(0.24f));
+                    g.fillRoundedRectangle(ledX - 1.6f, y - 1.0f, 7.7f, ledSegmentHeight + 2.0f, 2.0f);
+                    g.setColour(ledColour.withAlpha(0.98f));
+                } else {
+                    g.setColour(ledColour.withAlpha(0.15f));
+                }
                 g.fillRoundedRectangle(ledX, y, 4.5f, ledSegmentHeight, 1.0f);
             }
         }
