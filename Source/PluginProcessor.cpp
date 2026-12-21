@@ -1,6 +1,5 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
-#include "JadeGMProgramMap.h"
 #include <cmath>
 #include <algorithm>
 #include <utility>
@@ -592,65 +591,72 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
     auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
     if (instance == nullptr) return false;
 
+    // These are the user's explicitly confirmed JADE choices. Every other
+    // instrument is matched against the names actually exposed by the loaded JADE instance.
+    static constexpr std::pair<const char*, const char*> confirmed[] = {
+        {"Synth Bass 1", "Juno Bass 1"},
+        {"Synth Bass 2", "Da Juno Bass"},
+        {"Lead 1 (square)", "Square Tone"},
+        {"Lead 2 (sawtooth)", "After Saw"},
+        {"Lead 3 (calliope)", "Caliolead"},
+        {"Lead 4 (chiff)", "Wosh Chiff"},
+        {"Lead 5 (charang)", "ErHu SynLead"},
+        {"Lead 6 (voice)", "OB 2voice Lead"},
+        {"Lead 7 (fifths)", "Mega 5ths"},
+        {"Lead 8 (bass + lead)", "DBass/Lead"},
+        {"Pad 1 (new age)", "AirySpacePad"},
+        {"Pad 2 (warm)", "Warm Pad"}
+    };
+
     const auto normalise = [](juce::String value) {
         value = value.toLowerCase();
         value = value.replace("ac.", "acoustic ");
         value = value.replace("e.piano", "electric piano");
         value = value.replace("e. piano", "electric piano");
-        value = value.replace("e.grand", "electric grand");
-        value = value.replace("e. grand", "electric grand");
         value = value.replace("gtr", "guitar");
-        value = value.replace("orch", "orchestra");
         value = value.replace("str.", "strings ");
         value = value.replace("str ", "strings ");
         value = value.replace("vox", "voice");
-        value = value.replace("rev ", "reverse ");
         value = value.replace("sax", "saxophone");
         value = value.replace("brite", "bright");
-        value = value.replace("b3", "organ");
-        value = value.removeCharacters("0123456789");
         value = value.replaceCharacters("_-./\\()[]{}:,;!'+&", "                  ");
+        value = value.removeCharacters("0123456789");
         while (value.contains("  ")) value = value.replace("  ", " ");
         return value.trim();
     };
-    const auto tokenise = [&normalise](const juce::String& value) {
-        juce::StringArray tokens;
-        tokens.addTokens(normalise(value), " ", "");
-        tokens.removeEmptyStrings();
+    const auto tokens = [&normalise](const juce::String& value) {
+        juce::StringArray result;
+        result.addTokens(normalise(value), " ", "");
+        result.removeEmptyStrings();
         static const juce::StringArray ignored{"the", "and", "a", "an"};
-        for (int i = tokens.size(); --i >= 0;)
-            if (ignored.contains(tokens[i])) tokens.remove(i);
-        return tokens;
+        for (int i = result.size(); --i >= 0;)
+            if (ignored.contains(result[i])) result.remove(i);
+        return result;
     };
-    const auto nameScore = [&tokenise, &normalise](const juce::String& left, const juce::String& right) {
-        const auto a = tokenise(left);
-        const auto b = tokenise(right);
+    const auto scoreNames = [&normalise, &tokens](const juce::String& hint, const juce::String& candidate) {
+        const auto a = tokens(hint);
+        const auto b = tokens(candidate);
         if (a.isEmpty() || b.isEmpty()) return 0;
-        if (normalise(left) == normalise(right)) return 100;
-        int matched = 0;
+        if (normalise(hint) == normalise(candidate)) return 100;
+
+        int common = 0;
         for (const auto& token : a)
-            if (b.contains(token)) ++matched;
-        if (a.size() >= 2 && matched >= 2)
-            return juce::jlimit(65, 96, 65 + matched * 12 / a.size());
-        if (a.size() == 1 && matched == 1 && b.size() == 1) return 88;
-        if (matched == 1) return 42;
-        return 0;
+            if (b.contains(token)) ++common;
+
+        // A single shared family word (e.g. "Bass") is not a valid match.
+        // Require at least two meaningful words unless the complete names match.
+        if (common < 2) return 0;
+        const int denominator = juce::jmax(a.size(), b.size());
+        return juce::jlimit(60, 98, 60 + (common * 38 / juce::jmax(1, denominator)));
     };
 
-    const JadeGMMap::Entry* selectedEntry = nullptr;
-    int gmBestScore = 0;
-    for (const auto& entry : JadeGMMap::entries) {
-        const int score = nameScore(instrumentHint, entry.gmName);
-        if (score > gmBestScore) {
-            gmBestScore = score;
-            selectedEntry = &entry;
+    juce::String targetName = instrumentHint.trim();
+    for (const auto& item : confirmed) {
+        if (instrumentHint.equalsIgnoreCase(item.first)) {
+            targetName = item.second;
+            break;
         }
     }
-    if (selectedEntry == nullptr || gmBestScore < 75)
-        return false;
-
-    const juce::String targetPreset(selectedEntry->jadePresetName);
-    if (selectedProgramName != nullptr) *selectedProgramName = targetPreset;
 
     const int programCount = instance->getNumPrograms();
     if (programCount < 1) {
@@ -660,24 +666,29 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
 
     int bestProgram = -1;
     int bestScore = 0;
+    int secondBestScore = 0;
     juce::String bestName;
     for (int program = 0; program < programCount; ++program) {
         const auto rawName = instance->getProgramName(program).trim();
         if (rawName.isEmpty()) continue;
-        const int score = nameScore(targetPreset, rawName);
+        const int score = scoreNames(targetName, rawName);
         if (score > bestScore) {
+            secondBestScore = bestScore;
             bestScore = score;
             bestProgram = program;
             bestName = rawName;
+        } else if (score > secondBestScore) {
+            secondBestScore = score;
         }
     }
 
     if (matchScore != nullptr) *matchScore = bestScore;
-    if (bestProgram < 0 || bestScore < 65)
+    if (selectedProgramName != nullptr) *selectedProgramName = bestName;
+    // Refuse ambiguous ties and weak matches instead of loading an unrelated sound.
+    if (bestProgram < 0 || bestScore < 75 || (bestScore < 100 && bestScore - secondBestScore < 8))
         return false;
 
     instance->setCurrentProgram(bestProgram);
-    if (selectedProgramName != nullptr) *selectedProgramName = bestName;
     return true;
 }
 
