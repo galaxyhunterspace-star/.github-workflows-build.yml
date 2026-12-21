@@ -22,6 +22,7 @@ juce_add_binary_data(ArrangerSkinAssets
         Resources/Skin/metal_knob.jpg
         Resources/Skin/metal_fader.jpg
         Resources/Skin/metal_fader_cap.png
+        Resources/Skin/pan_knob_face.png
 )
 
 set(VST2_SDK_CANDIDATE "${CMAKE_CURRENT_SOURCE_DIR}/SDKs/VST2_SDK")

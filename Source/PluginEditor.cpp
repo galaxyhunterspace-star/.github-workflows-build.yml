@@ -103,7 +103,9 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
         }
     }
 
-    auto knob = juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
+    auto knob = isPanControl
+        ? juce::ImageCache::getFromMemory(BinaryData::pan_knob_face_png, BinaryData::pan_knob_face_pngSize)
+        : juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
     const float side = controlSize * (isPanControl ? 0.79f : 0.88f);
     const auto bounds = juce::Rectangle<float>(centre.x - side * 0.5f, centre.y - side * 0.5f,
                                                 side, side);
