@@ -399,7 +399,7 @@ void Pa1000LookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, b
 
 juce::Font Pa1000LookAndFeel::getComboBoxFont(juce::ComboBox& comboBox) {
     const float h = static_cast<float>(comboBox.getHeight());
-    return juce::Font(juce::FontOptions(juce::jlimit(7.5f, 12.5f, h * 0.52f)).withStyle("Bold"));
+    return juce::Font(juce::FontOptions(juce::jlimit(7.0f, 9.5f, h * 0.36f)).withStyle("Bold"));
 }
 
 VstPathsOptionsWindow::VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::function<void(bool)> onScanRequested)
@@ -792,17 +792,6 @@ setResizable(true, true);
     chordModeSelector.onChange = [this]() { processor.chordMode.store(chordModeSelector.getSelectedId() - 1); };
     addAndMakeVisible(chordModeSelector);
 
-    holdModeBtn.setClickingTogglesState(true);
-    holdModeBtn.setTooltip("Toggle HOLD TO PLAY: accompaniment runs only while at least one left-hand key is held.");
-    holdModeBtn.onClick = [this]() {
-        const int next = (processor.arrangerStartMode.load() == static_cast<int>(ArrangerStartMode::HoldToPlay))
-            ? static_cast<int>(ArrangerStartMode::Button)
-            : static_cast<int>(ArrangerStartMode::HoldToPlay);
-        processor.arrangerStartMode.store(next);
-        startModeSelector.setSelectedId(next + 1, juce::dontSendNotification);
-        holdModeBtn.setToggleState(next == static_cast<int>(ArrangerStartMode::HoldToPlay), juce::dontSendNotification);
-    };
-    addAndMakeVisible(holdModeBtn);
 
     tempoSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
     tempoSlider.setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
@@ -1464,7 +1453,6 @@ void TyrosArrangerEditor::timerCallback() {
     const int currentChordMode = juce::jlimit(0, 4, processor.chordMode.load());
     if (chordModeSelector.getSelectedId() != currentChordMode + 1)
         chordModeSelector.setSelectedId(currentChordMode + 1, juce::dontSendNotification);
-    holdModeBtn.setToggleState(curStartMode == static_cast<int>(ArrangerStartMode::HoldToPlay), juce::dontSendNotification);
     splitPointMarker.setSplitPoints(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     pianoKeyboard.setZoneSplits(processor.splitPoint.load(), processor.soloSplitPoint1.load(), processor.soloSplitPoint2.load());
     if (dawSyncButton.getToggleState() != processor.dawSync.load())
@@ -1561,72 +1549,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                static_cast<int>(heroCard.getRight() - 190.0f), static_cast<int>(heroCard.getY() + 66.0f), 174, 24,
                juce::Justification::centredRight, true);
 
-    // Arranger Status: compact 16-row horizontal activity display.
-    const juce::Rectangle<float> statusCard(scr1.getX() + 10.0f, scr1.getY() + 150.0f, scr1.getWidth() - 20.0f, 166.0f);
-    g.setColour(juce::Colour(0xff101316));
-    g.fillRoundedRectangle(statusCard, 6.0f);
-    g.setColour(juce::Colour(0xff4a3428));
-    g.drawRoundedRectangle(statusCard, 6.0f, 1.0f);
-
-    g.setColour(juce::Colour(0xffe87536));
-    g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-    g.drawText("ARRANGER STATUS", static_cast<int>(statusCard.getX() + 10.0f), static_cast<int>(statusCard.getY() + 5.0f), 150, 13, juce::Justification::left);
-    g.setColour(processor.isPlaying.load() ? juce::Colour(0xff55c98a) : juce::Colour(0xff94a3b8));
-    g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
-    g.drawText(processor.isPlaying.load() ? "PLAYING" : "STOPPED",
-               static_cast<int>(statusCard.getRight() - 78.0f), static_cast<int>(statusCard.getY() + 5.0f), 68, 13, juce::Justification::centredRight);
-
-    const int meterCount = juce::jlimit(0, 16, getActiveStyleTrackCount());
-    const float rowTop = statusCard.getY() + 22.0f;
-    const float rowBottom = statusCard.getY() + 139.0f;
-    const float rowH = (rowBottom - rowTop) / 16.0f;
-    const float labelX = statusCard.getX() + 9.0f;
-    const float labelW = 116.0f;
-    const float meterX = labelX + labelW + 5.0f;
-    const float meterW = statusCard.getRight() - meterX - 9.0f;
-    for (int slot = 0; slot < 16; ++slot) {
-        const float y = rowTop + static_cast<float>(slot) * rowH;
-        if (slot >= meterCount) {
-            g.setColour(juce::Colour(0xff68717b).withAlpha(0.55f));
-            g.drawText("--", static_cast<int>(labelX), static_cast<int>(y), static_cast<int>(labelW), static_cast<int>(rowH + 1.0f), juce::Justification::centredLeft);
-            g.setColour(juce::Colour(0xff26313b));
-            g.fillRoundedRectangle(meterX, y + 1.0f, meterW, juce::jmax(2.0f, rowH - 2.0f), 1.5f);
-            continue;
-        }
-
-        const int trk = getBoundTrackForSlot(slot);
-        const float peak = juce::jlimit(0.0f, 1.0f, processor.tracks[static_cast<size_t>(trk)].outputLevel.load());
-        const float level = processor.isPlaying.load() ? peak : 0.0f;
-        juce::String tone;
-        if (slot < static_cast<int>(styleTrackLabels.size())) {
-            const auto& trackLabel = styleTrackLabels[static_cast<size_t>(slot)];
-            tone = trackLabel.fromFirstOccurrenceOf("\\n", false, false);
-            if (tone.isEmpty()) tone = trackLabel.upToFirstOccurrenceOf("\\n", false, false);
-        }
-        if (tone.isEmpty()) tone = "TRACK " + juce::String(slot + 1);
-
-        g.setColour(juce::Colour(0xffcbd5e1));
-        g.setFont(juce::Font(juce::FontOptions(5.8f)));
-        g.drawText(tone, juce::Rectangle<int>(static_cast<int>(labelX), static_cast<int>(y),
-                   static_cast<int>(labelW), static_cast<int>(rowH + 1.0f)),
-                   juce::Justification::centredLeft, true);
-
-        const float barH = juce::jmax(2.0f, rowH - 2.0f);
-        g.setColour(juce::Colour(0xff26313b));
-        g.fillRoundedRectangle(meterX, y + 1.0f, meterW, barH, 1.5f);
-        g.setColour(level > 0.72f ? juce::Colour(0xffffb347) : juce::Colour(0xff35d58a));
-        g.fillRoundedRectangle(meterX, y + 1.0f, meterW * level, barH, 1.5f);
-    }
-
-    // Footer status indicators are kept together at the bottom of the panel.
-    g.setColour(juce::Colour(0xffcbd5e1));
-    g.setFont(juce::Font(juce::FontOptions(7.5f).withStyle("Bold")));
-    g.drawText("PARTS  " + juce::String(visibleSectionCount), static_cast<int>(statusCard.getX() + 10.0f),
-               static_cast<int>(statusCard.getY() + 146.0f), 105, 13, juce::Justification::left);
-    g.drawText(juce::String("SYNC  ") + (processor.dawSync.load() ? "DAW" : "INTERNAL"),
-               static_cast<int>(statusCard.getX() + 132.0f), static_cast<int>(statusCard.getY() + 146.0f),
-               150, 13, juce::Justification::left);
-
     // Arranger section controls are real JUCE buttons on the transport strip.
 
     // SCREEN 2 (combined arranger + solo mixer)
@@ -1710,15 +1632,6 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.fillRoundedRectangle(barRect, 5.0f);
     g.setColour(juce::Colour(0xff475569));
 
-    g.setColour(juce::Colour(0xffcbd5e1));
-    g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
-    g.drawText("CHORD MODE", 960, 415, 120, 12, juce::Justification::centred);
-    g.drawText("START MODE", 1086, 415, 130, 12, juce::Justification::centred);
-    g.drawText("HOLD", 1222, 415, 70, 12, juce::Justification::centred);
-    g.drawText("START / STOP", 790, 415, 90, 12, juce::Justification::centred);
-    g.drawText("MIDI PANIC", 884, 415, 68, 12, juce::Justification::centred);
-    g.drawText("DAW SYNC", 1298, 415, 90, 12, juce::Justification::centred);
-    g.drawText("TEMPO", 1400, 415, 100, 12, juce::Justification::centred);
 
     // The redundant Fill, arrow and bracket transport mini-buttons were removed.
     // Main START / STOP button remains the single transport control.
@@ -1765,7 +1678,7 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
             {true,false,true,true,true,true,true}, {true,true,true,false,false,false,false},
             {true,true,true,true,true,true,true}, {true,true,true,true,false,true,true}
         };
-        const float dx = 1404.0f, dy = 425.0f, digitW = 17.0f, digitH = 30.0f, gap = 3.0f;
+        const float dx = 1440.0f, dy = 425.0f, digitW = 17.0f, digitH = 30.0f, gap = 3.0f;
         const juce::Rectangle<float> display(dx - 5.0f, dy - 4.0f, 63.0f, 38.0f);
         g.setColour(juce::Colour(0xff08090a));
         g.fillRoundedRectangle(display, 4.0f);
@@ -1790,7 +1703,7 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
         }
         g.setColour(juce::Colour(0xffff5555));
         g.setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
-        g.drawText("BPM", 1471, 400, 28, 12, juce::Justification::centred);
+        g.drawText("BPM", 1500, 438, 34, 11, juce::Justification::centred);
     }
     {
         const auto triangle = [&g](juce::Rectangle<float> r, bool up) {
@@ -1800,11 +1713,11 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
             p.closeSubPath();
             g.setColour(juce::Colour(0xffff3030)); g.fillPath(p);
         };
-        triangle({1488.0f, 423.0f, 10.0f, 7.0f}, true);
-        triangle({1488.0f, 454.0f, 10.0f, 7.0f}, false);
+        triangle({1520.0f, 416.0f, 10.0f, 7.0f}, true);
+        triangle({1520.0f, 460.0f, 10.0f, 7.0f}, false);
     }
     if (tempoSlider.isMouseButtonDown()) {
-        const auto popup = juce::Rectangle<float>(1402.0f, 390.0f, 72.0f, 20.0f);
+        const auto popup = juce::Rectangle<float>(1438.0f, 390.0f, 72.0f, 20.0f);
         g.setColour(juce::Colour(0xff080b10));
         g.fillRoundedRectangle(popup, 4.0f);
         g.setColour(juce::Colour(0xffff3030));
@@ -1899,19 +1812,17 @@ void TyrosArrangerEditor::resized() {
 
     breakBtnRect = {};
     chordModeSelector.setVisible(true);
-    chordModeSelector.setBounds(toScreen(960.0f, 428.0f, 120.0f, 36.0f));
+    chordModeSelector.setBounds(toScreen(960.0f, 430.0f, 108.0f, 30.0f));
     startModeSelector.setVisible(true);
-    startModeSelector.setBounds(toScreen(1086.0f, 428.0f, 130.0f, 36.0f));
-    holdModeBtn.setVisible(true);
-    holdModeBtn.setBounds(toScreen(1222.0f, 428.0f, 70.0f, 36.0f));
+    startModeSelector.setBounds(toScreen(1072.0f, 430.0f, 116.0f, 30.0f));
     startStopBtn.setBounds(toScreen(790.0f, 427.0f, 90.0f, 38.0f));
     panicBtn.setBounds(toScreen(884.0f, 428.0f, 68.0f, 36.0f));
     transportPlayRect = {};
     transportStopRect = {};
     dawSyncButton.setBounds(toScreen(1298.0f, 430.0f, 90.0f, 32.0f));
     tempoSlider.setBounds(toScreen(1400.0f, 422.0f, 1.0f, 1.0f));
-    tempoUpButton.setBounds(toScreen(1482.0f, 418.0f, 22.0f, 20.0f));
-    tempoDownButton.setBounds(toScreen(1482.0f, 448.0f, 22.0f, 20.0f));
+    tempoUpButton.setBounds(toScreen(1514.0f, 411.0f, 22.0f, 20.0f));
+    tempoDownButton.setBounds(toScreen(1514.0f, 455.0f, 22.0f, 20.0f));
 
     // Keep the interactive controls aligned with the two painted wheel wells.
     pitchWheelSlider.setBounds(toScreen(23.0f, 534.0f, 30.0f, 154.0f));
