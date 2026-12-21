@@ -72,7 +72,9 @@ juce::Font Pa1000LookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHei
 void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                        float sliderPosProportional, float rotaryStartAngle,
                                        float rotaryEndAngle, juce::Slider&) {
-    auto knob = juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
+    auto knob = (gArrangerSkin == 2)
+        ? juce::ImageCache::getFromMemory(BinaryData::silver_blue_knob_png, BinaryData::silver_blue_knob_pngSize)
+        : juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
     if (knob.isValid()) {
         const float side = juce::jmin(static_cast<float>(width), static_cast<float>(height)) * 0.88f;
         const auto bounds = juce::Rectangle<float>(x + (width-side)*0.5f, y + (height-side)*0.5f, side, side);
@@ -81,10 +83,24 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
         g.drawImageWithin(knob, juce::roundToInt(bounds.getX()), juce::roundToInt(bounds.getY()),
                           juce::roundToInt(bounds.getWidth()), juce::roundToInt(bounds.getHeight()),
                           juce::RectanglePlacement::centred);
+        const auto centre = bounds.getCentre();
+        if (gArrangerSkin == 2) {
+            const int ledCount = 13;
+            const int lit = juce::roundToInt(sliderPosProportional * ledCount);
+            const float ringRadius = side * 0.48f;
+            for (int i = 0; i < ledCount; ++i) {
+                const float a = juce::MathConstants<float>::pi * 1.25f
+                    + juce::MathConstants<float>::twoPi * 0.75f * static_cast<float>(i) / static_cast<float>(ledCount - 1);
+                const auto p = centre + juce::Point<float>(std::cos(a), std::sin(a)) * ringRadius;
+                g.setColour(i < lit ? juce::Colour(0xff4b9dff) : juce::Colour(0xff59616d).withAlpha(0.48f));
+                g.fillEllipse(p.x - 1.45f, p.y - 1.45f, 2.9f, 2.9f);
+            }
+        }
         const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle-rotaryStartAngle);
-        g.setColour(skinAccent().withAlpha(0.95f));
-        const auto c=bounds.getCentre(); const float r=side*0.36f;
-        g.drawLine(c.x,c.y,c.x+std::cos(angle)*r,c.y+std::sin(angle)*r,2.0f);
+        g.setColour(gArrangerSkin == 2 ? juce::Colour(0xffedf5ff) : skinAccent().withAlpha(0.95f));
+        const float r = side * 0.34f;
+        g.drawLine(centre.x, centre.y, centre.x + std::cos(angle)*r,
+                   centre.y + std::sin(angle)*r, gArrangerSkin == 2 ? 2.4f : 2.0f);
     }
 }
 
@@ -92,8 +108,9 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
                                       float sliderPos, float, float,
                                       const juce::Slider::SliderStyle style, juce::Slider& slider) {
     const bool horizontal = style == juce::Slider::LinearHorizontal;
-    const auto capImage = juce::ImageCache::getFromMemory(BinaryData::metal_fader_cap_png,
-                                                           BinaryData::metal_fader_cap_pngSize);
+    const auto capImage = (gArrangerSkin == 2)
+        ? juce::ImageCache::getFromMemory(BinaryData::silver_blue_fader_cap_png, BinaryData::silver_blue_fader_cap_pngSize)
+        : juce::ImageCache::getFromMemory(BinaryData::metal_fader_cap_png, BinaryData::metal_fader_cap_pngSize);
 
     // Always retain a clearly visible JUCE-drawn hardware cap as a fallback.
     // This prevents a missing/undecodable embedded PNG from making the fader appear absent.
@@ -151,6 +168,18 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     g.fillRoundedRectangle(cx - 1.0f, top + 3.0f, 2.0f,
                            juce::jmax(0.0f, sliderPos - top), 1.0f);
 
+    if (gArrangerSkin == 2) {
+        const int ledCount = 7;
+        const float level = juce::jlimit(0.0f, 1.0f, 1.0f - (sliderPos - top) / juce::jmax(1.0f, bottom - top));
+        const int lit = juce::roundToInt(level * ledCount);
+        for (int i = 0; i < ledCount; ++i) {
+            const float ly = bottom - 4.0f - static_cast<float>(i) * (bottom - top - 8.0f) / static_cast<float>(ledCount - 1);
+            const float lx = cx + trackW * 0.5f + 8.0f;
+            g.setColour(i < lit ? juce::Colour(0xff4c9dff) : juce::Colour(0xff4b5563).withAlpha(0.42f));
+            g.fillEllipse(lx - 1.5f, ly - 1.5f, 3.0f, 3.0f);
+        }
+    }
+
     g.setColour(juce::Colour(0xffc4d0da).withAlpha(0.78f));
     const int ticks = pitch ? 9 : 11;
     for (int i = 0; i <= ticks; ++i) {
@@ -160,9 +189,10 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
                    cx + trackW * 0.5f + 2.0f + len, ty, 0.9f);
     }
 
-    const float capW = juce::jmin(pitch ? 44.0f : 48.0f,
-                                  juce::jmax(30.0f, static_cast<float>(width) - 2.0f));
-    const float capH = capW * (224.0f / 384.0f);
+    const float capW = gArrangerSkin == 2
+        ? juce::jmin(30.0f, juce::jmax(22.0f, static_cast<float>(width) - 2.0f))
+        : juce::jmin(pitch ? 44.0f : 48.0f, juce::jmax(30.0f, static_cast<float>(width) - 2.0f));
+    const float capH = gArrangerSkin == 2 ? capW * (27.0f / 22.0f) : capW * (224.0f / 384.0f);
     const juce::Rectangle<float> cap(cx - capW * 0.5f, sliderPos - capH * 0.5f, capW, capH);
     if (capImage.isValid())
         g.drawImageWithin(capImage, cap.getX(), cap.getY(), cap.getWidth(), cap.getHeight(),
@@ -175,9 +205,38 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
                                            const juce::Colour&, bool highlighted, bool down) {
     const auto r = button.getLocalBounds().toFloat().reduced(1.0f);
 
-    // Do not draw the legacy metal_button.jpg here: it contains baked-in
-    // "VARIATION" lettering and a low-resolution background texture.
-    // Keep the button face clean until the replacement text-free bitmap asset is installed.
+    // Silver Blue uses text-free bitmap faces; JUCE renders every label separately.
+    if (gArrangerSkin == 2) {
+        const bool lit = button.getToggleState() || button.isDown()
+            || static_cast<bool>(button.getProperties()["activeSection"]);
+        const auto image = juce::ImageCache::getFromMemory(
+            lit ? BinaryData::silver_blue_button_on_png : BinaryData::silver_blue_button_off_png,
+            lit ? BinaryData::silver_blue_button_on_pngSize : BinaryData::silver_blue_button_off_pngSize);
+        if (image.isValid())
+            g.drawImageWithin(image, r.getX(), r.getY(), r.getWidth(), r.getHeight(),
+                              juce::RectanglePlacement::centred);
+        else {
+            g.setColour(juce::Colour(0xff252a34));
+            g.fillRoundedRectangle(r, 4.0f);
+            g.setColour(juce::Colour(0xff8da4bd));
+            g.drawRoundedRectangle(r, 4.0f, 1.0f);
+        }
+        const bool red = static_cast<bool>(button.getProperties()["redPulse"])
+                      || static_cast<bool>(button.getProperties()["redOutline"]);
+        const bool green = static_cast<bool>(button.getProperties()["greenPulse"])
+                        || static_cast<bool>(button.getProperties()["activeSection"]);
+        if (red || green) {
+            g.setColour(red ? juce::Colour(0xffff5656) : juce::Colour(0xff55e59a));
+            g.fillEllipse(r.getRight() - 9.0f, r.getY() + 2.0f, 5.0f, 5.0f);
+        }
+        if (highlighted || down) {
+            g.setColour(juce::Colours::white.withAlpha(0.10f));
+            g.drawRoundedRectangle(r, 4.0f, 1.0f);
+        }
+        return;
+    }
+
+    // Legacy button texture contains baked-in lettering and is intentionally unused.
     const auto face = r.reduced(2.0f);
     const juce::Colour frame = gArrangerSkin == 1 ? juce::Colour(0xff9b6730)
                               : gArrangerSkin == 2 ? juce::Colour(0xff91a9ba)
@@ -777,7 +836,7 @@ setResizable(true, true);
         currentSkin = (currentSkin + 1) % 3;
         gArrangerSkin = currentSkin;
         paLookAndFeel.setSkin(currentSkin);
-        static const char* names[] = { "BLUE GLASS 3D", "AMBER METAL 3D", "SILVER ICE 3D" };
+        static const char* names[] = { "BLUE GLASS 3D", "AMBER METAL 3D", "SILVER BLUE" };
         skinButton.setButtonText(names[currentSkin]);
         skinButton.setTooltip(juce::String("Current appearance: ") + names[currentSkin]);
         repaint();
@@ -1060,7 +1119,7 @@ setResizable(true, true);
         };
         addAndMakeVisible(volSliders[i]);
 
-        panSliders[i].setSliderStyle(juce::Slider::LinearHorizontal);
+        panSliders[i].setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
         panSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
         panSliders[i].setRange(-1.0, 1.0, 0.01);
         panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
@@ -1603,10 +1662,11 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
 
-    // Unified machined-aluminium chassis. All interactive controls are painted live by JUCE.
-    g.fillAll(juce::Colour(0xff080b10));
-    juce::ColourGradient chassis(juce::Colour(0xff343a43), 0.0f, 0.0f,
-                                 juce::Colour(0xff11151b), 0.0f, 704.0f, false);
+    // Unified chassis. Silver Blue uses the light aluminium finish from the supplied reference.
+    g.fillAll(gArrangerSkin == 2 ? juce::Colour(0xffc7cbd1) : juce::Colour(0xff080b10));
+    juce::ColourGradient chassis(
+        gArrangerSkin == 2 ? juce::Colour(0xfff0f1f3) : juce::Colour(0xff343a43), 0.0f, 0.0f,
+        gArrangerSkin == 2 ? juce::Colour(0xffaeb4bd) : juce::Colour(0xff11151b), 0.0f, 704.0f, false);
     g.setGradientFill(chassis);
     g.fillRoundedRectangle(3.0f, 3.0f, 1594.0f, 698.0f, 13.0f);
     g.setColour(juce::Colour(0xff68717d).withAlpha(0.62f));
@@ -2098,8 +2158,10 @@ void TyrosArrangerEditor::resized() {
         panValueLabels[i].setText(panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount),
                                   juce::dontSendNotification);
         panValueLabels[i].setVisible(true);
-        panSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 184.0f, colW - 10.0f, 16.0f));
-        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 200.0f, colW - 6.0f, 12.0f));
+        const float panKnobSize = juce::jmin(30.0f, colW - 12.0f);
+        panSliders[i].setBounds(toScreen(tx + (colW - panKnobSize) * 0.5f, mixY + 179.0f,
+                                         panKnobSize, panKnobSize));
+        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 208.0f, colW - 6.0f, 12.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
             juce::jlimit(-2, 2, processor.tracks[trk].octaveTranspose.load()) + 3,
