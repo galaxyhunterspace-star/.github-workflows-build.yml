@@ -945,7 +945,7 @@ setResizable(true, true);
             const int gmProgram = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
             if (gmProgram < 0 || gmProgram > 127) continue;
             // The user explicitly chose to omit these special GM effects from JADE matching.
-            if (gmProgram == 100 || gmProgram >= 123) continue;
+            if (gmProgram == 101 || gmProgram >= 123) continue;
 
             const auto& hostedName = processor.tracks[static_cast<size_t>(sourceIndex)].hostedPluginName;
             if (!hostedName.containsIgnoreCase("Jade")) continue;
