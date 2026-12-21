@@ -94,8 +94,7 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     g.setGradientFill(bezel);
     g.fillEllipse(left - 2.5f, top - 2.5f, d + 5.0f, d + 5.0f);
     g.setColour(juce::Colours::white.withAlpha(0.42f));
-    g.drawArc(left - 1.8f, top - 1.8f, d + 3.6f, d + 3.6f,
-              rotaryStartAngle - 0.15f, rotaryEndAngle + 0.12f, 2.0f);
+    { juce::Path arc; arc.addArc(left - 1.8f, top - 1.8f, d + 3.6f, d + 3.6f, rotaryStartAngle - 0.15f, rotaryEndAngle + 0.12f); g.strokePath(arc, juce::PathStrokeType(2.0f)); }
     g.setColour(juce::Colours::black.withAlpha(0.75f));
     g.drawEllipse(left, top + 1.0f, d, d, 1.4f);
 
@@ -105,11 +104,9 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     g.setGradientFill(face);
     g.fillEllipse(left + 2.0f, top + 2.0f, d - 4.0f, d - 4.0f);
     g.setColour(juce::Colours::white.withAlpha(0.20f));
-    g.drawArc(left + 4.0f, top + 4.0f, d - 8.0f, d - 8.0f,
-              3.45f, 5.95f, 2.2f);
+    { juce::Path arc; arc.addArc(left + 4.0f, top + 4.0f, d - 8.0f, d - 8.0f, 3.45f, 5.95f); g.strokePath(arc, juce::PathStrokeType(2.2f)); }
     g.setColour(juce::Colours::black.withAlpha(0.58f));
-    g.drawArc(left + 4.0f, top + 4.0f, d - 8.0f, d - 8.0f,
-              0.35f, 3.05f, 2.0f);
+    { juce::Path arc; arc.addArc(left + 4.0f, top + 4.0f, d - 8.0f, d - 8.0f, 0.35f, 3.05f); g.strokePath(arc, juce::PathStrokeType(2.0f)); }
 
     for (int i = 0; i <= 20; ++i) {
         const float t = static_cast<float>(i) / 20.0f;
@@ -313,8 +310,7 @@ void Pa1000LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
         g.setGradientFill(led);
         g.fillEllipse(outer.reduced(1.5f));
         g.setColour(juce::Colours::white.withAlpha(0.72f));
-        g.drawArc(outer.getX() + 1.5f, outer.getY() + 1.5f, outer.getWidth() - 3.0f,
-                  outer.getHeight() - 3.0f, 3.5f, 5.4f, 1.0f);
+        { juce::Path arc; arc.addArc(outer.getX() + 1.5f, outer.getY() + 1.5f, outer.getWidth() - 3.0f, outer.getHeight() - 3.0f, 3.5f, 5.4f); g.strokePath(arc, juce::PathStrokeType(1.0f)); }
     } else if (shouldDrawButtonAsHighlighted || shouldDrawButtonAsDown) {
         g.setColour(activeColour.withAlpha(0.65f));
         g.drawEllipse(outer.reduced(1.0f), 1.0f);
