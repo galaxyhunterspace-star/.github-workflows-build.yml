@@ -1,5 +1,4 @@
 #include "PluginEditor.h"
-#include "BinaryData.h"
 
 namespace {
 int gArrangerSkin = 0;
@@ -98,6 +97,20 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
     { juce::Path arc; arc.addArc(left - 1.8f, top - 1.8f, d + 3.6f, d + 3.6f, rotaryStartAngle - 0.15f, rotaryEndAngle + 0.12f); g.strokePath(arc, juce::PathStrokeType(2.0f)); }
     g.setColour(juce::Colours::black.withAlpha(0.75f));
     g.drawEllipse(left, top + 1.0f, d, d, 1.4f);
+
+    // Fine machined grip notches around the bezel give the knob a tactile hardware edge.
+    for (int i = 0; i < 32; ++i) {
+        const float angle = juce::MathConstants<float>::twoPi * static_cast<float>(i) / 32.0f;
+        const float innerRadius = radius + 3.2f;
+        const float outerRadius = radius + (i % 4 == 0 ? 6.4f : 5.2f);
+        const juce::Point<float> p1(cx + std::cos(angle) * innerRadius,
+                                    cy + std::sin(angle) * innerRadius);
+        const juce::Point<float> p2(cx + std::cos(angle) * outerRadius,
+                                    cy + std::sin(angle) * outerRadius);
+        g.setColour(i % 4 == 0 ? juce::Colours::white.withAlpha(0.42f)
+                               : juce::Colours::black.withAlpha(0.72f));
+        g.drawLine(p1.x, p1.y, p2.x, p2.y, i % 4 == 0 ? 1.2f : 0.8f);
+    }
 
     // Knob face: layered radial-style gradients create a convex, moulded surface.
     juce::ColourGradient face(bodyTop.brighter(0.22f), cx - radius * 0.45f, top,
@@ -1661,15 +1674,20 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     const float ox = (getWidth() - 1600.0f * scaleX) * 0.5f, oy = (getHeight() - virtH * scaleY) * 0.5f;
     g.addTransform(juce::AffineTransform(scaleX, 0.0f, ox, 0.0f, scaleY, oy));
 
-    // Photorealistic raster hardware faceplate; JUCE components remain live hit targets.
-    static const juce::Image hardwareFaceplate = juce::ImageCache::getFromMemory(
-        BinaryData::galaxy_hunter_hardware_skin_jpg, BinaryData::galaxy_hunter_hardware_skin_jpgSize);
-    if (hardwareFaceplate.isValid())
-        g.drawImage(hardwareFaceplate, 0, 0, 1600, 704, 0, 0,
-                    hardwareFaceplate.getWidth(), hardwareFaceplate.getHeight());
-
-    g.setColour(juce::Colour(0xffff7138).withAlpha(0.045f));
-    for (int y = 18; y < 408; y += 4) g.drawHorizontalLine(y, 58.0f, 1542.0f);
+    // Unified machined-aluminium chassis. All interactive controls are painted live by JUCE.
+    g.fillAll(juce::Colour(0xff080b10));
+    juce::ColourGradient chassis(juce::Colour(0xff343a43), 0.0f, 0.0f,
+                                 juce::Colour(0xff11151b), 0.0f, 704.0f, false);
+    g.setGradientFill(chassis);
+    g.fillRoundedRectangle(3.0f, 3.0f, 1594.0f, 698.0f, 13.0f);
+    g.setColour(juce::Colour(0xff68717d).withAlpha(0.62f));
+    g.drawRoundedRectangle(3.5f, 3.5f, 1593.0f, 697.0f, 13.0f, 1.2f);
+    g.setColour(juce::Colours::black.withAlpha(0.72f));
+    g.drawRoundedRectangle(8.0f, 8.0f, 1584.0f, 688.0f, 10.0f, 2.0f);
+    for (int y = 14; y < 704; y += 6) {
+        g.setColour(juce::Colours::white.withAlpha((y % 12 == 2) ? 0.012f : 0.006f));
+        g.drawHorizontalLine(y, 12.0f, 1588.0f);
+    }
 
     // Compact product wordmark.
     g.setColour(juce::Colour(0xfff1f5f9));
@@ -1681,6 +1699,12 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // SCREEN 1 (Display only: Style / Part / Variation matrix, expanded to fill left side cleanly)
     const juce::Rectangle<float> scr1(68.0f, 70.0f, 390.0f, 330.0f);
+    juce::ColourGradient displayWell(juce::Colour(0xff202832), scr1.getX(), scr1.getY(),
+                                     juce::Colour(0xff090d13), scr1.getRight(), scr1.getBottom(), false);
+    g.setGradientFill(displayWell);
+    g.fillRoundedRectangle(scr1, 7.0f);
+    g.setColour(juce::Colour(0xff758392).withAlpha(0.45f));
+    g.drawRoundedRectangle(scr1.reduced(2.0f), 6.0f, 1.0f);
     g.setColour(skinAccent().withAlpha(0.72f));
     g.drawRoundedRectangle(scr1, 7.0f, 1.0f);
 
@@ -1779,6 +1803,12 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // SCREEN 2 (combined arranger + solo mixer)
     const juce::Rectangle<float> scr2(470.0f, 70.0f, 1068.0f, 326.0f);
+    juce::ColourGradient mixerWell(juce::Colour(0xff252c35), scr2.getX(), scr2.getY(),
+                                   juce::Colour(0xff0a0e14), scr2.getRight(), scr2.getBottom(), false);
+    g.setGradientFill(mixerWell);
+    g.fillRoundedRectangle(scr2, 7.0f);
+    g.setColour(juce::Colour(0xff7c8794).withAlpha(0.38f));
+    g.drawRoundedRectangle(scr2.reduced(2.0f), 6.0f, 1.0f);
     g.setColour(skinAccent().withAlpha(0.72f));
     g.drawRoundedRectangle(scr2, 7.0f, 1.0f);
 
@@ -1861,6 +1891,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
 
     // Left pitch & mod wheels beside keyboard
     const juce::Rectangle<float> wheelBay(10.0f, 510.0f, 128.0f, 194.0f);
+    juce::ColourGradient wheelWell(juce::Colour(0xff242b34), wheelBay.getX(), wheelBay.getY(),
+                                   juce::Colour(0xff080b10), wheelBay.getRight(), wheelBay.getBottom(), false);
+    g.setGradientFill(wheelWell);
+    g.fillRoundedRectangle(wheelBay, 8.0f);
     g.setColour(juce::Colour(0xff8aa7c2).withAlpha(0.18f));
     g.drawRoundedRectangle(wheelBay, 8.0f, 0.8f);
     for (int w = 0; w < 2; ++w) {
