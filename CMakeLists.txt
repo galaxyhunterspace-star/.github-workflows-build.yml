@@ -46,7 +46,7 @@ juce_add_plugin(UniversalArrangerVST
     PRODUCT_NAME "Universal Arranger"
 )
 
-target_sources(UniversalArrangerVST PRIVATE
+ target_sources(UniversalArrangerVST PRIVATE
     Source/ChordDetector.h
     Source/StyleParser.h
     Source/StyParser.h
