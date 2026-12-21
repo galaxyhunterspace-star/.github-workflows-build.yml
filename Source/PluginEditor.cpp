@@ -71,21 +71,66 @@ juce::Font Pa1000LookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHei
 
 void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                        float sliderPosProportional, float rotaryStartAngle,
-                                       float rotaryEndAngle, juce::Slider&) {
+                                       float rotaryEndAngle, juce::Slider& slider) {
+    const bool isPanControl = slider.getTooltip().startsWithIgnoreCase("Pan:");
+    const float controlSize = static_cast<float>(juce::jmin(width, height));
+    const auto centre = juce::Point<float>(x + width * 0.5f, y + height * 0.5f);
+    const auto accent = skinAccent();
+
+    // PAN gets a 15-step illuminated ring. Its lit length follows the real slider value.
+    if (isPanControl) {
+        constexpr int ledCount = 15;
+        const float ringRadius = controlSize * 0.455f;
+        const float ledRadius = juce::jmax(1.0f, controlSize * 0.037f);
+        const int activeLed = juce::jlimit(0, ledCount - 1,
+            juce::roundToInt(sliderPosProportional * static_cast<float>(ledCount - 1)));
+        for (int i = 0; i < ledCount; ++i) {
+            const float proportion = static_cast<float>(i) / static_cast<float>(ledCount - 1);
+            const float angle = rotaryStartAngle + proportion * (rotaryEndAngle - rotaryStartAngle);
+            const juce::Point<float> p(centre.x + std::cos(angle) * ringRadius,
+                                       centre.y + std::sin(angle) * ringRadius);
+            const auto led = juce::Rectangle<float>(p.x - ledRadius, p.y - ledRadius,
+                                                     ledRadius * 2.0f, ledRadius * 2.0f);
+            const bool lit = i <= activeLed;
+            if (lit) {
+                g.setColour(accent.withAlpha(0.24f));
+                g.fillEllipse(led.expanded(2.0f));
+                g.setColour(accent.brighter(0.45f));
+            } else {
+                g.setColour(juce::Colour(0xff172c3c).withAlpha(0.92f));
+            }
+            g.fillEllipse(led);
+        }
+    }
+
     auto knob = juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
+    const float side = controlSize * (isPanControl ? 0.79f : 0.88f);
+    const auto bounds = juce::Rectangle<float>(centre.x - side * 0.5f, centre.y - side * 0.5f,
+                                                side, side);
+    g.setColour(juce::Colours::black.withAlpha(0.58f));
+    g.fillEllipse(bounds.expanded(2.0f).translated(0.0f, 2.0f));
+
     if (knob.isValid()) {
-        const float side = juce::jmin(static_cast<float>(width), static_cast<float>(height)) * 0.88f;
-        const auto bounds = juce::Rectangle<float>(x + (width-side)*0.5f, y + (height-side)*0.5f, side, side);
-        g.setColour(juce::Colours::black.withAlpha(0.55f));
-        g.fillEllipse(bounds.expanded(2.0f).translated(0.0f, 2.0f));
         g.drawImageWithin(knob, juce::roundToInt(bounds.getX()), juce::roundToInt(bounds.getY()),
                           juce::roundToInt(bounds.getWidth()), juce::roundToInt(bounds.getHeight()),
                           juce::RectanglePlacement::centred);
-        const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle-rotaryStartAngle);
-        g.setColour(skinAccent().withAlpha(0.95f));
-        const auto c=bounds.getCentre(); const float r=side*0.36f;
-        g.drawLine(c.x,c.y,c.x+std::cos(angle)*r,c.y+std::sin(angle)*r,2.0f);
+    } else {
+        juce::ColourGradient metal(juce::Colour(0xffdce4eb), bounds.getX(), bounds.getY(),
+                                   juce::Colour(0xff202a34), bounds.getRight(), bounds.getBottom(), false);
+        g.setGradientFill(metal);
+        g.fillEllipse(bounds);
+        g.setColour(juce::Colour(0xffaab7c3));
+        g.drawEllipse(bounds, 1.2f);
     }
+
+    const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
+    g.setColour(accent.brighter(0.35f).withAlpha(0.98f));
+    const float pointerRadius = side * 0.34f;
+    g.drawLine(centre.x, centre.y,
+               centre.x + std::cos(angle) * pointerRadius,
+               centre.y + std::sin(angle) * pointerRadius, isPanControl ? 2.2f : 2.0f);
+    g.setColour(juce::Colour(0xffe8f0f7).withAlpha(0.88f));
+    g.fillEllipse(centre.x - 1.5f, centre.y - 1.5f, 3.0f, 3.0f);
 }
 
 void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -219,6 +264,27 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
         g.setColour(juce::Colours::white.withAlpha(0.10f));
         g.fillRoundedRectangle(inset.reduced(1.0f), 3.0f);
     }
+}
+
+void Pa1000LookAndFeel::drawButtonText(juce::Graphics& g, juce::TextButton& button,
+                                          bool shouldDrawButtonAsHighlighted,
+                                          bool shouldDrawButtonAsDown) {
+    const bool red = static_cast<bool>(button.getProperties()["redPulse"])
+                  || static_cast<bool>(button.getProperties()["redOutline"]);
+    const bool active = button.getToggleState() || shouldDrawButtonAsDown
+                     || static_cast<bool>(button.getProperties()["activeSection"])
+                     || static_cast<bool>(button.getProperties()["greenPulse"]);
+    juce::Colour textColour = red ? juce::Colour(0xffff7777)
+        : (active ? juce::Colour(0xff55f0a2) : juce::Colour(0xfff0f5fa));
+    if (shouldDrawButtonAsHighlighted && !active && !red)
+        textColour = textColour.brighter(0.25f);
+    if (!button.isEnabled())
+        textColour = juce::Colour(0xff778391);
+
+    g.setColour(textColour);
+    g.setFont(getTextButtonFont(button, button.getHeight()));
+    g.drawFittedText(button.getButtonText(), button.getLocalBounds().reduced(5, 0),
+                     juce::Justification::centred, 1);
 }
 
 void Pa1000LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
@@ -1060,7 +1126,9 @@ setResizable(true, true);
         };
         addAndMakeVisible(volSliders[i]);
 
-        panSliders[i].setSliderStyle(juce::Slider::LinearHorizontal);
+        panSliders[i].setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        panSliders[i].setRotaryParameters(juce::MathConstants<float>::pi * 0.75f,
+                                           juce::MathConstants<float>::pi * 2.25f, true);
         panSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
         panSliders[i].setRange(-1.0, 1.0, 0.01);
         panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
@@ -1790,7 +1858,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
             // The segmented green/yellow/red LED ladder is the single audio meter.
 
             // 16-segment audio peak meter: driven by the track's measured post-fader audio signal.
-            const float ledX = slot.getRight() - 9.0f;
+            const float ledX = slot.getRight() - 10.0f;
             const float ledTop = slot.getY() + 84.0f;
             const float ledHeight = 88.0f;
             constexpr int ledCount = 16;
@@ -1802,10 +1870,16 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                 : 0;
             for (int led = 0; led < ledCount; ++led) {
                 const float y = ledTop + ledHeight - (led + 1) * (ledSegmentHeight + ledGap) + ledGap;
-                const juce::Colour ledColour = led >= 14 ? juce::Colour(0xffef4444)
-                    : (led >= 10 ? juce::Colour(0xffeab308) : juce::Colour(0xff22c55e));
-                g.setColour(led < litSegments ? ledColour : ledColour.withAlpha(0.16f));
-                g.fillRoundedRectangle(ledX, y, 4.5f, ledSegmentHeight, 1.0f);
+                const juce::Colour ledColour = led >= 14 ? juce::Colour(0xffff4b55)
+                    : (led >= 10 ? juce::Colour(0xffffc247) : juce::Colour(0xff39e58b));
+                if (led < litSegments) {
+                    g.setColour(ledColour.withAlpha(0.24f));
+                    g.fillRoundedRectangle(ledX - 1.0f, y - 1.0f, 8.0f, ledSegmentHeight + 2.0f, 2.0f);
+                    g.setColour(ledColour.brighter(0.28f));
+                } else {
+                    g.setColour(ledColour.withAlpha(0.14f));
+                }
+                g.fillRoundedRectangle(ledX, y, 6.0f, ledSegmentHeight, 1.2f);
             }
         }
     }
@@ -2098,18 +2172,19 @@ void TyrosArrangerEditor::resized() {
         panValueLabels[i].setText(panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount),
                                   juce::dontSendNotification);
         panValueLabels[i].setVisible(true);
-        panSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 184.0f, colW - 10.0f, 16.0f));
-        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 200.0f, colW - 6.0f, 12.0f));
+        // Compact illuminated PAN encoder, with its numeric L/C/R readout directly below.
+        panSliders[i].setBounds(toScreen(tx + (colW - 40.0f) * 0.5f, mixY + 174.0f, 40.0f, 40.0f));
+        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 214.0f, colW - 6.0f, 11.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
             juce::jlimit(-2, 2, processor.tracks[trk].octaveTranspose.load()) + 3,
             juce::dontSendNotification);
-        octaveTransposeSelectors[i].setBounds(toScreen(tx + 5.0f, mixY + 216.0f, colW - 10.0f, 18.0f));
+        octaveTransposeSelectors[i].setBounds(toScreen(tx + 5.0f, mixY + 225.0f, colW - 10.0f, 17.0f));
         pluginSelectButtons[i].setVisible(true);
         pluginSelectButtons[i].setButtonText(processor.tracks[trk].hostedPluginName);
-        pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + 239.0f, colW - 6.0f, 20.0f));
+        pluginSelectButtons[i].setBounds(toScreen(tx + 3.0f, mixY + 244.0f, colW - 6.0f, 18.0f));
         pluginOpenButtons[i].setVisible(true);
-        pluginOpenButtons[i].setBounds(toScreen(tx + (colW - 22.0f) * 0.5f, mixY + 256.0f, 22.0f, 20.0f));
+        pluginOpenButtons[i].setBounds(toScreen(tx + (colW - 22.0f) * 0.5f, mixY + 263.0f, 22.0f, 13.0f));
     }
 
     // Six-octave keyboard: C2 through B7 (42 white keys), raised toward the upper panel. Widening the window
