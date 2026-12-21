@@ -117,20 +117,42 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
                                            const juce::Colour&, bool highlighted, bool down) {
-    auto r=button.getLocalBounds().toFloat().reduced(1.0f);
-    const auto bitmap=juce::ImageCache::getFromMemory(BinaryData::metal_button_jpg, BinaryData::metal_button_jpgSize);
-    if(bitmap.isValid()) {
+    const auto r = button.getLocalBounds().toFloat().reduced(1.0f);
+    const auto bitmap = juce::ImageCache::getFromMemory(BinaryData::metal_button_jpg,
+                                                         BinaryData::metal_button_jpgSize);
+    if (bitmap.isValid()) {
+        // The bitmap contains hardware only. JUCE draws the button caption separately,
+        // keeping all labels crisp and preventing text from being printed twice.
         g.setColour(juce::Colours::black.withAlpha(0.82f));
-        g.fillRoundedRectangle(r.translated(0.0f,down?1.0f:3.0f),5.0f);
-        g.drawImageWithin(bitmap,juce::roundToInt(r.getX()),juce::roundToInt(r.getY()),
-                          juce::roundToInt(r.getWidth()),juce::roundToInt(r.getHeight()),
+        g.fillRoundedRectangle(r.translated(0.0f, down ? 1.0f : 3.0f), 5.0f);
+        g.drawImageWithin(bitmap, juce::roundToInt(r.getX()), juce::roundToInt(r.getY()),
+                          juce::roundToInt(r.getWidth()), juce::roundToInt(r.getHeight()),
                           juce::RectanglePlacement::stretchToFit);
     }
-    const bool red=static_cast<bool>(button.getProperties()["redPulse"]) || static_cast<bool>(button.getProperties()["redOutline"]);
-    const bool green=static_cast<bool>(button.getProperties()["greenPulse"]) || static_cast<bool>(button.getProperties()["activeSection"]);
-    if(red){g.setColour(juce::Colour(0xffff3030).withAlpha(static_cast<bool>(button.getProperties()["redPulse"])?0.9f:0.75f));g.drawRoundedRectangle(r.expanded(1.0f),5.0f,2.5f);}
-    if(green){g.setColour(juce::Colour(0xff32e58b).withAlpha(0.9f));g.drawRoundedRectangle(r.expanded(1.0f),5.0f,2.5f);}
-    if(highlighted){g.setColour(juce::Colours::white.withAlpha(0.12f));g.fillRoundedRectangle(r.reduced(2.0f),4.0f);}
+
+    // Each of the three existing skins gets its own matching hardware rim colour.
+    // The bitmap remains the physical button face; this is only a restrained edge tint.
+    const auto skinRim = skinAccent();
+    g.setColour(skinRim.withAlpha(down ? 0.78f : (highlighted ? 0.62f : 0.34f)));
+    g.drawRoundedRectangle(r.reduced(0.8f), 5.0f, down ? 1.8f : 1.15f);
+
+    const bool red = static_cast<bool>(button.getProperties()["redPulse"])
+                  || static_cast<bool>(button.getProperties()["redOutline"]);
+    const bool green = static_cast<bool>(button.getProperties()["greenPulse"])
+                    || static_cast<bool>(button.getProperties()["activeSection"]);
+    if (red) {
+        g.setColour(juce::Colour(0xffff3030).withAlpha(
+            static_cast<bool>(button.getProperties()["redPulse"]) ? 0.9f : 0.75f));
+        g.drawRoundedRectangle(r.expanded(1.0f), 5.0f, 2.5f);
+    }
+    if (green) {
+        g.setColour(juce::Colour(0xff32e58b).withAlpha(0.9f));
+        g.drawRoundedRectangle(r.expanded(1.0f), 5.0f, 2.5f);
+    }
+    if (highlighted) {
+        g.setColour(juce::Colours::white.withAlpha(0.12f));
+        g.fillRoundedRectangle(r.reduced(2.0f), 4.0f);
+    }
 }
 
 void Pa1000LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
