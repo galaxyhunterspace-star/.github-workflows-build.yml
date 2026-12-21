@@ -387,7 +387,7 @@ juce::Font Pa1000LookAndFeel::getComboBoxFont(juce::ComboBox& comboBox) {
     return juce::Font(juce::FontOptions(juce::jlimit(7.5f, 12.5f, h * 0.52f)).withStyle("Bold"));
 }
 
-VstPathsOptionsWindow::VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::function<void()> onScanRequested)
+VstPathsOptionsWindow::VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::function<void(bool)> onScanRequested)
     : DocumentWindow("VST3 / VST2 Instrument Scan Options", juce::Colour(0xff10151c), DocumentWindow::closeButton) {
     content = std::make_unique<ContentComponent>(proc, *this, std::move(onScanRequested));
     setContentNonOwned(content.get(), true);
