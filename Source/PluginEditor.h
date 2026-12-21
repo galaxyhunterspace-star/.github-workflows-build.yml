@@ -232,6 +232,8 @@ private:
     int nextFillIndex = 0;
     juce::ComboBox startModeSelector;
     juce::ComboBox chordModeSelector;
+    juce::TextButton chordModeButton{"CHORD MODE"};
+    juce::TextButton startModeButton{"START MODE"};
     juce::TextButton holdModeBtn{"HOLD"};
     SplitPointMarker splitPointMarker{[this](int chordSplit, int solo1, int solo2) {
         processor.splitPoint.store(chordSplit);

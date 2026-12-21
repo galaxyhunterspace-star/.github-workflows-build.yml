@@ -785,6 +785,19 @@ setResizable(true, true);
     startModeSelector.setSelectedId(processor.arrangerStartMode.load() + 1, juce::dontSendNotification);
     startModeSelector.onChange = [this]() { processor.arrangerStartMode.store(startModeSelector.getSelectedId() - 1); };
     addAndMakeVisible(startModeSelector);
+    startModeSelector.setVisible(false);
+
+    startModeButton.onClick = [this]() {
+        juce::PopupMenu menu;
+        for (int id = 1; id <= startModeSelector.getNumItems(); ++id)
+            menu.addItem(id, startModeSelector.getItemText(id - 1), true, id == startModeSelector.getSelectedId());
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&startModeButton),
+            [this](int result) {
+                if (result > 0)
+                    startModeSelector.setSelectedId(result, juce::sendNotification);
+            });
+    };
+    addAndMakeVisible(startModeButton);
 
     chordModeSelector.addItem("FINGERED", 1);
     chordModeSelector.addItem("ONE FINGER", 2);
@@ -795,6 +808,19 @@ setResizable(true, true);
     chordModeSelector.setTooltip("Chord recognition uses only the left-hand zone; Full Keyboard accepts full voicings in that zone.");
     chordModeSelector.onChange = [this]() { processor.chordMode.store(chordModeSelector.getSelectedId() - 1); };
     addAndMakeVisible(chordModeSelector);
+    chordModeSelector.setVisible(false);
+
+    chordModeButton.onClick = [this]() {
+        juce::PopupMenu menu;
+        for (int id = 1; id <= chordModeSelector.getNumItems(); ++id)
+            menu.addItem(id, chordModeSelector.getItemText(id - 1), true, id == chordModeSelector.getSelectedId());
+        menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&chordModeButton),
+            [this](int result) {
+                if (result > 0)
+                    chordModeSelector.setSelectedId(result, juce::sendNotification);
+            });
+    };
+    addAndMakeVisible(chordModeButton);
 
 
     tempoSlider.setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
@@ -1911,10 +1937,8 @@ void TyrosArrangerEditor::resized() {
     }
 
     breakBtnRect = {};
-    chordModeSelector.setVisible(true);
-    chordModeSelector.setBounds(toScreen(960.0f, 430.0f, 108.0f, 30.0f));
-    startModeSelector.setVisible(true);
-    startModeSelector.setBounds(toScreen(1072.0f, 430.0f, 116.0f, 30.0f));
+    chordModeButton.setBounds(toScreen(960.0f, 430.0f, 108.0f, 30.0f));
+    startModeButton.setBounds(toScreen(1072.0f, 430.0f, 116.0f, 30.0f));
     startStopBtn.setBounds(toScreen(790.0f, 427.0f, 90.0f, 38.0f));
     panicBtn.setBounds(toScreen(884.0f, 428.0f, 68.0f, 36.0f));
     transportPlayRect = {};
@@ -1932,11 +1956,11 @@ void TyrosArrangerEditor::resized() {
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Compact single-row utility strip; plugin scanning lives inside OPTIONS.
     const float topY = 18.0f, topH = 18.0f;
-    loadSelectedVstiBtn.setBounds(toScreen(600.0f, topY, 116.0f, topH));
-    loadDrumsVstiBtn.setBounds(toScreen(720.0f, topY, 108.0f, topH));
-    vstOptionsBtn.setBounds(toScreen(834.0f, topY, 92.0f, topH));
+    loadSelectedVstiBtn.setBounds(toScreen(1264.0f, topY, 116.0f, topH));
+    loadDrumsVstiBtn.setBounds(toScreen(1384.0f, topY, 108.0f, topH));
+    vstOptionsBtn.setBounds(toScreen(1496.0f, topY, 92.0f, topH));
     scanPluginsBtn.setVisible(false);
-    scanStatusLabel.setBounds(toScreen(600.0f, 39.0f, 732.0f, 14.0f));
+    scanStatusLabel.setBounds(toScreen(1264.0f, 39.0f, 324.0f, 14.0f));
 
     // Single combined mixer; the former bank-switch buttons are no longer displayed.
     arrangerMixerBtn.setVisible(false);
