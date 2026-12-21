@@ -1677,10 +1677,10 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
         g.fillRoundedRectangle(bx, meterBaseY - meterMaxH, bw, meterMaxH, 1.5f);
         g.setColour(level > 0.62f ? juce::Colour(0xffffb347) : juce::Colour(0xff35d58a));
         g.fillRoundedRectangle(bx, meterBaseY - barH, bw, barH, 1.5f);
-        const juce::String tone = styleTrackLabels[static_cast<size_t>(slot)].fromFirstOccurrenceOf("\\n", false, false);
+        const juce::String tone = styleTrackLabels[static_cast<size_t>(slot)].fromFirstOccurrenceOf("\n", false, false);
         g.setColour(juce::Colour(0xffcbd5e1));
         g.setFont(juce::Font(juce::FontOptions(juce::jlimit(5.0f, 7.0f, cellW * 0.30f))));
-        g.drawText(tone.isNotEmpty() ? tone : styleTrackLabels[static_cast<size_t>(slot)].upToFirstOccurrenceOf("\\n", false, false),
+        g.drawText(tone.isNotEmpty() ? tone : styleTrackLabels[static_cast<size_t>(slot)].upToFirstOccurrenceOf("\n", false, false),
                    juce::Rectangle<int>(static_cast<int>(graphX + slot * cellW), static_cast<int>(meterBaseY + 4.0f), juce::jmax(1, static_cast<int>(cellW)), 20),
                    juce::Justification::centred, true);
     }
@@ -1848,7 +1848,7 @@ void TyrosArrangerEditor::paintOverChildren(juce::Graphics& g) {
         }
         g.setColour(juce::Colour(0xffff5555));
         g.setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
-        g.drawText("BPM", 1471, 430, 28, 12, juce::Justification::centred);
+        g.drawText("BPM", 1471, 400, 28, 12, juce::Justification::centred);
     }
     {
         const auto triangle = [&g](juce::Rectangle<float> r, bool up) {
