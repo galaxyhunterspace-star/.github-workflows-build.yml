@@ -79,13 +79,37 @@ void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int wi
 
     g.setColour(juce::Colours::black.withAlpha(0.75f));
     g.fillEllipse(left - 3.0f, top + 3.0f, d + 6.0f, d + 6.0f);
+    auto makeDialShape = [](juce::Rectangle<float> bounds, int skin) {
+        juce::Path shape;
+        if (skin == 0) {
+            shape.addRoundedRectangle(bounds, 4.0f);
+        } else if (skin == 1) {
+            const float cut = bounds.getWidth() * 0.19f;
+            shape.startNewSubPath(bounds.getX() + cut, bounds.getY());
+            shape.lineTo(bounds.getRight() - cut, bounds.getY());
+            shape.lineTo(bounds.getRight(), bounds.getY() + cut);
+            shape.lineTo(bounds.getRight(), bounds.getBottom() - cut);
+            shape.lineTo(bounds.getRight() - cut, bounds.getBottom());
+            shape.lineTo(bounds.getX() + cut, bounds.getBottom());
+            shape.lineTo(bounds.getX(), bounds.getBottom() - cut);
+            shape.lineTo(bounds.getX(), bounds.getY() + cut);
+            shape.closeSubPath();
+        } else {
+            shape.addEllipse(bounds);
+        }
+        return shape;
+    };
+    const auto bezelShape = makeDialShape({left - 2.0f, top - 2.0f, d + 4.0f, d + 4.0f}, gArrangerSkin);
     juce::ColourGradient bezel((gArrangerSkin == 1 ? juce::Colour(0xff8a6337) : (gArrangerSkin == 2 ? juce::Colour(0xff75459b) : juce::Colour(0xff397a9e))), left, top,
                                juce::Colour(0xff141b24), left + d, top + d, false);
-    g.setGradientFill(bezel); g.fillEllipse(left - 2.0f, top - 2.0f, d + 4.0f, d + 4.0f);
+    g.setGradientFill(bezel); g.fillPath(bezelShape);
 
+    const auto faceShape = makeDialShape({left, top, d, d}, gArrangerSkin);
     juce::ColourGradient face((gArrangerSkin == 1 ? juce::Colour(0xff392b1b) : (gArrangerSkin == 2 ? juce::Colour(0xff281a38) : juce::Colour(0xff172d3c))), left, top,
                               juce::Colour(0xff0b0f14), left + d, top + d, false);
-    g.setGradientFill(face); g.fillEllipse(left, top, d, d);
+    g.setGradientFill(face); g.fillPath(faceShape);
+    g.setColour(skinAccent().withAlpha(0.65f));
+    g.strokePath(faceShape, juce::PathStrokeType(gArrangerSkin == 2 ? 1.8f : 1.0f));
 
     const float start = rotaryStartAngle, end = rotaryEndAngle;
     for (int i = 0; i <= 20; ++i) {
@@ -127,7 +151,19 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
         g.setColour(skinAccent());
         g.fillRoundedRectangle(fillLeft, trackY - 1.0f, fillWidth, 2.0f, 1.0f);
         g.setColour(skinAccent());
-        g.fillRoundedRectangle(thumbX - 3.5f, trackY - 5.0f, 7.0f, 10.0f, 2.0f);
+        if (gArrangerSkin == 0) {
+            g.fillRect(thumbX - 2.6f, trackY - 6.0f, 5.2f, 12.0f);
+        } else if (gArrangerSkin == 1) {
+            juce::Path diamond;
+            diamond.startNewSubPath(thumbX, trackY - 6.5f);
+            diamond.lineTo(thumbX + 5.0f, trackY);
+            diamond.lineTo(thumbX, trackY + 6.5f);
+            diamond.lineTo(thumbX - 5.0f, trackY);
+            diamond.closeSubPath();
+            g.fillPath(diamond);
+        } else {
+            g.fillRoundedRectangle(thumbX - 4.5f, trackY - 6.0f, 9.0f, 12.0f, 5.0f);
+        }
         g.setColour(juce::Colour(0xffffd6b8).withAlpha(0.9f));
         g.drawLine(thumbX, trackY - 3.0f, thumbX, trackY + 3.0f, 0.8f);
         return;
@@ -146,9 +182,37 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
         g.drawLine(trackX - 5.0f, y + height * 0.5f, trackX + 5.0f, y + height * 0.5f, 1.0f);
         const auto cap = juce::Rectangle<float>(trackX - 14.0f, filledTop - 6.0f, 28.0f, 12.0f);
         g.setColour(juce::Colour(0xff070a0e).withAlpha(0.8f));
-        g.fillRoundedRectangle(cap.translated(0.0f, 1.5f), 2.5f);
+        if (gArrangerSkin == 0) {
+            g.fillRect(cap.translated(0.0f, 1.5f));
+        } else if (gArrangerSkin == 1) {
+            juce::Path chamfer;
+            chamfer.startNewSubPath(cap.getX() + 5.0f, cap.getY());
+            chamfer.lineTo(cap.getRight() - 5.0f, cap.getY());
+            chamfer.lineTo(cap.getRight(), cap.getCentreY());
+            chamfer.lineTo(cap.getRight() - 5.0f, cap.getBottom());
+            chamfer.lineTo(cap.getX() + 5.0f, cap.getBottom());
+            chamfer.lineTo(cap.getX(), cap.getCentreY());
+            chamfer.closeSubPath();
+            g.fillPath(chamfer);
+        } else {
+            g.fillRoundedRectangle(cap.translated(0.0f, 1.5f), 6.0f);
+        }
         g.setColour(skinAccent());
-        g.fillRoundedRectangle(cap, 2.5f);
+        if (gArrangerSkin == 0) {
+            g.fillRect(cap);
+        } else if (gArrangerSkin == 1) {
+            juce::Path chamfer;
+            chamfer.startNewSubPath(cap.getX() + 5.0f, cap.getY());
+            chamfer.lineTo(cap.getRight() - 5.0f, cap.getY());
+            chamfer.lineTo(cap.getRight(), cap.getCentreY());
+            chamfer.lineTo(cap.getRight() - 5.0f, cap.getBottom());
+            chamfer.lineTo(cap.getX() + 5.0f, cap.getBottom());
+            chamfer.lineTo(cap.getX(), cap.getCentreY());
+            chamfer.closeSubPath();
+            g.fillPath(chamfer);
+        } else {
+            g.fillRoundedRectangle(cap, 6.0f);
+        }
         g.setColour(juce::Colour(0xffffd6b8));
         g.drawLine(trackX, cap.getY() + 2.0f, trackX, cap.getBottom() - 2.0f, 1.0f);
         return;
@@ -158,8 +222,23 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
     // and a thin horizontal orange position line instead of the white block cap.
     g.setColour(juce::Colour(0xff070a0e));
     g.fillRoundedRectangle(trackX - 3.8f, top, 7.6f, bottom - top, 3.0f);
+    const auto faderCap = juce::Rectangle<float>(trackX - 11.0f, filledTop - 3.5f, 22.0f, 7.0f);
     g.setColour(skinAccent());
-    g.fillRoundedRectangle(trackX - 11.0f, filledTop - 3.5f, 22.0f, 7.0f, 2.5f);
+    if (gArrangerSkin == 0) {
+        g.fillRect(faderCap);
+    } else if (gArrangerSkin == 1) {
+        juce::Path hex;
+        hex.startNewSubPath(faderCap.getX() + 4.0f, faderCap.getY());
+        hex.lineTo(faderCap.getRight() - 4.0f, faderCap.getY());
+        hex.lineTo(faderCap.getRight(), faderCap.getCentreY());
+        hex.lineTo(faderCap.getRight() - 4.0f, faderCap.getBottom());
+        hex.lineTo(faderCap.getX() + 4.0f, faderCap.getBottom());
+        hex.lineTo(faderCap.getX(), faderCap.getCentreY());
+        hex.closeSubPath();
+        g.fillPath(hex);
+    } else {
+        g.fillRoundedRectangle(faderCap, 3.5f);
+    }
     g.setColour(juce::Colour(0xffffd6b8).withAlpha(0.9f));
     g.drawLine(trackX - 7.0f, filledTop, trackX + 7.0f, filledTop, 1.0f);
 }
@@ -189,12 +268,32 @@ void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& bu
     if (shouldDrawButtonAsHighlighted) top = top.brighter(0.16f);
     juce::ColourGradient glass(top, r.getX(), r.getY(), bottom, r.getX(), r.getBottom(), false);
     g.setGradientFill(glass);
-    if (gArrangerSkin == 1) { juce::Path p; p.addQuadrilateral(r.getX() + 5.0f, r.getY(), r.getRight(), r.getY(), r.getRight() - 5.0f, r.getBottom(), r.getX(), r.getBottom()); g.fillPath(p); }
-    else if (gArrangerSkin == 2) g.fillRoundedRectangle(r, 7.0f);
-    else g.fillRoundedRectangle(r, 2.0f);
-    juce::ignoreUnused(edge);
-    g.setColour(juce::Colours::white.withAlpha(0.045f));
-    g.drawLine(r.getX() + 4.0f, r.getY() + 1.5f, r.getRight() - 4.0f, r.getY() + 1.5f, 0.7f);
+    juce::Path buttonShape;
+    if (gArrangerSkin == 0) {
+        buttonShape.startNewSubPath(r.getX() + 3.0f, r.getY());
+        buttonShape.lineTo(r.getRight() - 3.0f, r.getY());
+        buttonShape.lineTo(r.getRight(), r.getY() + 3.0f);
+        buttonShape.lineTo(r.getRight(), r.getBottom() - 3.0f);
+        buttonShape.lineTo(r.getRight() - 3.0f, r.getBottom());
+        buttonShape.lineTo(r.getX() + 3.0f, r.getBottom());
+        buttonShape.lineTo(r.getX(), r.getBottom() - 3.0f);
+        buttonShape.lineTo(r.getX(), r.getY() + 3.0f);
+        buttonShape.closeSubPath();
+    } else if (gArrangerSkin == 1) {
+        buttonShape.startNewSubPath(r.getX() + 8.0f, r.getY());
+        buttonShape.lineTo(r.getRight(), r.getY());
+        buttonShape.lineTo(r.getRight() - 8.0f, r.getBottom());
+        buttonShape.lineTo(r.getX(), r.getBottom());
+        buttonShape.closeSubPath();
+    } else {
+        buttonShape.addRoundedRectangle(r, 7.0f);
+    }
+    g.fillPath(buttonShape);
+    g.setColour(edge.withAlpha(0.88f));
+    g.strokePath(buttonShape, juce::PathStrokeType(gArrangerSkin == 2 ? 1.5f : 1.0f));
+    g.setColour(juce::Colours::white.withAlpha(gArrangerSkin == 2 ? 0.10f : 0.055f));
+    g.drawLine(r.getX() + (gArrangerSkin == 1 ? 8.0f : 4.0f), r.getY() + 1.5f,
+               r.getRight() - 4.0f, r.getY() + 1.5f, 0.7f);
     if (active) {
         g.setColour(accent.withAlpha(0.16f));
         g.fillRoundedRectangle(r.reduced(2.0f), 2.5f);
@@ -231,14 +330,32 @@ void Pa1000LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& 
                                                side, side);
     const bool isMute = button.getTooltip().startsWithIgnoreCase("Mute");
     const auto activeColour = isMute ? juce::Colour(0xffef4545) : juce::Colour(0xff22c55e);
+    juce::Path toggleShape;
+    if (gArrangerSkin == 0) {
+        toggleShape.addRectangle(outer);
+    } else if (gArrangerSkin == 1) {
+        toggleShape.startNewSubPath(outer.getCentreX(), outer.getY());
+        toggleShape.lineTo(outer.getRight(), outer.getCentreY());
+        toggleShape.lineTo(outer.getCentreX(), outer.getBottom());
+        toggleShape.lineTo(outer.getX(), outer.getCentreY());
+        toggleShape.closeSubPath();
+    } else {
+        toggleShape.addRoundedRectangle(outer, side * 0.5f);
+    }
     g.setColour(juce::Colour(0xff26313d));
-    g.fillRect(outer);
+    g.fillPath(toggleShape);
     if (button.getToggleState()) {
         g.setColour(activeColour);
-        g.fillRect(outer.reduced(2.2f));
+        if (gArrangerSkin == 1) {
+            g.fillPath(toggleShape);
+        } else {
+            g.fillPath(toggleShape);
+        }
+        g.setColour(activeColour.brighter(0.25f));
+        g.strokePath(toggleShape, juce::PathStrokeType(0.9f));
     } else if (shouldDrawButtonAsHighlighted || shouldDrawButtonAsDown) {
         g.setColour(juce::Colour(0xff718096));
-        g.fillRect(outer.reduced(3.2f));
+        g.strokePath(toggleShape, juce::PathStrokeType(1.0f));
     }
 }
 
@@ -1963,7 +2080,8 @@ void TyrosArrangerEditor::resized() {
     panicBtn.setBounds(toScreen(884.0f, 428.0f, 68.0f, 36.0f));
     transportPlayRect = {};
     transportStopRect = {};
-    dawSyncButton.setBounds(toScreen(1298.0f, 430.0f, 90.0f, 32.0f));
+    dawSyncButton.setButtonText("TEMPO SYNC");
+    dawSyncButton.setBounds(toScreen(1340.0f, 430.0f, 90.0f, 32.0f));
     tempoSlider.setBounds(toScreen(1400.0f, 422.0f, 1.0f, 1.0f));
     tempoUpButton.setBounds(toScreen(1514.0f, 411.0f, 22.0f, 20.0f));
     tempoDownButton.setBounds(toScreen(1514.0f, 455.0f, 22.0f, 20.0f));
