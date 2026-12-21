@@ -271,7 +271,7 @@ void ZoneRoutingWindow::Content::paint(juce::Graphics& g)
 }
 
 VstPathsOptionsWindow::ContentComponent::ContentComponent(
-    TyrosArrangerProcessor& proc, VstPathsOptionsWindow& owner, std::function<void()> onScanRequested)
+    TyrosArrangerProcessor& proc, VstPathsOptionsWindow& owner, std::function<void(bool)> onScanRequested)
     : processor(proc), ownerWindow(owner), scanCallback(std::move(onScanRequested))
 {
     setSize(620, 510);
@@ -300,13 +300,16 @@ VstPathsOptionsWindow::ContentComponent::ContentComponent(
     transparencySlider.onValueChange = [this]() { processor.windowTransparencyPercent.store(juce::jlimit(0, 50, juce::roundToInt(transparencySlider.getValue()))); };
     addAndMakeVisible(transparencySlider);
     addAndMakeVisible(scanNowBtn);
+    addAndMakeVisible(scanNewBtn);
     addAndMakeVisible(closeBtn);
 
     addVst3Btn.onClick = [this]() { addFolder(true); };
     addVst2Btn.onClick = [this]() { addFolder(false); };
     removeVst3Btn.onClick = [this]() { const int s = vst3ListBox.getSelectedRow(); if (s >= 0) { processor.removeScanFolder(true, s); refreshLists(); } };
     removeVst2Btn.onClick = [this]() { const int s = vst2ListBox.getSelectedRow(); if (s >= 0) { processor.removeScanFolder(false, s); refreshLists(); } };
-    scanNowBtn.onClick = [this]() { ownerWindow.setVisible(false); if (scanCallback) scanCallback(); };
+    scanNowBtn.onClick = [this]() { ownerWindow.setVisible(false); if (scanCallback) scanCallback(false); };
+    scanNewBtn.setTooltip("Scan only VST3 and VST2 instruments that are not already in the remembered plugin list.");
+    scanNewBtn.onClick = [this]() { ownerWindow.setVisible(false); if (scanCallback) scanCallback(true); };
     closeBtn.onClick = [this]() { ownerWindow.setVisible(false); };
     refreshLists();
 }
@@ -354,7 +357,9 @@ void VstPathsOptionsWindow::ContentComponent::resized() {
     rememberPluginsBtn.setBounds(16, 382, 330, 26);
     transparencyLabel.setBounds(16, 418, 180, 24);
     transparencySlider.setBounds(198, 416, 406, 28);
-    scanNowBtn.setBounds(360, 466, 120, 30); closeBtn.setBounds(488, 466, 116, 30);
+    scanNowBtn.setBounds(220, 466, 120, 30);
+    scanNewBtn.setBounds(348, 466, 150, 30);
+    closeBtn.setBounds(506, 466, 98, 30);
 }
 
 void Pa1000LookAndFeel::drawComboBox(juce::Graphics& g, int width, int height, bool isButtonDown,
@@ -1062,23 +1067,34 @@ TyrosArrangerEditor::~TyrosArrangerEditor() {
     removeKeyListener(this);
 }
 
-void TyrosArrangerEditor::triggerAsyncScan() {
-    scanPluginsBtn.setEnabled(true); scanPluginsBtn.setButtonText("STOP SCAN");
+void TyrosArrangerEditor::triggerAsyncScan(bool onlyNew) {
+    scanPluginsBtn.setEnabled(true);
+    if (!onlyNew) scanPluginsBtn.setButtonText("STOP SCAN");
     juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
     juce::Thread::launch([safeThis]() {
         if (safeThis == nullptr) return;
-        safeThis->processor.scanDefaultVst3Plugins();
+        safeThis->processor.scanDefaultVst3Plugins(onlyNew);
         juce::MessageManager::callAsync([safeThis]() {
             if (safeThis == nullptr) return;
             safeThis->scanPluginsBtn.setEnabled(true); safeThis->scanPluginsBtn.setButtonText("SCAN VSTi");
             safeThis->scanPluginsBtn.setTooltip(safeThis->processor.lastPluginError);
+            if (safeThis->processor.scanFailureDetails.isNotEmpty()) {
+                juce::AlertWindow::showMessageBoxAsync(
+                    juce::MessageBoxIconType::WarningIcon,
+                    "VST plugin scan halted",
+                    "The scan was stopped because this plugin caused an error.\\n\\n"
+                        + safeThis->processor.scanFailureDetails
+                        + "\\n\\nThe arranger has not been closed. You can remove or disable this plugin and scan again.");
+            }
         });
     });
 }
 
 void TyrosArrangerEditor::openVstOptionsDialog() {
     juce::Component::SafePointer<TyrosArrangerEditor> safeThis(this);
-    optionsWindow = std::make_unique<VstPathsOptionsWindow>(processor, [safeThis]() { if (safeThis != nullptr) safeThis->triggerAsyncScan(); });
+    optionsWindow = std::make_unique<VstPathsOptionsWindow>(processor, [safeThis](bool onlyNew) {
+        if (safeThis != nullptr) safeThis->triggerAsyncScan(onlyNew);
+    });
 }
 
 void TyrosArrangerEditor::openPluginEditorForTrack(int trackIndex) {

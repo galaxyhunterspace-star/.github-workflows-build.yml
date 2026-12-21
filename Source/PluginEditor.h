@@ -30,13 +30,13 @@ public:
 
 class VstPathsOptionsWindow : public juce::DocumentWindow {
 public:
-    VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::function<void()> onScanRequested);
+    VstPathsOptionsWindow(TyrosArrangerProcessor& proc, std::function<void(bool)> onScanRequested);
     void closeButtonPressed() override;
 
 private:
     class ContentComponent : public juce::Component {
     public:
-        ContentComponent(TyrosArrangerProcessor& proc, VstPathsOptionsWindow& owner, std::function<void()> onScanRequested);
+        ContentComponent(TyrosArrangerProcessor& proc, VstPathsOptionsWindow& owner, std::function<void(bool)> onScanRequested);
         void paint(juce::Graphics& g) override;
         void resized() override;
 
@@ -46,7 +46,7 @@ private:
 
         TyrosArrangerProcessor& processor;
         VstPathsOptionsWindow& ownerWindow;
-        std::function<void()> scanCallback;
+        std::function<void(bool)> scanCallback;
 
         juce::TextButton addVst3Btn{"+ ADD VST3 FOLDER"};
         juce::TextButton removeVst3Btn{"REMOVE SELECTED VST3"};
@@ -60,6 +60,7 @@ private:
         juce::Label transparencyLabel{"transparencyLabel", "WINDOW TRANSPARENCY"};
         juce::Slider transparencySlider;
         juce::TextButton scanNowBtn{"SCAN NOW"};
+        juce::TextButton scanNewBtn{"SCAN NEW VSTi"};
         juce::TextButton closeBtn{"CLOSE"};
 
         class StringListModel : public juce::ListBoxModel {
@@ -209,7 +210,7 @@ public:
 
 private:
     void timerCallback() override;
-    void triggerAsyncScan();
+    void triggerAsyncScan(bool onlyNew = false);
     void openVstOptionsDialog();
     void openPluginMenuForTrack(int trackIndex);
     void openPluginBatchSelectionMenu(bool drums = false);

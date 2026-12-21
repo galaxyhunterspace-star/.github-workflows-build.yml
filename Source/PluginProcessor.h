@@ -70,6 +70,7 @@ public:
     void requestStopPluginScan() { stopPluginScanRequested.store(true); }
     std::atomic<bool> rememberScannedPlugins{true};
     juce::String lastPluginError;
+    juce::String scanFailureDetails;
     juce::String currentScanningPlugin;
     juce::CriticalSection scanStatusLock;
     void setCurrentScanningPlugin(const juce::String& name);
@@ -89,7 +90,7 @@ public:
 
     static bool isInstrumentPlugin(const juce::PluginDescription& desc);
     void filterKnownPluginsToInstrumentsOnly();
-    void scanDefaultVst3Plugins();
+    void scanDefaultVst3Plugins(bool onlyNew = false);
     bool loadPluginForTrack(int trackIndex, const juce::PluginDescription& desc,
                             std::function<void(bool, juce::String)> completion = {});
     bool selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint);
