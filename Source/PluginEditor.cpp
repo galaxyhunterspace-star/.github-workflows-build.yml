@@ -72,20 +72,62 @@ juce::Font Pa1000LookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHei
 void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                        float sliderPosProportional, float rotaryStartAngle,
                                        float rotaryEndAngle, juce::Slider&) {
+    const float extent = static_cast<float>(juce::jmin(width, height));
+    const auto centre = juce::Point<float>(x + width * 0.5f, y + height * 0.5f);
+    const float ledRadius = extent * 0.445f;
+    constexpr int ledCount = 15;
+    constexpr int centreLed = (ledCount - 1) / 2;
+    const int activeLed = juce::jlimit(0, ledCount - 1,
+        juce::roundToInt(sliderPosProportional * static_cast<float>(ledCount - 1)));
+
+    // Blue LED arc: the centre LED marks C, and the illuminated run follows the pan position.
+    for (int i = 0; i < ledCount; ++i) {
+        const float t = static_cast<float>(i) / static_cast<float>(ledCount - 1);
+        const float angle = rotaryStartAngle + t * (rotaryEndAngle - rotaryStartAngle);
+        const juce::Point<float> ledCentre(centre.x + std::cos(angle) * ledRadius,
+                                           centre.y + std::sin(angle) * ledRadius);
+        const bool lit = (activeLed >= centreLed)
+            ? (i >= centreLed && i <= activeLed)
+            : (i <= centreLed && i >= activeLed);
+        const bool isCurrent = i == activeLed;
+        const float dot = isCurrent ? 3.2f : 2.5f;
+        if (lit) {
+            g.setColour(juce::Colour(0xff18aaff).withAlpha(isCurrent ? 0.34f : 0.16f));
+            g.fillEllipse(juce::Rectangle<float>(dot + 4.0f, dot + 4.0f)
+                .withCentre(ledCentre));
+        }
+        g.setColour(lit ? (isCurrent ? juce::Colour(0xffb8f1ff) : juce::Colour(0xff28baff))
+                        : juce::Colour(0xff16435d));
+        g.fillEllipse(juce::Rectangle<float>(dot, dot).withCentre(ledCentre));
+        if (lit) {
+            g.setColour(juce::Colours::white.withAlpha(isCurrent ? 0.85f : 0.32f));
+            g.fillEllipse(juce::Rectangle<float>(dot * 0.38f, dot * 0.38f)
+                .withCentre(ledCentre.translated(-0.45f, -0.45f)));
+        }
+    }
+
+    const float side = extent * 0.72f;
+    const auto bounds = juce::Rectangle<float>(centre.x - side * 0.5f,
+                                                centre.y - side * 0.5f, side, side);
+    g.setColour(juce::Colours::black.withAlpha(0.62f));
+    g.fillEllipse(bounds.expanded(1.5f).translated(0.0f, 1.8f));
     auto knob = juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
     if (knob.isValid()) {
-        const float side = juce::jmin(static_cast<float>(width), static_cast<float>(height)) * 0.88f;
-        const auto bounds = juce::Rectangle<float>(x + (width-side)*0.5f, y + (height-side)*0.5f, side, side);
-        g.setColour(juce::Colours::black.withAlpha(0.55f));
-        g.fillEllipse(bounds.expanded(2.0f).translated(0.0f, 2.0f));
         g.drawImageWithin(knob, juce::roundToInt(bounds.getX()), juce::roundToInt(bounds.getY()),
                           juce::roundToInt(bounds.getWidth()), juce::roundToInt(bounds.getHeight()),
                           juce::RectanglePlacement::centred);
-        const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle-rotaryStartAngle);
-        g.setColour(skinAccent().withAlpha(0.95f));
-        const auto c=bounds.getCentre(); const float r=side*0.36f;
-        g.drawLine(c.x,c.y,c.x+std::cos(angle)*r,c.y+std::sin(angle)*r,2.0f);
+    } else {
+        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffdce5eb), bounds.getTopLeft(),
+                                               juce::Colour(0xff343b42), bounds.getBottomRight(), false));
+        g.fillEllipse(bounds);
+        g.setColour(juce::Colour(0xff111820));
+        g.drawEllipse(bounds, 1.2f);
     }
+    const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
+    g.setColour(juce::Colour(0xffd9f5ff).withAlpha(0.95f));
+    g.drawLine(centre.x, centre.y,
+               centre.x + std::cos(angle) * side * 0.31f,
+               centre.y + std::sin(angle) * side * 0.31f, 1.8f);
 }
 
 void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -1060,7 +1102,9 @@ setResizable(true, true);
         };
         addAndMakeVisible(volSliders[i]);
 
-        panSliders[i].setSliderStyle(juce::Slider::LinearHorizontal);
+        panSliders[i].setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
+        panSliders[i].setRotaryParameters(juce::MathConstants<float>::pi * 0.75f,
+                                          juce::MathConstants<float>::pi * 2.25f, true);
         panSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
         panSliders[i].setRange(-1.0, 1.0, 0.01);
         panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
@@ -2098,8 +2142,10 @@ void TyrosArrangerEditor::resized() {
         panValueLabels[i].setText(panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount),
                                   juce::dontSendNotification);
         panValueLabels[i].setVisible(true);
-        panSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 184.0f, colW - 10.0f, 16.0f));
-        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 200.0f, colW - 6.0f, 12.0f));
+        const float panKnobSize = juce::jmin(34.0f, colW - 12.0f);
+        panSliders[i].setBounds(toScreen(tx + (colW - panKnobSize) * 0.5f,
+                                          mixY + 176.0f, panKnobSize, panKnobSize));
+        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 210.0f, colW - 6.0f, 8.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
             juce::jlimit(-2, 2, processor.tracks[trk].octaveTranspose.load()) + 3,
