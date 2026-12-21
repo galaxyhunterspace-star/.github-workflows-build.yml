@@ -72,62 +72,20 @@ juce::Font Pa1000LookAndFeel::getTextButtonFont(juce::TextButton&, int buttonHei
 void Pa1000LookAndFeel::drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                                        float sliderPosProportional, float rotaryStartAngle,
                                        float rotaryEndAngle, juce::Slider&) {
-    const float extent = static_cast<float>(juce::jmin(width, height));
-    const auto centre = juce::Point<float>(x + width * 0.5f, y + height * 0.5f);
-    const float ledRadius = extent * 0.445f;
-    constexpr int ledCount = 15;
-    constexpr int centreLed = (ledCount - 1) / 2;
-    const int activeLed = juce::jlimit(0, ledCount - 1,
-        juce::roundToInt(sliderPosProportional * static_cast<float>(ledCount - 1)));
-
-    // Blue LED arc: the centre LED marks C, and the illuminated run follows the pan position.
-    for (int i = 0; i < ledCount; ++i) {
-        const float t = static_cast<float>(i) / static_cast<float>(ledCount - 1);
-        const float angle = rotaryStartAngle + t * (rotaryEndAngle - rotaryStartAngle);
-        const juce::Point<float> ledCentre(centre.x + std::cos(angle) * ledRadius,
-                                           centre.y + std::sin(angle) * ledRadius);
-        const bool lit = (activeLed >= centreLed)
-            ? (i >= centreLed && i <= activeLed)
-            : (i <= centreLed && i >= activeLed);
-        const bool isCurrent = i == activeLed;
-        const float dot = isCurrent ? 3.2f : 2.5f;
-        if (lit) {
-            g.setColour(juce::Colour(0xff18aaff).withAlpha(isCurrent ? 0.34f : 0.16f));
-            g.fillEllipse(juce::Rectangle<float>(dot + 4.0f, dot + 4.0f)
-                .withCentre(ledCentre));
-        }
-        g.setColour(lit ? (isCurrent ? juce::Colour(0xffb8f1ff) : juce::Colour(0xff28baff))
-                        : juce::Colour(0xff16435d));
-        g.fillEllipse(juce::Rectangle<float>(dot, dot).withCentre(ledCentre));
-        if (lit) {
-            g.setColour(juce::Colours::white.withAlpha(isCurrent ? 0.85f : 0.32f));
-            g.fillEllipse(juce::Rectangle<float>(dot * 0.38f, dot * 0.38f)
-                .withCentre(ledCentre.translated(-0.45f, -0.45f)));
-        }
-    }
-
-    const float side = extent * 0.72f;
-    const auto bounds = juce::Rectangle<float>(centre.x - side * 0.5f,
-                                                centre.y - side * 0.5f, side, side);
-    g.setColour(juce::Colours::black.withAlpha(0.62f));
-    g.fillEllipse(bounds.expanded(1.5f).translated(0.0f, 1.8f));
     auto knob = juce::ImageCache::getFromMemory(BinaryData::metal_knob_jpg, BinaryData::metal_knob_jpgSize);
     if (knob.isValid()) {
+        const float side = juce::jmin(static_cast<float>(width), static_cast<float>(height)) * 0.88f;
+        const auto bounds = juce::Rectangle<float>(x + (width-side)*0.5f, y + (height-side)*0.5f, side, side);
+        g.setColour(juce::Colours::black.withAlpha(0.55f));
+        g.fillEllipse(bounds.expanded(2.0f).translated(0.0f, 2.0f));
         g.drawImageWithin(knob, juce::roundToInt(bounds.getX()), juce::roundToInt(bounds.getY()),
                           juce::roundToInt(bounds.getWidth()), juce::roundToInt(bounds.getHeight()),
                           juce::RectanglePlacement::centred);
-    } else {
-        g.setGradientFill(juce::ColourGradient(juce::Colour(0xffdce5eb), bounds.getTopLeft(),
-                                               juce::Colour(0xff343b42), bounds.getBottomRight(), false));
-        g.fillEllipse(bounds);
-        g.setColour(juce::Colour(0xff111820));
-        g.drawEllipse(bounds, 1.2f);
+        const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle-rotaryStartAngle);
+        g.setColour(skinAccent().withAlpha(0.95f));
+        const auto c=bounds.getCentre(); const float r=side*0.36f;
+        g.drawLine(c.x,c.y,c.x+std::cos(angle)*r,c.y+std::sin(angle)*r,2.0f);
     }
-    const float angle = rotaryStartAngle + sliderPosProportional * (rotaryEndAngle - rotaryStartAngle);
-    g.setColour(juce::Colour(0xffd9f5ff).withAlpha(0.95f));
-    g.drawLine(centre.x, centre.y,
-               centre.x + std::cos(angle) * side * 0.31f,
-               centre.y + std::sin(angle) * side * 0.31f, 1.8f);
 }
 
 void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int width, int height,
@@ -215,56 +173,54 @@ void Pa1000LookAndFeel::drawLinearSlider(juce::Graphics& g, int x, int y, int wi
 
 void Pa1000LookAndFeel::drawButtonBackground(juce::Graphics& g, juce::Button& button,
                                            const juce::Colour&, bool highlighted, bool down) {
-    const auto bounds = button.getLocalBounds().toFloat().reduced(1.0f);
-    const auto bezel = bounds.reduced(0.7f);
-    const auto face = bezel.reduced(2.0f);
-    const bool active = button.getToggleState() || down;
-    const bool redPulse = static_cast<bool>(button.getProperties()["redPulse"]);
-    const bool redOutline = static_cast<bool>(button.getProperties()["redOutline"]);
-    const bool greenPulse = static_cast<bool>(button.getProperties()["greenPulse"]);
-    const bool activeSection = static_cast<bool>(button.getProperties()["activeSection"]);
+    const auto r = button.getLocalBounds().toFloat().reduced(1.0f);
 
-    // Raised machined-metal switch with a dark glass insert; the label is drawn separately by JUCE.
-    g.setColour(juce::Colours::black.withAlpha(0.88f));
-    g.fillRoundedRectangle(bounds.translated(0.0f, down ? 0.8f : 2.0f), 5.0f);
-    juce::ColourGradient rim(juce::Colour(0xfff0f5f8), bezel.getX(), bezel.getY(),
-                             juce::Colour(0xff586672), bezel.getRight(), bezel.getBottom(), false);
-    g.setGradientFill(rim);
-    g.fillRoundedRectangle(bezel, 4.8f);
+    // Do not draw the legacy metal_button.jpg here: it contains baked-in
+    // "VARIATION" lettering and a low-resolution background texture.
+    // Keep the button face clean until the replacement text-free bitmap asset is installed.
+    const auto face = r.reduced(2.0f);
+    const juce::Colour frame = gArrangerSkin == 1 ? juce::Colour(0xff9b6730)
+                              : gArrangerSkin == 2 ? juce::Colour(0xff91a9ba)
+                                                   : juce::Colour(0xff3989b9);
+    const juce::Colour top = gArrangerSkin == 1 ? juce::Colour(0xff5b4128)
+                            : gArrangerSkin == 2 ? juce::Colour(0xff526575)
+                                                 : juce::Colour(0xff244b68);
+    const juce::Colour bottom = gArrangerSkin == 1 ? juce::Colour(0xff21170e)
+                               : gArrangerSkin == 2 ? juce::Colour(0xff18232c)
+                                                    : juce::Colour(0xff0b1c2b);
 
-    const juce::Colour glassTop = gArrangerSkin == 1 ? juce::Colour(0xff59432e)
-                               : gArrangerSkin == 2 ? juce::Colour(0xff405766)
-                                                    : juce::Colour(0xff244d69);
-    const juce::Colour glassBottom = gArrangerSkin == 1 ? juce::Colour(0xff1a120b)
-                                  : gArrangerSkin == 2 ? juce::Colour(0xff111c25)
-                                                       : juce::Colour(0xff071724);
-    juce::ColourGradient glass(glassTop, face.getX(), face.getY(),
-                               glassBottom, face.getX(), face.getBottom(), false);
-    g.setGradientFill(glass);
-    g.fillRoundedRectangle(face, 3.4f);
-    g.setColour(juce::Colours::white.withAlpha(0.25f));
-    g.drawLine(face.getX() + 4.0f, face.getY() + 1.0f,
-               face.getRight() - 4.0f, face.getY() + 1.0f, 0.8f);
+    g.setColour(juce::Colours::black.withAlpha(0.82f));
+    g.fillRoundedRectangle(r.translated(0.0f, down ? 1.0f : 2.5f), 5.0f);
+    g.setColour(frame.withAlpha(0.92f));
+    g.fillRoundedRectangle(face, 4.5f);
+    auto inset = face.reduced(2.0f);
+    juce::ColourGradient metal(top, inset.getX(), inset.getY(),
+                               bottom, inset.getX(), inset.getBottom(), false);
+    g.setGradientFill(metal);
+    g.fillRoundedRectangle(inset, 3.2f);
+    g.setColour(juce::Colours::white.withAlpha(0.12f));
+    g.drawLine(inset.getX() + 4.0f, inset.getY() + 1.0f,
+               inset.getRight() - 4.0f, inset.getY() + 1.0f, 0.8f);
 
-    const bool red = redPulse || redOutline;
-    const bool green = greenPulse || activeSection || active;
-    const juce::Colour led = red ? juce::Colour(0xffff4038)
-                              : green ? juce::Colour(0xff35ed9a)
-                                      : juce::Colour(0xff248fc4);
-    if (red || green) {
-        g.setColour(led.withAlpha(0.22f));
-        g.fillRoundedRectangle(face.expanded(1.5f), 4.0f);
-        g.setColour(led.withAlpha(0.95f));
-        g.drawRoundedRectangle(face.expanded(0.8f), 4.0f, 1.5f);
+    const bool red = static_cast<bool>(button.getProperties()["redPulse"])
+                  || static_cast<bool>(button.getProperties()["redOutline"]);
+    const bool green = static_cast<bool>(button.getProperties()["greenPulse"])
+                    || static_cast<bool>(button.getProperties()["activeSection"]);
+    if (red) {
+        g.setColour(juce::Colour(0xffff3030).withAlpha(
+            static_cast<bool>(button.getProperties()["redPulse"]) ? 0.9f : 0.75f));
+        g.drawRoundedRectangle(r.expanded(1.0f), 5.0f, 2.5f);
     }
-    const float ledSize = 3.2f;
-    g.setColour(led.withAlpha((red || green) ? 1.0f : 0.48f));
-    g.fillEllipse(face.getRight() - ledSize - 3.0f, face.getY() + 3.0f, ledSize, ledSize);
+    if (green) {
+        g.setColour(juce::Colour(0xff32e58b).withAlpha(0.9f));
+        g.drawRoundedRectangle(r.expanded(1.0f), 5.0f, 2.5f);
+    }
     if (highlighted) {
-        g.setColour(juce::Colours::white.withAlpha(0.12f));
-        g.fillRoundedRectangle(face.reduced(1.0f), 3.0f);
+        g.setColour(juce::Colours::white.withAlpha(0.10f));
+        g.fillRoundedRectangle(inset.reduced(1.0f), 3.0f);
     }
 }
+
 void Pa1000LookAndFeel::drawToggleButton(juce::Graphics& g, juce::ToggleButton& button,
                                            bool shouldDrawButtonAsHighlighted,
                                            bool shouldDrawButtonAsDown) {
@@ -815,10 +771,6 @@ setResizable(true, true);
     setWantsKeyboardFocus(true);
     addKeyListener(this);
     setLookAndFeel(&paLookAndFeel);
-    // JUCE paints button captions independently from the bitmap-free hardware face.
-    // Unpressed labels are white; toggled or currently pressed labels turn green.
-    paLookAndFeel.setColour(juce::TextButton::textColourOffId, juce::Colour(0xfff3f7fb));
-    paLookAndFeel.setColour(juce::TextButton::textColourOnId, juce::Colour(0xff42f39a));
     paLookAndFeel.setSkin(currentSkin);
     gArrangerSkin = currentSkin;
     skinButton.onClick = [this]() {
@@ -1108,9 +1060,7 @@ setResizable(true, true);
         };
         addAndMakeVisible(volSliders[i]);
 
-        panSliders[i].setSliderStyle(juce::Slider::RotaryHorizontalVerticalDrag);
-        panSliders[i].setRotaryParameters(juce::MathConstants<float>::pi * 0.75f,
-                                          juce::MathConstants<float>::pi * 2.25f, true);
+        panSliders[i].setSliderStyle(juce::Slider::LinearHorizontal);
         panSliders[i].setTextBoxStyle(juce::Slider::NoTextBox, false, 0, 0);
         panSliders[i].setRange(-1.0, 1.0, 0.01);
         panSliders[i].setValue(processor.tracks[i].pan.load(), juce::dontSendNotification);
@@ -1854,13 +1804,7 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                 const float y = ledTop + ledHeight - (led + 1) * (ledSegmentHeight + ledGap) + ledGap;
                 const juce::Colour ledColour = led >= 14 ? juce::Colour(0xffef4444)
                     : (led >= 10 ? juce::Colour(0xffeab308) : juce::Colour(0xff22c55e));
-                if (led < litSegments) {
-                    g.setColour(ledColour.withAlpha(0.24f));
-                    g.fillRoundedRectangle(ledX - 1.6f, y - 1.0f, 7.7f, ledSegmentHeight + 2.0f, 2.0f);
-                    g.setColour(ledColour.withAlpha(0.98f));
-                } else {
-                    g.setColour(ledColour.withAlpha(0.15f));
-                }
+                g.setColour(led < litSegments ? ledColour : ledColour.withAlpha(0.16f));
                 g.fillRoundedRectangle(ledX, y, 4.5f, ledSegmentHeight, 1.0f);
             }
         }
@@ -2154,10 +2098,8 @@ void TyrosArrangerEditor::resized() {
         panValueLabels[i].setText(panAmount == 0 ? "C 0" : (pan < 0.0f ? "L " : "R ") + juce::String(panAmount),
                                   juce::dontSendNotification);
         panValueLabels[i].setVisible(true);
-        const float panKnobSize = juce::jmin(34.0f, colW - 12.0f);
-        panSliders[i].setBounds(toScreen(tx + (colW - panKnobSize) * 0.5f,
-                                          mixY + 176.0f, panKnobSize, panKnobSize));
-        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 210.0f, colW - 6.0f, 8.0f));
+        panSliders[i].setBounds(toScreen(tx + 5.0f, mixY + 184.0f, colW - 10.0f, 16.0f));
+        panValueLabels[i].setBounds(toScreen(tx + 3.0f, mixY + 200.0f, colW - 6.0f, 12.0f));
         octaveTransposeSelectors[i].setVisible(true);
         octaveTransposeSelectors[i].setSelectedId(
             juce::jlimit(-2, 2, processor.tracks[trk].octaveTranspose.load()) + 3,
