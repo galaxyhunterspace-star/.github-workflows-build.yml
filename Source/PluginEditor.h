@@ -6,7 +6,7 @@
 
 class Pa1000LookAndFeel : public juce::LookAndFeel_V4 {
 public:
-    void setSkin(int newSkin) { skinIndex = juce::jlimit(0, 2, newSkin); }
+    void setSkin(int newSkin) { skinIndex = juce::jlimit(0, 1, newSkin); }
     int getSkin() const { return skinIndex; }
     void drawRotarySlider(juce::Graphics& g, int x, int y, int width, int height,
                           float sliderPosProportional, float rotaryStartAngle,
@@ -221,6 +221,7 @@ private:
     void applyPluginToInstrumentTracks(const juce::PluginDescription& selectedDescription, bool drums);
     void openPluginEditorForTrack(int trackIndex);
     void refreshStyleTrackLabels();
+    void applyTheme();
     int getBoundTrackForSlot(int slotIndex) const;
     int getActiveStyleTrackCount() const;
     int mapComputerKeyToNote(int keyCode) const;

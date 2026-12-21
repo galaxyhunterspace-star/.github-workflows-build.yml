@@ -1,5 +1,12 @@
 # Galaxy Hunter — poprawki interfejsu
 
+## Motyw jasny i ciemny (2026-12-21)
+
+- Zastąpiono trzy presety wyglądu przełącznikiem **DARK THEME / LIGHT THEME** w edytorze wtyczki.
+- Oba motywy obejmują obudowę, wyświetlacze, mikser, pokrętła i suwaki, klawiaturę ekranową, znaczniki podziału oraz okno opcji skanowania VST.
+- Zachowano układ, działanie kontrolek oraz przycisk **MIDI PANIC**; wybór motywu pozostaje ustawieniem edytora i nie zmienia stanu ani przetwarzania audio/MIDI.
+- Wygląd jest rysowany przez JUCE i wykorzystuje oryginalne zasoby projektu; nie użyto grafiki przycisków ani paneli z komercyjnego zrzutu ekranu.
+
 ## Zmiany w tej rewizji
 
 - Usunięto z interfejsu wyskakujące okno z trzema strefami.
