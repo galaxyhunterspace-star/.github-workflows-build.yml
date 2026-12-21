@@ -1,6 +1,10 @@
 #include "PluginEditor.h"
 
 namespace {
+std::atomic<int> arrangerDisplayBeat{1};
+std::atomic<int> arrangerDisplayBar{1};
+std::atomic<int> arrangerDisplayBeatsPerBar{4};
+
 juce::String gmProgramName(int program) {
     static const char* names[128] = {
         "Acoustic Grand Piano","Bright Piano","Electric Grand Piano","Honky-tonk Piano","Electric Piano 1","Electric Piano 2","Harpsichord","Clavinet",
@@ -1352,6 +1356,44 @@ int TyrosArrangerEditor::getBoundTrackForSlot(int slotIndex) const {
 void TyrosArrangerEditor::timerCallback() {
     const int transparency = juce::jlimit(0, 50, processor.windowTransparencyPercent.load());
     setAlpha(1.0f - static_cast<float>(transparency) / 100.0f);
+    // Tempo-following beat display for the rhythm/transition monitor.
+    static double beatClockMs = 0.0;
+    static int beatCount = 1;
+    static int barCount = 1;
+    static int lastSectionIndex = -1;
+    const int sectionIndexNow = static_cast<int>(processor.currentSection);
+    const int beatsPerBar = juce::jlimit(1, 8, juce::roundToInt(
+        static_cast<double>(processor.styleParser.timeSigNum) * 4.0
+        / juce::jmax(1, processor.styleParser.timeSigDen)));
+    arrangerDisplayBeatsPerBar.store(beatsPerBar);
+    if (!processor.isPlaying.load()) {
+        beatClockMs = 0.0;
+        beatCount = 1;
+        barCount = 1;
+        lastSectionIndex = sectionIndexNow;
+    } else {
+        const double nowMs = juce::Time::getMillisecondCounterHiRes();
+        const double beatIntervalMs = 60000.0 / juce::jlimit(40.0, 260.0, processor.tempoBPM.load());
+        if (lastSectionIndex != sectionIndexNow) {
+            beatCount = 1;
+            barCount = 1;
+            beatClockMs = nowMs;
+            lastSectionIndex = sectionIndexNow;
+        }
+        if (beatClockMs <= 0.0)
+            beatClockMs = nowMs;
+        int advancedBeats = 0;
+        while (nowMs - beatClockMs >= beatIntervalMs && advancedBeats < 8) {
+            beatClockMs += beatIntervalMs;
+            if (++beatCount > beatsPerBar) {
+                beatCount = 1;
+                ++barCount;
+            }
+            ++advancedBeats;
+        }
+    }
+    arrangerDisplayBeat.store(beatCount);
+    arrangerDisplayBar.store(barCount);
      bool melodyReady = processor.loadedStylePath.isNotEmpty();
     bool drumsReady = melodyReady;
     const int guidedCount = getActiveStyleTrackCount();
@@ -1526,28 +1568,86 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
     g.drawText("Style: " + processor.loadedStyleName, static_cast<int>(scr1.getX() + 36.0f), static_cast<int>(scr1.getY() + 7.0f), 260, 20, juce::Justification::left, true);
     // Tempo is displayed only in the dedicated LED readout.
 
-    // Featured style card
+    // ARRANGER STATUS: current style section, rhythmic pulse and upcoming transition.
     const juce::Rectangle<float> heroCard(scr1.getX() + 10.0f, scr1.getY() + 36.0f, scr1.getWidth() - 20.0f, 104.0f);
-    juce::ColourGradient heroGrad(juce::Colour(0xff382018), heroCard.getX(), heroCard.getY(), juce::Colour(0xff100b09), heroCard.getRight(), heroCard.getBottom(), false);
+    juce::ColourGradient heroGrad(juce::Colour(0xff25140f), heroCard.getX(), heroCard.getY(),
+                                  juce::Colour(0xff090d12), heroCard.getRight(), heroCard.getBottom(), false);
     g.setGradientFill(heroGrad);
     g.fillRoundedRectangle(heroCard, 6.0f);
-    g.setColour(juce::Colour(0xffb93620).withAlpha(0.7f));
+    g.setColour(juce::Colour(0xff593323));
+    g.drawRoundedRectangle(heroCard, 6.0f, 1.0f);
 
-    g.setColour(juce::Colours::white);
-    g.setFont(juce::Font(juce::FontOptions(17.0f).withStyle("Bold")));
-    g.drawText("ARRANGER ENGINE", static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 12.0f), 300, 26, juce::Justification::left);
+    const int sectionIndex = static_cast<int>(processor.currentSection);
+    const int sectionGroup = sectionIndex <= 2 ? 0 : sectionIndex <= 6 ? 1
+        : sectionIndex <= 10 ? 2 : sectionIndex == 15 ? 3 : 4;
+    const juce::String sectionName = getSectionName(processor.currentSection).toUpperCase();
+    const bool playing = processor.isPlaying.load();
+    g.setColour(juce::Colour(0xffaeb8c4));
+    g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+    g.drawText("ARRANGER STATUS", heroCard.getX() + 12.0f, heroCard.getY() + 7.0f, 130.0f, 13.0f,
+               juce::Justification::left);
+    g.setColour(playing ? juce::Colour(0xff32d583) : juce::Colour(0xff788391));
+    g.fillRoundedRectangle(heroCard.getRight() - 63.0f, heroCard.getY() + 7.0f, 51.0f, 14.0f, 3.0f);
+    g.setColour(juce::Colour(0xff07110d));
+    g.setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
+    g.drawText(playing ? "PLAYING" : "STOPPED", heroCard.getRight() - 62.0f, heroCard.getY() + 7.0f, 49.0f, 14.0f,
+               juce::Justification::centred);
+
+    g.setColour(juce::Colour(0xffffa15b));
+    g.setFont(juce::Font(juce::FontOptions(21.0f).withStyle("Bold")));
+    g.drawText(sectionName, heroCard.getX() + 12.0f, heroCard.getY() + 23.0f, 145.0f, 27.0f,
+               juce::Justification::left, true);
+    g.setColour(juce::Colour(0xffcbd5e1));
+    g.setFont(juce::Font(juce::FontOptions(9.0f)));
+    g.drawText(processor.currentChord.name.isNotEmpty() ? ("CHORD  " + processor.currentChord.name) : "CHORD  —",
+               heroCard.getX() + 160.0f, heroCard.getY() + 30.0f, 130.0f, 16.0f,
+               juce::Justification::right, true);
+
+    const char* groupNames[5] = {"INTRO", "MAIN", "FILL", "BREAK", "ENDING"};
+    const float groupGap = 4.0f;
+    const float groupY = heroCard.getY() + 53.0f;
+    const float groupW = (heroCard.getWidth() - 24.0f - groupGap * 4.0f) / 5.0f;
+    for (int i = 0; i < 5; ++i) {
+        const float gx = heroCard.getX() + 12.0f + i * (groupW + groupGap);
+        const bool active = i == sectionGroup;
+        g.setColour(active ? juce::Colour(0xff8c351f) : juce::Colour(0xff202832));
+        g.fillRoundedRectangle(gx, groupY, groupW, 16.0f, 3.0f);
+        g.setColour(active ? juce::Colour(0xffffb17a) : juce::Colour(0xff758292));
+        g.drawRoundedRectangle(gx, groupY, groupW, 16.0f, 3.0f, active ? 1.2f : 0.6f);
+        g.setFont(juce::Font(juce::FontOptions(8.0f).withStyle("Bold")));
+        g.drawText(groupNames[i], static_cast<int>(gx), static_cast<int>(groupY), static_cast<int>(groupW), 16,
+                   juce::Justification::centred);
+    }
+
+    const int beatsPerBar = juce::jlimit(1, 8, arrangerDisplayBeatsPerBar.load());
+    const int activeBeat = juce::jlimit(1, beatsPerBar, arrangerDisplayBeat.load());
+    const int barNumber = juce::jmax(1, arrangerDisplayBar.load());
+    const float beatStartX = heroCard.getX() + 13.0f;
+    const float beatY = heroCard.getY() + 82.0f;
+    for (int beat = 1; beat <= beatsPerBar; ++beat) {
+        const float bx = beatStartX + (beat - 1) * 17.0f;
+        const bool lit = playing && beat == activeBeat;
+        g.setColour(lit ? juce::Colour(0xffff613f) : juce::Colour(0xff35404d));
+        g.fillEllipse(bx, beatY, 10.0f, 10.0f);
+        g.setColour(lit ? juce::Colour(0xffffd0b8) : juce::Colour(0xff8491a0));
+        g.setFont(juce::Font(juce::FontOptions(7.0f).withStyle("Bold")));
+        g.drawText(juce::String(beat), static_cast<int>(bx), static_cast<int>(beatY + 11.0f), 10, 9,
+                   juce::Justification::centred);
+    }
+    g.setColour(juce::Colour(0xffaeb8c4));
+    g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+    g.drawText("BAR " + juce::String(barNumber), static_cast<int>(heroCard.getX() + 91.0f),
+               static_cast<int>(heroCard.getY() + 82.0f), 48, 12, juce::Justification::left);
+
+    juce::String nextText = "AUTO FILL " + juce::String(processor.autoFillIn.load() ? "ON" : "OFF");
+    if (processor.sectionChangePending || processor.playingFillBeforeNext) {
+        const auto nextSection = processor.sectionChangePending ? processor.pendingSection : processor.postFillSection;
+        nextText = "NEXT  " + getSectionName(nextSection).toUpperCase();
+    }
     g.setColour(juce::Colour(0xffffb16d));
-    g.setFont(juce::Font(juce::FontOptions(12.0f)));
-    g.drawText("ACTIVE STYLE  •  " + processor.loadedStyleName, static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 42.0f), 440, 18, juce::Justification::left, true);
-    g.setColour(juce::Colour(0xffff9a52));
-    g.setFont(juce::Font(juce::FontOptions(23.0f).withStyle("Bold")));
-    g.drawText(getSectionName(processor.currentSection).toUpperCase(),
-               static_cast<int>(heroCard.getX() + 18.0f), static_cast<int>(heroCard.getY() + 64.0f), 250, 30, juce::Justification::left, true);
-    g.setColour(juce::Colour(0xff34d399));
-    g.setFont(juce::Font(juce::FontOptions(14.0f).withStyle("Bold")));
-    g.drawText("CHORD: " + processor.currentChord.name,
-               static_cast<int>(heroCard.getRight() - 190.0f), static_cast<int>(heroCard.getY() + 66.0f), 174, 24,
-               juce::Justification::centredRight, true);
+    g.setFont(juce::Font(juce::FontOptions(8.5f).withStyle("Bold")));
+    g.drawText(nextText, static_cast<int>(heroCard.getX() + 145.0f), static_cast<int>(heroCard.getY() + 82.0f),
+               static_cast<int>(heroCard.getWidth() - 157.0f), 13, juce::Justification::right, true);
 
     // Arranger section controls are real JUCE buttons on the transport strip.
 
