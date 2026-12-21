@@ -243,7 +243,7 @@ private:
     juce::TextButton vstOptionsBtn{"OPTIONS"};
     juce::TextButton loadSelectedVstiBtn{"LOAD VSTi INSTRUMENTS"};
     juce::TextButton loadDrumsVstiBtn{"LOAD VSTi DRUMS"};
-    juce::TextButton applyStyleProgramChangeBtn{"APPLY STYLE PROGRAM CHANGE"};
+    juce::TextButton applyStyleProgramChangeBtn{"AUTO ASSIGN + APPLY PC"};
     juce::ComboBox styleProgramModeSelector;
     juce::Label scanStatusLabel{"scanStatusLabel", ""};
     FiveOctaveKeyboard pianoKeyboard;

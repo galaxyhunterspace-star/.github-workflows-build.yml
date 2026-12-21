@@ -584,7 +584,8 @@ bool TyrosArrangerProcessor::loadPluginForTrack(int trackIndex, const juce::Plug
     return true;
 }
 
-bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint) {
+bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juce::String& instrumentHint,
+                                                                          juce::String* selectedProgramName, int* matchScore) {
     if (trackIndex < 0 || trackIndex >= 24) return false;
     const juce::ScopedLock lock(pluginInstanceLock);
     auto* instance = tracks[static_cast<size_t>(trackIndex)].pluginInstance.get();
@@ -593,26 +594,89 @@ bool TyrosArrangerProcessor::selectBestProgramForTrack(int trackIndex, const juc
     const int programCount = instance->getNumPrograms();
     if (programCount < 2) return false;
 
+    const auto compactName = [](juce::String value) {
+        value = value.toLowerCase().removeCharacters(" _-.:/\\()[]{}.,;!'+&");
+        value = value.replace("brite", "bright");
+        value = value.replace("acpiano", "acousticpiano");
+        value = value.replace("epiano", "electricpiano");
+        value = value.replace("egrand", "electricgrand");
+        value = value.replace("std", "standard");
+        return value;
+    };
+    const auto queryCompact = compactName(instrumentHint);
+    if (queryCompact.isEmpty()) return false;
+
     juce::StringArray hintTokens;
-    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:", "");
+    hintTokens.addTokens(instrumentHint.toLowerCase(), " -_/\\()[]{}.,:;!+&", "");
     hintTokens.removeEmptyStrings();
+
     int bestProgram = -1;
     int bestScore = 0;
+    juce::String bestName;
+
     for (int program = 0; program < programCount; ++program) {
-        const auto programName = instance->getProgramName(program).toLowerCase();
-        if (programName.isEmpty()) continue;
+        const auto rawName = instance->getProgramName(program).trim();
+        if (rawName.isEmpty()) continue;
+        const auto candidate = compactName(rawName);
         int score = 0;
-        for (const auto& token : hintTokens) {
-            if (token.length() >= 3 && programName.contains(token))
-                score += token.length() >= 6 ? 3 : 1;
+
+        if (candidate == queryCompact)
+            score = 100;
+        else if (queryCompact.length() >= 6 && candidate.contains(queryCompact))
+            score = 88;
+        else if (candidate.length() >= 6 && queryCompact.contains(candidate))
+            score = 68;
+
+        for (const auto& rawToken : hintTokens) {
+            const auto token = compactName(rawToken);
+            if (token.length() < 3) continue;
+            if (candidate.contains(token))
+                score += token.length() >= 5 ? 18 : 10;
         }
+
+        if (queryCompact.contains("piano")
+            && (candidate.contains("piano") || candidate.contains("rhodes")
+                || candidate.contains("grand") || candidate.contains("ep")))
+            score += 22;
+        if (queryCompact.contains("guitar")
+            && (candidate.contains("guitar") || candidate.contains("nylon")
+                || candidate.contains("steel") || candidate.contains("gtr")))
+            score += 22;
+        if (queryCompact.contains("bass") && candidate.contains("bass")) score += 22;
+        if ((queryCompact.contains("violin") || queryCompact.contains("viola")
+             || queryCompact.contains("cello") || queryCompact.contains("strings"))
+            && (candidate.contains("violin") || candidate.contains("viola")
+                || candidate.contains("cello") || candidate.contains("string")))
+            score += 22;
+        if ((queryCompact.contains("sax") || queryCompact.contains("trumpet")
+             || queryCompact.contains("trombone") || queryCompact.contains("brass"))
+            && (candidate.contains("sax") || candidate.contains("trumpet")
+                || candidate.contains("trombone") || candidate.contains("brass")))
+            score += 22;
+        if ((queryCompact.contains("flute") || queryCompact.contains("recorder")
+             || queryCompact.contains("oboe") || queryCompact.contains("clarinet"))
+            && (candidate.contains("flute") || candidate.contains("recorder")
+                || candidate.contains("oboe") || candidate.contains("clarinet")))
+            score += 22;
+        if ((queryCompact.contains("kit") || queryCompact.contains("drum"))
+            && (candidate.contains("kit") || candidate.contains("drum") || candidate.contains("percussion")))
+            score += 22;
+
+        score = juce::jmin(score, 100);
         if (score > bestScore) {
             bestScore = score;
             bestProgram = program;
+            bestName = rawName;
         }
     }
-    if (bestProgram < 0) return false;
+
+    // Avoid weak guesses: a family-only coincidence is not enough to replace
+    // the user's current sound with an unrelated preset.
+    if (bestProgram < 0 || bestScore < 28) return false;
+
     instance->setCurrentProgram(bestProgram);
+    if (selectedProgramName != nullptr) *selectedProgramName = bestName;
+    if (matchScore != nullptr) *matchScore = bestScore;
     return true;
 }
 

@@ -23,6 +23,21 @@ juce::String gmProgramName(int program) {
     return (program >= 0 && program < 128) ? juce::String(names[program]) : juce::String("Tone not specified");
 }
 
+juce::String gmDrumKitName(int program) {
+    switch (program) {
+        case 0: return "Standard Kit";
+        case 8: return "Room Kit";
+        case 16: return "Power Kit";
+        case 24: return "Electronic Kit";
+        case 25: return "TR-808 Kit";
+        case 32: return "Jazz Kit";
+        case 40: return "Brush Kit";
+        case 48: return "Orchestra Kit";
+        case 56: return "Sound FX Kit";
+        default: return "Drum Kit";
+    }
+}
+
 std::unique_ptr<juce::Drawable> createSynthIconDrawable(juce::Colour colour) {
     juce::DrawablePath dp;
     juce::Path p;
@@ -907,7 +922,7 @@ setResizable(true, true);
     styleProgramModeSelector.setTooltip("Choose whether to send Bank Select MSB/LSB before each Program Change.");
     addAndMakeVisible(styleProgramModeSelector);
 
-    applyStyleProgramChangeBtn.setTooltip("Send style Program Changes on their original MIDI channels to the external MIDI output (e.g. Roland Sound Canvas), and queue matching changes for hosted Jade instruments.");
+    applyStyleProgramChangeBtn.setTooltip("Match loaded JADE instruments to the closest GM sound names, then send the style's original Program Changes to the external MIDI output.");
     applyStyleProgramChangeBtn.onClick = [this]() {
         if (processor.loadedStylePath.isEmpty()) {
             scanStatusLabel.setText("Load a style first.", juce::dontSendNotification);
@@ -915,26 +930,47 @@ setResizable(true, true);
         }
 
         const bool includeBankSelect = styleProgramModeSelector.getSelectedId() == 2;
+        // External MIDI keeps the source style's genuine GM Bank Select / Program Change.
         const int midiChannelsSent = processor.queueStyleProgramChanges(includeBankSelect);
-        int hostedQueued = 0;
+        int jadeMatched = 0;
+        int jadeUnmatched = 0;
+        juce::StringArray matchReport;
         const int arrangerCount = getActiveStyleTrackCount();
+
         for (int slot = 0; slot < arrangerCount; ++slot) {
             const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
             if (sourceIndex < 8 || sourceIndex > 23) continue;
             const int channel = sourceIndex - 8;
-            if (processor.styleParser.isPercussionChannel(channel + 1)) continue;
-            const int program = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
-            if (program < 0 || program > 127) continue;
-            const int bankMsb = includeBankSelect ? processor.styleParser.channelBankMsb[static_cast<size_t>(channel)] : 0;
-            const int bankLsb = includeBankSelect ? processor.styleParser.channelBankLsb[static_cast<size_t>(channel)] : 0;
-            if (processor.queueProgramChangeForTrack(sourceIndex, bankMsb, bankLsb, program))
-                ++hostedQueued;
+            const bool percussion = processor.styleParser.isPercussionChannel(channel + 1);
+            const int gmProgram = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
+            if (gmProgram < 0 || gmProgram > 127) continue;
+
+            const auto& hostedName = processor.tracks[static_cast<size_t>(sourceIndex)].hostedPluginName;
+            if (!hostedName.containsIgnoreCase("Jade")) continue;
+
+            juce::String selectedPreset;
+            int confidence = 0;
+            const auto gmName = percussion ? gmDrumKitName(gmProgram) : gmProgramName(gmProgram);
+            if (processor.selectBestProgramForTrack(sourceIndex, gmName, &selectedPreset, &confidence)) {
+                ++jadeMatched;
+                matchReport.add("CH " + juce::String(channel + 1) + "  " + gmName
+                    + "  ->  " + selectedPreset + "  [" + juce::String(confidence) + "]");
+            } else {
+                ++jadeUnmatched;
+                matchReport.add("CH " + juce::String(channel + 1) + "  " + gmName
+                    + "  ->  no reliable JADE match");
+            }
         }
 
         scanStatusLabel.setText(
-            "MIDI OUT: " + juce::String(midiChannelsSent) + " channels sent; hosted Jade tracks queued: "
-            + juce::String(hostedQueued) + (includeBankSelect ? " (Bank Select + Program Change)." : " (Program Change only)."),
+            "MIDI OUT: " + juce::String(midiChannelsSent) + " channels; JADE presets matched: "
+            + juce::String(jadeMatched) + ", unmatched: " + juce::String(jadeUnmatched)
+            + (includeBankSelect ? " (Bank Select + Program)." : " (Program Change only)."),
             juce::dontSendNotification);
+
+        if (!matchReport.isEmpty())
+            juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::InfoIcon,
+                "JADE AUTO ASSIGN", matchReport.joinIntoString("\n"));
     };
     addAndMakeVisible(applyStyleProgramChangeBtn);
     scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
