@@ -918,84 +918,7 @@ setResizable(true, true);
     loadDrumsVstiBtn.onClick = [this]() { openPluginBatchSelectionMenu(true); };
     loadDrumsVstiBtn.setTooltip("Choose one scanned VST instrument and load it on percussion style tracks");
     addAndMakeVisible(loadDrumsVstiBtn);
-    styleProgramModeSelector.addItem("PROGRAM CHANGE ONLY", 1);
-    styleProgramModeSelector.addItem("BANK SELECT + PROGRAM", 2);
-    styleProgramModeSelector.setSelectedId(2, juce::dontSendNotification);
-    styleProgramModeSelector.setTooltip("Choose whether to send Bank Select MSB/LSB before each Program Change.");
-    addAndMakeVisible(styleProgramModeSelector);
 
-    applyStyleProgramChangeBtn.setTooltip("Match loaded JADE instruments to the closest GM sound names, then send the style's original Program Changes to the external MIDI output.");
-    applyStyleProgramChangeBtn.onClick = [this]() {
-        if (processor.loadedStylePath.isEmpty()) {
-            scanStatusLabel.setText("Load a style first.", juce::dontSendNotification);
-            return;
-        }
-
-        const bool includeBankSelect = styleProgramModeSelector.getSelectedId() == 2;
-        // External MIDI keeps the source style's genuine GM Bank Select / Program Change.
-        const int midiChannelsSent = processor.queueStyleProgramChanges(includeBankSelect);
-        int jadeMatched = 0;
-        int jadeUnmatched = 0;
-        juce::StringArray matchReport;
-        const int arrangerCount = getActiveStyleTrackCount();
-
-        for (int slot = 0; slot < arrangerCount; ++slot) {
-            const int sourceIndex = styleTrackIndices[static_cast<size_t>(slot)];
-            if (sourceIndex < 8 || sourceIndex > 23) continue;
-            const int channel = sourceIndex - 8;
-            const bool percussion = processor.styleParser.isPercussionChannel(channel + 1);
-            const int gmProgram = processor.styleParser.channelPrograms[static_cast<size_t>(channel)];
-            if (gmProgram < 0 || gmProgram > 127) continue;
-            // The user explicitly chose to omit these special GM effects from JADE matching.
-            if (gmProgram == 101 || gmProgram >= 123) continue;
-
-            const auto& hostedName = processor.tracks[static_cast<size_t>(sourceIndex)].hostedPluginName;
-            if (!hostedName.containsIgnoreCase("Jade")) continue;
-
-            juce::String selectedPreset;
-            int confidence = 0;
-            const auto gmName = percussion ? gmDrumKitName(gmProgram) : gmProgramName(gmProgram);
-            if (processor.selectBestProgramForTrack(sourceIndex, gmName, &selectedPreset, &confidence)) {
-                ++jadeMatched;
-                matchReport.add("CH " + juce::String(channel + 1) + "  " + gmName
-                    + "  ->  " + selectedPreset + "  [name match " + juce::String(confidence) + "]");
-            } else {
-                ++jadeUnmatched;
-                matchReport.add("CH " + juce::String(channel + 1) + "  " + gmName
-                    + "  ->  " + (selectedPreset.isNotEmpty() ? selectedPreset : juce::String("no GM table match"))
-                    + "  [preset name not found in loaded JADE; closest score " + juce::String(confidence) + "]");
-            }
-        }
-
-        scanStatusLabel.setText(
-            "MIDI OUT: " + juce::String(midiChannelsSent) + " channels; JADE presets matched: "
-            + juce::String(jadeMatched) + ", unmatched: " + juce::String(jadeUnmatched)
-            + (includeBankSelect ? " (Bank Select + Program)." : " (Program Change only)."),
-            juce::dontSendNotification);
-
-        if (!matchReport.isEmpty())
-            juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::InfoIcon,
-                "JADE AUTO ASSIGN", matchReport.joinIntoString("\n"));
-    };
-    addAndMakeVisible(applyStyleProgramChangeBtn);
-    jadeProgramTestBtn.setTooltip("Read the program count and sample names exposed by each loaded JADE VST instance. This test does not change presets or send MIDI.");
-    jadeProgramTestBtn.onClick = [this]() {
-        juce::StringArray report;
-        for (int track = 0; track < static_cast<int>(processor.tracks.size()); ++track) {
-            if (!processor.tracks[static_cast<size_t>(track)].hostedPluginName.containsIgnoreCase("Jade")
-                || processor.tracks[static_cast<size_t>(track)].pluginInstance == nullptr)
-                continue;
-            report.add(processor.getProgramInventoryInfoForTrack(track));
-        }
-        if (report.isEmpty())
-            report.add("No JADE VST instance is currently loaded.");
-        report.add("");
-        report.add("Before testing, select Expansion Cards in JADE and keep that selection active.");
-        report.add("This reports only what the VST interface exposes to the host.");
-        juce::AlertWindow::showMessageBoxAsync(juce::AlertWindow::InfoIcon,
-            "JADE PROGRAM INVENTORY TEST", report.joinIntoString("\n"));
-    };
-    addAndMakeVisible(jadeProgramTestBtn);
     scanStatusLabel.setFont(juce::Font(juce::FontOptions(9.5f).withStyle("Bold")));
     scanStatusLabel.setColour(juce::Label::textColourId, juce::Colour(0xfff07836));
     scanStatusLabel.setJustificationType(juce::Justification::centredLeft);
@@ -1638,52 +1561,71 @@ void TyrosArrangerEditor::paint(juce::Graphics& g) {
                static_cast<int>(heroCard.getRight() - 190.0f), static_cast<int>(heroCard.getY() + 66.0f), 174, 24,
                juce::Justification::centredRight, true);
 
-    // Enlarged display status area beneath the current-section card.
+    // Arranger Status: compact 16-row horizontal activity display.
     const juce::Rectangle<float> statusCard(scr1.getX() + 10.0f, scr1.getY() + 150.0f, scr1.getWidth() - 20.0f, 166.0f);
     g.setColour(juce::Colour(0xff101316));
     g.fillRoundedRectangle(statusCard, 6.0f);
     g.setColour(juce::Colour(0xff4a3428));
+    g.drawRoundedRectangle(statusCard, 6.0f, 1.0f);
 
     g.setColour(juce::Colour(0xffe87536));
-    g.setFont(juce::Font(juce::FontOptions(10.0f).withStyle("Bold")));
-    g.drawText("ARRANGER STATUS", static_cast<int>(statusCard.getX() + 16.0f), static_cast<int>(statusCard.getY() + 14.0f), 180, 16, juce::Justification::left);
+    g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
+    g.drawText("ARRANGER STATUS", static_cast<int>(statusCard.getX() + 10.0f), static_cast<int>(statusCard.getY() + 5.0f), 150, 13, juce::Justification::left);
     g.setColour(processor.isPlaying.load() ? juce::Colour(0xff55c98a) : juce::Colour(0xff94a3b8));
-    g.setFont(juce::Font(juce::FontOptions(16.0f).withStyle("Bold")));
+    g.setFont(juce::Font(juce::FontOptions(9.0f).withStyle("Bold")));
     g.drawText(processor.isPlaying.load() ? "PLAYING" : "STOPPED",
-               static_cast<int>(statusCard.getX() + 14.0f), static_cast<int>(statusCard.getY() + 38.0f), 112, 24, juce::Justification::left);
-    g.setColour(juce::Colour(0xffcbd5e1));
-    g.setFont(juce::Font(juce::FontOptions(8.5f)));
-    const int statusLeft = static_cast<int>(statusCard.getX() + 14.0f);
-    g.drawText("PARTS  " + juce::String(visibleSectionCount), statusLeft, static_cast<int>(statusCard.getY() + 76.0f), 112, 14, juce::Justification::left);
-    g.drawText(juce::String("SYNC  ") + (processor.dawSync.load() ? "DAW" : "INTERNAL"), statusLeft, static_cast<int>(statusCard.getY() + 94.0f), 112, 14, juce::Justification::left);
-    g.drawText(juce::String("AUTO FILL  ") + (processor.autoFillIn.load() ? "ON" : "OFF"), statusLeft, static_cast<int>(statusCard.getY() + 112.0f), 112, 14, juce::Justification::left);
-    g.drawText("START  " + startModeSelector.getText().toUpperCase(), statusLeft, static_cast<int>(statusCard.getY() + 130.0f), 112, 14, juce::Justification::left);
+               static_cast<int>(statusCard.getRight() - 78.0f), static_cast<int>(statusCard.getY() + 5.0f), 68, 13, juce::Justification::centredRight);
 
-    // Activity columns use the real per-track audio peak reported by the audio engine.
-    const int meterCount = juce::jmin(getActiveStyleTrackCount(), 16);
-    const float graphX = statusCard.getX() + 132.0f;
-    const float graphW = statusCard.getRight() - graphX - 8.0f;
-    const float cellW = graphW / static_cast<float>(juce::jmax(1, meterCount));
-    const float meterBaseY = statusCard.getY() + 111.0f;
-    const float meterMaxH = 54.0f;
-    for (int slot = 0; slot < meterCount; ++slot) {
+    const int meterCount = juce::jlimit(0, 16, getActiveStyleTrackCount());
+    const float rowTop = statusCard.getY() + 22.0f;
+    const float rowBottom = statusCard.getY() + 139.0f;
+    const float rowH = (rowBottom - rowTop) / 16.0f;
+    const float labelX = statusCard.getX() + 9.0f;
+    const float labelW = 116.0f;
+    const float meterX = labelX + labelW + 5.0f;
+    const float meterW = statusCard.getRight() - meterX - 9.0f;
+    for (int slot = 0; slot < 16; ++slot) {
+        const float y = rowTop + static_cast<float>(slot) * rowH;
+        if (slot >= meterCount) {
+            g.setColour(juce::Colour(0xff68717b).withAlpha(0.55f));
+            g.drawText("--", static_cast<int>(labelX), static_cast<int>(y), static_cast<int>(labelW), static_cast<int>(rowH + 1.0f), juce::Justification::centredLeft);
+            g.setColour(juce::Colour(0xff26313b));
+            g.fillRoundedRectangle(meterX, y + 1.0f, meterW, juce::jmax(2.0f, rowH - 2.0f), 1.5f);
+            continue;
+        }
+
         const int trk = getBoundTrackForSlot(slot);
-        const float peak = juce::jlimit(0.0f, 1.0f, processor.tracks[trk].outputLevel.load());
+        const float peak = juce::jlimit(0.0f, 1.0f, processor.tracks[static_cast<size_t>(trk)].outputLevel.load());
         const float level = processor.isPlaying.load() ? peak : 0.0f;
-        const float barH = juce::jmax(2.0f, meterMaxH * std::sqrt(level));
-        const float bx = graphX + slot * cellW + cellW * 0.28f;
-        const float bw = juce::jmax(2.0f, cellW * 0.44f);
-        g.setColour(juce::Colour(0xff26313b));
-        g.fillRoundedRectangle(bx, meterBaseY - meterMaxH, bw, meterMaxH, 1.5f);
-        g.setColour(level > 0.62f ? juce::Colour(0xffffb347) : juce::Colour(0xff35d58a));
-        g.fillRoundedRectangle(bx, meterBaseY - barH, bw, barH, 1.5f);
-        const juce::String tone = styleTrackLabels[static_cast<size_t>(slot)].fromFirstOccurrenceOf("\n", false, false);
+        juce::String tone;
+        if (slot < static_cast<int>(styleTrackLabels.size())) {
+            const auto& trackLabel = styleTrackLabels[static_cast<size_t>(slot)];
+            tone = trackLabel.fromFirstOccurrenceOf("\\n", false, false);
+            if (tone.isEmpty()) tone = trackLabel.upToFirstOccurrenceOf("\\n", false, false);
+        }
+        if (tone.isEmpty()) tone = "TRACK " + juce::String(slot + 1);
+
         g.setColour(juce::Colour(0xffcbd5e1));
-        g.setFont(juce::Font(juce::FontOptions(juce::jlimit(5.0f, 7.0f, cellW * 0.30f))));
-        g.drawText(tone.isNotEmpty() ? tone : styleTrackLabels[static_cast<size_t>(slot)].upToFirstOccurrenceOf("\n", false, false),
-                   juce::Rectangle<int>(static_cast<int>(graphX + slot * cellW), static_cast<int>(meterBaseY + 4.0f), juce::jmax(1, static_cast<int>(cellW)), 20),
-                   juce::Justification::centred, true);
+        g.setFont(juce::Font(juce::FontOptions(5.8f)));
+        g.drawText(tone, juce::Rectangle<int>(static_cast<int>(labelX), static_cast<int>(y),
+                   static_cast<int>(labelW), static_cast<int>(rowH + 1.0f)),
+                   juce::Justification::centredLeft, true);
+
+        const float barH = juce::jmax(2.0f, rowH - 2.0f);
+        g.setColour(juce::Colour(0xff26313b));
+        g.fillRoundedRectangle(meterX, y + 1.0f, meterW, barH, 1.5f);
+        g.setColour(level > 0.72f ? juce::Colour(0xffffb347) : juce::Colour(0xff35d58a));
+        g.fillRoundedRectangle(meterX, y + 1.0f, meterW * level, barH, 1.5f);
     }
+
+    // Footer status indicators are kept together at the bottom of the panel.
+    g.setColour(juce::Colour(0xffcbd5e1));
+    g.setFont(juce::Font(juce::FontOptions(7.5f).withStyle("Bold")));
+    g.drawText("PARTS  " + juce::String(visibleSectionCount), static_cast<int>(statusCard.getX() + 10.0f),
+               static_cast<int>(statusCard.getY() + 146.0f), 105, 13, juce::Justification::left);
+    g.drawText(juce::String("SYNC  ") + (processor.dawSync.load() ? "DAW" : "INTERNAL"),
+               static_cast<int>(statusCard.getX() + 132.0f), static_cast<int>(statusCard.getY() + 146.0f),
+               150, 13, juce::Justification::left);
 
     // Arranger section controls are real JUCE buttons on the transport strip.
 
@@ -1979,12 +1921,9 @@ void TyrosArrangerEditor::resized() {
     loadStyBtn.setBounds(toScreen(300.0f, 108.0f, 140.0f, 24.0f));
     // Compact single-row utility strip; plugin scanning lives inside OPTIONS.
     const float topY = 18.0f, topH = 18.0f;
-    applyStyleProgramChangeBtn.setBounds(toScreen(600.0f, topY, 138.0f, topH));
-    styleProgramModeSelector.setBounds(toScreen(742.0f, topY, 142.0f, topH));
-    loadSelectedVstiBtn.setBounds(toScreen(888.0f, topY, 116.0f, topH));
-    loadDrumsVstiBtn.setBounds(toScreen(1008.0f, topY, 108.0f, topH));
-    jadeProgramTestBtn.setBounds(toScreen(1120.0f, topY, 116.0f, topH));
-    vstOptionsBtn.setBounds(toScreen(1240.0f, topY, 92.0f, topH));
+    loadSelectedVstiBtn.setBounds(toScreen(600.0f, topY, 116.0f, topH));
+    loadDrumsVstiBtn.setBounds(toScreen(720.0f, topY, 108.0f, topH));
+    vstOptionsBtn.setBounds(toScreen(834.0f, topY, 92.0f, topH));
     scanPluginsBtn.setVisible(false);
     scanStatusLabel.setBounds(toScreen(600.0f, 39.0f, 732.0f, 14.0f));
 
